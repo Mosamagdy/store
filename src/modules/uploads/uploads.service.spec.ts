@@ -1,0 +1,103 @@
+import { UnprocessableEntityException, UnsupportedMediaTypeException } from '@nestjs/common';
+import type { ConfigService } from '@nestjs/config';
+import sharp from 'sharp';
+import { UploadsService } from './uploads.service.js';
+import type { StorageDriver, StoredUpload, UploadPayload } from './storage/storage.interface.js';
+
+let PNG: Buffer;
+let JPEG: Buffer;
+
+beforeAll(async () => {
+  PNG = await sharp({
+    create: { width: 8, height: 8, channels: 4, background: { r: 200, g: 50, b: 50, alpha: 1 } },
+  })
+    .png()
+    .toBuffer();
+  JPEG = await sharp({
+    create: { width: 8, height: 8, channels: 3, background: '#336699' },
+  })
+    .jpeg()
+    .toBuffer();
+});
+const NOT_AN_IMAGE = Buffer.from('MZ\u0090\u0003\u0000\u0004\u0000\u0000\u0000\u0000', 'binary');
+
+class RecordingDriver implements StorageDriver {
+  readonly name = 'recording';
+  saved: UploadPayload[] = [];
+
+  async save(payload: UploadPayload): Promise<StoredUpload> {
+    this.saved.push(payload);
+    return { url: `/uploads/${payload.kind}-generated.${payload.extension}`, key: 'k', bytes: 1 };
+  }
+
+  async remove(): Promise<void> {
+    /* not used */
+  }
+}
+
+function setup(maxBytes = 5 * 1024 * 1024) {
+  const driver = new RecordingDriver();
+  const config = { get: (key: string) => (key === 'infra.maxUploadSizeMb' ? maxBytes / (1024 * 1024) : undefined) };
+  const service = new UploadsService(driver, config as unknown as ConfigService);
+  return { service, driver };
+}
+
+describe('UploadsService', () => {
+  it('rejects a request with no file part', async () => {
+    const { service } = setup();
+    await expect(service.uploadImage(undefined)).rejects.toThrow(UnsupportedMediaTypeException);
+  });
+
+  it('sniffs the real image format and derives the extension from bytes', async () => {
+    const { service, driver } = setup();
+    // Client lies about the name; content decides.
+    await service.uploadImage({ buffer: PNG, originalname: 'photo.gif', mimetype: 'image/gif' });
+    expect(driver.saved[0].extension).toBe('webp');
+    expect(driver.saved[0].mimeType).toBe('image/webp');
+    expect(driver.saved).toHaveLength(2);
+  });
+
+  it('accepts jpeg by signature', async () => {
+    const { service, driver } = setup();
+    await service.uploadImage({ buffer: JPEG, originalname: 'x.bin', mimetype: 'application/octect-stream' });
+    expect(driver.saved[0].extension).toBe('webp');
+  });
+
+  it('rejects a file named .png whose bytes are not an image', async () => {
+    const { service, driver } = setup();
+    await expect(
+      service.uploadImage({ buffer: NOT_AN_IMAGE, originalname: 'evil.png', mimetype: 'image/png' }),
+    ).rejects.toThrow(UnprocessableEntityException);
+    expect(driver.saved).toHaveLength(0);
+  });
+
+  it('enforces the size limit', async () => {
+    const { service, driver } = setup(16); // 16 bytes
+    const big = Buffer.concat([PNG, Buffer.alloc(1024)]);
+    await expect(service.uploadImage({ buffer: big })).rejects.toThrow(/exceeds/);
+    expect(driver.saved).toHaveLength(0);
+  });
+
+  it('sanitises generic file extensions instead of trusting the client name', async () => {
+    const { service, driver } = setup();
+    await expect(
+      service.uploadFile({ buffer: Buffer.from('hi'), originalname: '../../etc/pa\u0000ss.php', mimetype: 'text/csv' }),
+    ).rejects.toThrow(/not allowed/);
+    expect(driver.saved).toHaveLength(0);
+  });
+
+  it('rejects generic files without an allowed extension', async () => {
+    const { service, driver } = setup();
+    await expect(
+      service.uploadFile({ buffer: Buffer.from('data'), originalname: 'noextension', mimetype: 'x/y' }),
+    ).rejects.toThrow(/not allowed/);
+    expect(driver.saved).toHaveLength(0);
+  });
+
+  it('never lets the client-supplied filename reach the storage key', async () => {
+    const { service, driver } = setup();
+    await service.uploadFile({ buffer: Buffer.from('x'), originalname: 'weird name.pdf', mimetype: 'application/pdf' });
+    expect(driver.saved[0].mimeType).toBe('application/pdf');
+    expect(JSON.stringify(driver.saved[0])).not.toContain('weird name');
+  });
+});

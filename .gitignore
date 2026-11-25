@@ -52,9 +52,8 @@ lerna-debug.log*
 # be committed.
 .tmp-*
 
-# local uploads (UPLOAD_DRIVER=local)
-/uploads
-uploads/
+# local upload storage at repo root (UPLOAD_DRIVER=local)
+/uploads/
 
 # Next / Angular artefacts (monorepo hygiene)
 .next
