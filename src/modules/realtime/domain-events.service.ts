@@ -2,6 +2,9 @@ import { Injectable, Logger } from '@nestjs/common';
 import { EventEmitter } from 'node:events';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
+import { CatalogVersionService } from './catalog-version.service.js';
+import { StorefrontRevalidateClient } from './storefront-revalidate.client.js';
+import { CatalogueCacheService } from '../catalogue/catalogue-cache.service.js';
 
 /** Catalogue / admin domain events published after successful commits. */
 export type DomainEventType =
@@ -23,27 +26,59 @@ export interface DomainEvent<T = Record<string, unknown>> {
 
 const CHANNEL = 'exir:domain-events';
 
+const CATALOGUE_BUMP: ReadonlySet<DomainEventType> = new Set([
+  'product.updated',
+  'product.removed',
+  'stock.changed',
+]);
+
 /**
  * Typed publisher. Uses Redis pub/sub when REDIS_URL is set; otherwise an
- * in-process EventEmitter (dev / unit tests). Phase 3 SSE subscribers attach here.
+ * in-process EventEmitter (dev / unit tests). SSE subscribers attach via onEvent.
  */
 @Injectable()
 export class DomainEventsService {
   private readonly logger = new Logger(DomainEventsService.name);
   private readonly local = new EventEmitter();
   private publisher: Redis | null = null;
+  private subscriber: Redis | null = null;
 
-  constructor(config: ConfigService) {
+  constructor(
+    config: ConfigService,
+    private readonly catalogVersion: CatalogVersionService,
+    private readonly revalidate: StorefrontRevalidateClient,
+    private readonly catalogueCache: CatalogueCacheService,
+  ) {
     const url = config.get<string>('infra.redisUrl')?.trim() ?? '';
     if (url) {
       try {
         this.publisher = new Redis(url, { maxRetriesPerRequest: 1, lazyConnect: true });
+        this.subscriber = new Redis(url, { maxRetriesPerRequest: 1, lazyConnect: true });
         void this.publisher.connect().catch((err) => {
-          this.logger.warn(`Redis pub/sub unavailable: ${String(err)}`);
+          this.logger.warn(`Redis pub unavailable: ${String(err)}`);
           this.publisher = null;
         });
+        void this.subscriber
+          .connect()
+          .then(async () => {
+            await this.subscriber!.subscribe(CHANNEL);
+            this.subscriber!.on('message', (_ch, message) => {
+              try {
+                const event = JSON.parse(message) as DomainEvent;
+                this.local.emit('event', event);
+                this.local.emit(event.type, event);
+              } catch {
+                // ignore malformed
+              }
+            });
+          })
+          .catch((err) => {
+            this.logger.warn(`Redis sub unavailable: ${String(err)}`);
+            this.subscriber = null;
+          });
       } catch {
         this.publisher = null;
+        this.subscriber = null;
       }
     }
   }
@@ -58,8 +93,7 @@ export class DomainEventsService {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
       at: new Date().toISOString(),
     };
-    this.local.emit('event', event);
-    this.local.emit(type, event);
+    this.emitLocal(event);
     if (this.publisher) {
       try {
         await this.publisher.publish(CHANNEL, JSON.stringify(event));
@@ -67,11 +101,40 @@ export class DomainEventsService {
         this.logger.warn(`Failed to publish ${type}: ${String(err)}`);
       }
     }
+
+    if (CATALOGUE_BUMP.has(type)) {
+      const version = await this.catalogVersion.bump();
+      const versionEvent: DomainEvent<{ version: number }> = {
+        type: 'catalog.version',
+        payload: { version },
+        id: `v-${version}`,
+        at: new Date().toISOString(),
+      };
+      this.emitLocal(versionEvent);
+      if (this.publisher) {
+        try {
+          await this.publisher.publish(CHANNEL, JSON.stringify(versionEvent));
+        } catch {
+          // ignore
+        }
+      }
+      const slug =
+        typeof payload.slug === 'string' ? (payload.slug as string) : undefined;
+      void this.catalogueCache.bustAll();
+      this.revalidate.enqueue({
+        tags: ['products', 'categories', ...(slug ? [`product:${slug}`] : [])],
+      });
+    }
   }
 
   /** In-process subscribe (SSE layer / tests). */
   onEvent(listener: (event: DomainEvent) => void): () => void {
     this.local.on('event', listener);
     return () => this.local.off('event', listener);
+  }
+
+  private emitLocal(event: DomainEvent): void {
+    this.local.emit('event', event);
+    this.local.emit(event.type, event);
   }
 }
