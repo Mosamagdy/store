@@ -9,6 +9,7 @@ import {
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { ReasonCodes } from './constants/reason-codes.js';
 import { StockLedgerService } from './stock-ledger.service.js';
+import { StockReservationService } from './stock-reservation.service.js';
 import { computeStockState, type StockState } from './stock-state.util.js';
 import { productIdsWithState } from './stock-state.query.js';
 import {
@@ -84,6 +85,7 @@ export class InventoryService {
     private readonly prisma: PrismaService,
     private readonly ledger: StockLedgerService,
     private readonly notifications: NotificationsService,
+    private readonly stock: StockReservationService,
   ) {}
 
   async list(query: ListInventoryQueryDto): Promise<Paginated<InventoryRow>> {
@@ -211,42 +213,27 @@ export class InventoryService {
       dto.delta >= 0 ? ReasonCodes.ADMIN_ADJUST_IN : ReasonCodes.ADMIN_ADJUST_OUT;
 
     const row = await this.prisma.$transaction(async (tx) => {
-      // Guard against driving total or available below zero.
-      const affected = await tx.$executeRaw`
-        UPDATE "Product"
-        SET "totalStock"     = "totalStock"     + ${dto.delta},
-            "availableStock" = "availableStock" + ${dto.delta}
-        WHERE "id" = ${dto.productId}::uuid
-          AND "totalStock" + ${dto.delta} >= 0
-          AND "availableStock" + ${dto.delta} >= 0
-      `;
-      if (affected === 0) {
-        const p = await tx.product.findUnique({
-          where: { id: dto.productId },
+      try {
+        await this.stock.adjust(tx, dto.productId, dto.delta, {
+          userId,
+          reasonCode,
+        });
+      } catch (err) {
+        const p = await tx.product.findFirst({
+          where: { id: dto.productId, deletedAt: null },
           select: { id: true },
         });
         if (!p) throw new NotFoundException('Product not found');
         throw new AppException({
           code: ErrorCodes.STOCK_ADJUSTMENT_NEGATIVE,
           message: 'Adjustment rejected: would drive stock below zero',
+          details: err instanceof Error ? err.message : undefined,
         });
       }
-      const updated = await tx.product.findUniqueOrThrow({
+      return tx.product.findUniqueOrThrow({
         where: { id: dto.productId },
         select: INVENTORY_SELECT,
       });
-      await this.ledger.record(tx, {
-        productId: dto.productId,
-        type: StockChangeType.ADJUST,
-        quantityDelta: dto.delta,
-        reasonCode,
-        stockAfter: updated.availableStock,
-        userId,
-        refType: 'Admin',
-        refId: userId,
-        meta: { note: dto.note },
-      });
-      return updated;
     });
     // The row just written to the ledger is, by definition, the newest movement.
     const result = this.rowFrom(row, row.availableStock, {

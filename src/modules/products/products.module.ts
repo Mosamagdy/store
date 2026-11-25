@@ -6,9 +6,10 @@ import { AdminProductsService } from './admin-products.service.js';
 import { ProductPricingResolver } from './product-pricing.resolver.js';
 import { ProductImagesService } from './product-images.service.js';
 import { DiscountsModule } from '../discounts/discounts.module.js';
+import { InventoryModule } from '../inventory/inventory.module.js';
 
 @Module({
-  imports: [DiscountsModule],
+  imports: [DiscountsModule, InventoryModule],
   controllers: [ProductsController, AdminProductsController],
   providers: [ProductsService, AdminProductsService, ProductPricingResolver, ProductImagesService],
   exports: [ProductsService, ProductPricingResolver],

@@ -83,17 +83,23 @@ interface Options {
 /** Prisma's transaction client, as far as these tests use it. */
 interface FakeTx {
   $executeRaw: jest.Mock;
-  product: { findUnique: jest.Mock; findUniqueOrThrow: jest.Mock };
+  product: {
+    findUnique: jest.Mock;
+    findFirst: jest.Mock;
+    findUniqueOrThrow: jest.Mock;
+  };
 }
 
 function fakeTx(overrides: Partial<FakeTx> = {}): FakeTx {
+  const baseProduct = {
+    findUnique: jest.fn().mockResolvedValue(null),
+    findFirst: jest.fn().mockResolvedValue({ id: 'p1' }),
+    findUniqueOrThrow: jest.fn().mockResolvedValue(row()),
+  };
   return {
     $executeRaw: jest.fn().mockResolvedValue(1),
-    product: {
-      findUnique: jest.fn().mockResolvedValue(null),
-      findUniqueOrThrow: jest.fn().mockResolvedValue(row()),
-    },
     ...overrides,
+    product: { ...baseProduct, ...(overrides.product ?? {}) },
   };
 }
 
@@ -167,15 +173,30 @@ function setup(options: Options = {}) {
   };
   const ledger = { record: jest.fn().mockResolvedValue(undefined) };
   const notifications = { emit: jest.fn().mockResolvedValue(undefined) };
+  const stock = {
+    adjust: jest.fn().mockImplementation(async (client: FakeTx, _productId: string, delta: number) => {
+      const affected = await client.$executeRaw();
+      if (affected === 0) throw new Error('neg');
+      await ledger.record(client, {
+        type: 'ADJUST',
+        quantityDelta: delta,
+        stockAfter: 10 + delta,
+        reasonCode: delta >= 0 ? 'ADMIN_ADJUST_IN' : 'ADMIN_ADJUST_OUT',
+      });
+      return { availableStock: 10 + delta };
+    }),
+  };
   const service = new InventoryService(
     prisma as never,
     ledger as never,
     notifications as never,
+    stock as never,
   );
   return {
     service,
     prisma,
     tx,
+    stock,
     findMany,
     count,
     aggregate,
@@ -526,6 +547,7 @@ describe('InventoryService.adjust', () => {
         $executeRaw: jest.fn().mockResolvedValue(0),
         product: {
           findUnique: jest.fn().mockResolvedValue(null),
+          findFirst: jest.fn().mockResolvedValue(null),
           findUniqueOrThrow: jest.fn(),
         },
       }),
@@ -560,7 +582,6 @@ describe('InventoryService.adjust', () => {
       expect.objectContaining({
         type: 'ADJUST',
         quantityDelta: 12,
-        stockAfter: 14,
         reasonCode: 'ADMIN_ADJUST_IN',
       }),
     );

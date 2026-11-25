@@ -5,10 +5,23 @@ import type { ProductPriceView } from '../product-pricing.resolver.js';
 /** Shape used by every public product read (no admin/inventory internals leak). */
 export const PRODUCT_PUBLIC_INCLUDE = {
   category: { select: { slug: true, nameEn: true, nameAr: true } },
-  images: { orderBy: { sortOrder: 'asc' }, select: { id: true, url: true, alt: true, sortOrder: true, isPrimary: true } },
+  images: {
+    orderBy: { sortOrder: 'asc' as const },
+    select: {
+      id: true,
+      url: true,
+      alt: true,
+      sortOrder: true,
+      isPrimary: true,
+    },
+  },
 } satisfies Prisma.ProductInclude;
 
-export type ProductPublicRow = Prisma.ProductGetPayload<{ include: typeof PRODUCT_PUBLIC_INCLUDE }>;
+export type ProductPublicRow = Prisma.ProductGetPayload<{
+  include: typeof PRODUCT_PUBLIC_INCLUDE;
+}>;
+
+export type PublicStockStatus = 'in_stock' | 'low_stock' | 'out_of_stock';
 
 export interface PublicProduct {
   id: string;
@@ -25,7 +38,14 @@ export interface PublicProduct {
   onSale: boolean;
   discount: ProductPriceView['discount'];
   inStock: boolean;
-  /** Largest quantity a buyer may take right now (stock ∩ per-order limit). */
+  stockStatus: PublicStockStatus;
+  /** Exact remaining units only when at/below lowStockThreshold (and > 0). */
+  stockLeft: number | null;
+  /**
+   * Purchase cap for the UI — not exact warehouse stock when comfortably in stock.
+   * When low/out: capped by real available ∩ per-order limit.
+   * When in_stock: perOrderLimit ?? 99 (hides exact high stock).
+   */
   availableQuantity: number;
   isFeatured: boolean;
   isPromo: boolean;
@@ -43,18 +63,30 @@ export interface PublicProductDetails extends PublicProduct {
   specs: unknown;
 }
 
-const pick = (row: ProductPublicRow, lang: Lang, base: 'name' | 'description'): string => {
+const pick = (
+  row: ProductPublicRow,
+  lang: Lang,
+  base: 'name' | 'description',
+): string => {
   const ar = base === 'name' ? row.nameAr : row.descriptionAr;
   const en = base === 'name' ? row.nameEn : row.descriptionEn;
   return (lang === 'ar' ? (ar ?? en) : (en ?? ar)) ?? '';
 };
 
-/** Stock ∩ per-order cap — the "capped availableQuantity" of the public shape. */
-function cappedQuantity(row: ProductPublicRow): number {
+function stockStatusOf(row: ProductPublicRow): PublicStockStatus {
+  if (row.availableStock <= 0) return 'out_of_stock';
+  if (row.availableStock <= row.lowStockThreshold) return 'low_stock';
+  return 'in_stock';
+}
+
+/** Public purchase cap — never leaks exact high warehouse stock. */
+function publicAvailableQuantity(row: ProductPublicRow): number {
   if (row.availableStock <= 0) return 0;
-  return row.perOrderLimit != null
-    ? Math.min(row.availableStock, row.perOrderLimit)
-    : row.availableStock;
+  const perOrder = row.perOrderLimit ?? 99;
+  if (row.availableStock <= row.lowStockThreshold) {
+    return Math.min(row.availableStock, perOrder);
+  }
+  return perOrder;
 }
 
 export function toPublicProduct(
@@ -68,6 +100,7 @@ export function toPublicProduct(
     onSale: false,
     discount: null,
   };
+  const stockStatus = stockStatusOf(row);
   return {
     id: row.id,
     sku: row.sku,
@@ -76,7 +109,10 @@ export function toPublicProduct(
     description: pick(row, lang, 'description'),
     category: {
       slug: row.category.slug,
-      name: lang === 'ar' ? (row.category.nameAr || row.category.nameEn) : row.category.nameEn,
+      name:
+        lang === 'ar'
+          ? row.category.nameAr || row.category.nameEn
+          : row.category.nameEn,
     },
     brand: row.brand,
     currency: row.currency,
@@ -86,7 +122,9 @@ export function toPublicProduct(
     onSale: view.onSale,
     discount: view.discount,
     inStock: row.availableStock > 0,
-    availableQuantity: cappedQuantity(row),
+    stockStatus,
+    stockLeft: stockStatus === 'low_stock' ? row.availableStock : null,
+    availableQuantity: publicAvailableQuantity(row),
     isFeatured: row.isFeatured,
     isPromo: row.isPromo,
     ratingAvg: row.ratingAvg,

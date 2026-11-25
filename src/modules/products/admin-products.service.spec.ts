@@ -61,11 +61,13 @@ describe('AdminProductsService.delete', () => {
       $transaction: jest.fn(async (fn: (t: typeof tx) => Promise<unknown>) => fn(tx)),
     };
 
+    const stock = { adjust: jest.fn() };
     const service = new AdminProductsService(
       prisma as never,
       audit as never,
       images as never,
       events as never,
+      stock as never,
     );
     return {
       service,

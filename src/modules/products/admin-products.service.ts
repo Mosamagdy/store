@@ -26,6 +26,8 @@ import {
 import { PRODUCT_PUBLIC_INCLUDE } from './mappers/product-public.mapper.js';
 import { ProductImagesService } from './product-images.service.js';
 import { DomainEventsService } from '../realtime/domain-events.service.js';
+import { StockReservationService } from '../inventory/stock-reservation.service.js';
+import { ReasonCodes } from '../inventory/constants/reason-codes.js';
 import { whereActiveProduct } from './product-active.where.js';
 import type { CreateProductDto } from './dto/create-product.dto.js';
 import type { UpdateProductDto } from './dto/update-product.dto.js';
@@ -100,6 +102,7 @@ export class AdminProductsService {
     private readonly audit: AuditService,
     private readonly images: ProductImagesService,
     private readonly events: DomainEventsService,
+    private readonly stock: StockReservationService,
   ) {}
 
   /**
@@ -305,15 +308,33 @@ export class AdminProductsService {
       ? await this.ensureUniqueSlug(dto.slug, id)
       : undefined;
 
-    const newAvailable =
+    // Stock is never written as an absolute availableStock here — if the form
+    // still sends it, we lock the row and translate to a delta via StockReservationService.
+    const targetAvailable =
       dto.availableStock !== undefined
         ? Math.max(0, dto.availableStock)
         : undefined;
-    const currentReserved = before.reservedStock ?? 0;
-    const newTotal =
-      newAvailable !== undefined ? newAvailable + currentReserved : undefined;
 
     const updated = await this.prisma.$transaction(async (tx) => {
+      if (targetAvailable !== undefined) {
+        const locked = await tx.$queryRaw<{ availableStock: number }[]>`
+          SELECT "availableStock" FROM "Product"
+          WHERE "id" = ${id}::uuid AND "deletedAt" IS NULL
+          FOR UPDATE
+        `;
+        if (locked.length === 0) throw new NotFoundException('Product not found');
+        const delta = targetAvailable - locked[0]!.availableStock;
+        if (delta !== 0) {
+          await this.stock.adjust(tx, id, delta, {
+            userId: adminId,
+            reasonCode:
+              delta > 0
+                ? ReasonCodes.ADMIN_ADJUST_IN
+                : ReasonCodes.ADMIN_ADJUST_OUT,
+          });
+        }
+      }
+
       const product = await tx.product.update({
         where: { id },
         data: {
@@ -340,12 +361,6 @@ export class AdminProductsService {
               : dto.status === ProductStatus.LIVE
                 ? new Date()
                 : undefined,
-          ...(newAvailable !== undefined
-            ? {
-                availableStock: newAvailable,
-                totalStock: newTotal,
-              }
-            : {}),
           perOrderLimit: dto.perOrderLimit,
           weightGrams: dto.weightGrams,
           ageRange: dto.ageRange,
@@ -371,22 +386,6 @@ export class AdminProductsService {
         },
         select: { id: true },
       });
-
-      if (newAvailable !== undefined && newAvailable !== before.availableStock) {
-        const delta = newAvailable - before.availableStock;
-        await tx.stockMovement.create({
-          data: {
-            productId: id,
-            type: StockChangeType.ADJUST,
-            quantityDelta: delta,
-            reasonCode: delta > 0 ? 'ADMIN_ADJUST_IN' : 'ADMIN_ADJUST_OUT',
-            refType: 'Admin',
-            refId: adminId,
-            userId: adminId,
-            stockAfter: newAvailable,
-          },
-        });
-      }
 
       if (dto.images?.length) {
         await tx.productImage.deleteMany({ where: { productId: id } });

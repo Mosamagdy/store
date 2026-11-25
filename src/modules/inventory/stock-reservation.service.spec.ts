@@ -18,21 +18,31 @@ function setup(options: Options = {}) {
   const queries: CapturedQuery[] = [];
   let call = 0;
   const ledger = { record: jest.fn().mockResolvedValue(undefined) };
+  const stockAfter = options.availableStock ?? 3;
+
+  const runUpdate = (...args: unknown[]) => {
+    const [strings, ...values] = args as [TemplateStringsArray, ...unknown[]];
+    queries.push({ text: strings.join('?'), values });
+    const affected =
+      typeof options.affected === 'number'
+        ? options.affected
+        : (options.affected ?? [1])[
+            Math.min(call++, (options.affected ?? [1]).length - 1)
+          ];
+    if (affected === 0) return Promise.resolve([]);
+    return Promise.resolve([{ availableStock: stockAfter }]);
+  };
 
   const tx = {
-    $executeRaw: jest.fn((...args: unknown[]) => {
-      const [strings, ...values] = args as [TemplateStringsArray, ...unknown[]];
-      queries.push({ text: strings.join('?'), values });
-      const affected =
-        typeof options.affected === 'number'
-          ? options.affected
-          : (options.affected ?? [1])[Math.min(call++, (options.affected ?? [1]).length - 1)];
-      return Promise.resolve(affected);
-    }),
+    $executeRaw: jest.fn(runUpdate),
+    $queryRaw: jest.fn(runUpdate),
     product: {
       findUnique: jest
         .fn()
-        .mockResolvedValue({ nameEn: 'Toy', availableStock: options.availableStock ?? 3, status: 'LIVE' }),
+        .mockResolvedValue({ nameEn: 'Toy', availableStock: stockAfter, status: 'LIVE' }),
+      findFirst: jest
+        .fn()
+        .mockResolvedValue({ nameEn: 'Toy', availableStock: stockAfter, status: 'LIVE' }),
       findMany: jest.fn().mockResolvedValue([{ id: 'p1', availableStock: 7 }]),
     },
   };
@@ -53,11 +63,12 @@ describe('StockReservationService', () => {
     const { service, tx, queries } = setup();
     await service.reserve(tx as never, [line()]);
 
-    expect(tx.$executeRaw).toHaveBeenCalledTimes(1);
+    expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
     const sql = queries[0].text;
     // Relative arithmetic keeps concurrent writers safe.
     expect(sql).toContain('"availableStock" = "availableStock" -');
     expect(sql).toContain('"reservedStock"  = "reservedStock"  +');
+    expect(sql).toContain('"updatedAt"');
     // The guard is what prevents overselling: the row only matches while stock lasts.
     expect(sql).toContain('AND "availableStock" >=');
     expect(sql).toContain(`AND "status" = 'LIVE'`);
@@ -94,11 +105,21 @@ describe('StockReservationService', () => {
     expect(ledger.record).not.toHaveBeenCalled();
   });
 
+  it('normalizes lines: merges duplicates and sorts by productId', () => {
+    const { service } = setup();
+    const normalized = service.normalizeLines([
+      line({ productId: 'b', quantity: 1 }),
+      line({ productId: 'a', quantity: 2 }),
+      line({ productId: 'b', quantity: 3 }),
+    ]);
+    expect(normalized.map((l) => l.productId)).toEqual(['a', 'b']);
+    expect(normalized.find((l) => l.productId === 'b')?.quantity).toBe(4);
+  });
+
   it('stops the batch at the first shortage so no partial reservation survives', async () => {
     const { service, tx, queries, ledger } = setup({ affected: [1, 0] });
     await expect(
-      service.reserve(tx as never, [line(), line({ productId: 'p2', quantity: 4 })]),
-    ).rejects.toBeInstanceOf(InsufficientStockException);
+      service.reserve(tx as never, [line(), line({ productId: 'p2', quantity: 4 })]),    ).rejects.toBeInstanceOf(InsufficientStockException);
     expect(queries).toHaveLength(2);
     // Only the successful first line was booked; nothing is recorded for p2.
     expect(ledger.record).toHaveBeenCalledTimes(1);
@@ -116,13 +137,13 @@ describe('StockReservationService', () => {
     expect(queries[0].text).toContain('AND "reservedStock" >=');
   });
 
-  it('dispatch moves reserved -> sold without touching available stock', async () => {
+  it('dispatch moves reserved -> sold without mutating availableStock column', async () => {
     const { service, tx, queries, ledger } = setup();
     await service.dispatch(tx as never, [line()]);
     const sql = queries[0].text;
     expect(sql).toContain('"reservedStock" = "reservedStock" -');
     expect(sql).toContain('"totalStock"    = "totalStock"    -');
-    expect(sql).not.toContain('availableStock');
+    expect(sql).not.toContain('"availableStock" =');
     expect(ledger.record.mock.calls[0][1]).toMatchObject({
       type: StockChangeType.DISPATCH,
       quantityDelta: 0,

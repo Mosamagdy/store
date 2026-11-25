@@ -35,71 +35,182 @@ export interface ReserveContext {
 export class StockReservationService {
   constructor(private readonly ledger: StockLedgerService) {}
 
+  /**
+   * Merge duplicate productIds and sort by id so concurrent checkouts lock rows
+   * in a stable order (avoids deadlocks).
+   */
+  normalizeLines(lines: StockLine[]): StockLine[] {
+    const merged = new Map<string, StockLine>();
+    for (const line of lines) {
+      if (!line.productId || line.quantity <= 0) continue;
+      const prev = merged.get(line.productId);
+      if (prev) {
+        prev.quantity += line.quantity;
+        prev.name = prev.name ?? line.name;
+      } else {
+        merged.set(line.productId, { ...line });
+      }
+    }
+    return [...merged.values()].sort((a, b) =>
+      a.productId.localeCompare(b.productId),
+    );
+  }
+
+  /**
+   * Admin/inventory adjust: availableStock += delta, totalStock += delta, with
+   * a conditional UPDATE so stock never goes negative under concurrency.
+   */
+  async adjust(
+    tx: Prisma.TransactionClient,
+    productId: string,
+    delta: number,
+    ctx: ReserveContext & { reasonCode: ReasonCode } = {
+      reasonCode: ReasonCodes.ADMIN_ADJUST_IN,
+    },
+  ): Promise<{ availableStock: number }> {
+    if (delta === 0) {
+      const row = await tx.product.findFirst({
+        where: { id: productId, deletedAt: null },
+        select: { availableStock: true },
+      });
+      if (!row) throw new InsufficientStockException(productId, 0, 0);
+      return row;
+    }
+    const rows = await tx.$queryRaw<{ availableStock: number }[]>`
+      UPDATE "Product"
+      SET "availableStock" = "availableStock" + ${delta},
+          "totalStock"     = "totalStock"     + ${delta},
+          "updatedAt"      = now()
+      WHERE "id" = ${productId}::uuid
+        AND "deletedAt" IS NULL
+        AND "availableStock" + ${delta} >= 0
+        AND "totalStock" + ${delta} >= 0
+      RETURNING "availableStock"
+    `;
+    if (rows.length === 0) {
+      throw new InsufficientStockException(productId, Math.abs(delta), 0);
+    }
+    const availableStock = rows[0]!.availableStock;
+    await this.ledger.record(tx, {
+      productId,
+      type: StockChangeType.ADJUST,
+      quantityDelta: delta,
+      reasonCode: ctx.reasonCode,
+      stockAfter: availableStock,
+      orderId: ctx.orderId ?? null,
+      userId: ctx.userId ?? null,
+      refType: ctx.orderId ? 'Order' : 'Admin',
+      refId: ctx.orderId ?? ctx.userId,
+    });
+    return { availableStock };
+  }
+
   /** Move available -> reserved at checkout start. Rolls back the whole tx on shortage. */
   async reserve(tx: Prisma.TransactionClient, lines: StockLine[], ctx: ReserveContext = {}): Promise<void> {
-    for (const line of lines) {
-      const affected = await tx.$executeRaw`
+    for (const line of this.normalizeLines(lines)) {
+      const rows = await tx.$queryRaw<{ availableStock: number }[]>`
         UPDATE "Product"
         SET "availableStock" = "availableStock" - ${line.quantity},
-            "reservedStock"  = "reservedStock"  + ${line.quantity}
+            "reservedStock"  = "reservedStock"  + ${line.quantity},
+            "updatedAt"      = now()
         WHERE "id" = ${line.productId}::uuid
           AND "status" = 'LIVE'
+          AND "deletedAt" IS NULL
           AND "availableStock" >= ${line.quantity}
+        RETURNING "availableStock"
       `;
-      if (affected === 0) await this.failOrThrow(tx, line);
-      await this.writeLedger(tx, line, StockChangeType.RESERVE, -line.quantity, ctx.reasonCode ?? ReasonCodes.CHECKOUT_RESERVE, ctx);
+      if (rows.length === 0) await this.failOrThrow(tx, line);
+      await this.writeLedger(
+        tx,
+        line,
+        StockChangeType.RESERVE,
+        -line.quantity,
+        ctx.reasonCode ?? ReasonCodes.CHECKOUT_RESERVE,
+        ctx,
+        rows[0]!.availableStock,
+      );
     }
   }
 
   /** Return reserved -> available (order cancelled / expired). */
   async release(tx: Prisma.TransactionClient, lines: StockLine[], ctx: ReserveContext = {}): Promise<void> {
-    for (const line of lines) {
-      const affected = await tx.$executeRaw`
+    for (const line of this.normalizeLines(lines)) {
+      const rows = await tx.$queryRaw<{ availableStock: number }[]>`
         UPDATE "Product"
         SET "availableStock" = "availableStock" + ${line.quantity},
-            "reservedStock"  = "reservedStock"  - ${line.quantity}
+            "reservedStock"  = "reservedStock"  - ${line.quantity},
+            "updatedAt"      = now()
         WHERE "id" = ${line.productId}::uuid
           AND "reservedStock" >= ${line.quantity}
+        RETURNING "availableStock"
       `;
-      if (affected === 0) {
+      if (rows.length === 0) {
         throw new InsufficientStockException(line.name ?? line.productId, line.quantity, 0);
       }
-      await this.writeLedger(tx, line, StockChangeType.RELEASE, line.quantity, ctx.reasonCode ?? ReasonCodes.CHECKOUT_RELEASE, ctx);
+      await this.writeLedger(
+        tx,
+        line,
+        StockChangeType.RELEASE,
+        line.quantity,
+        ctx.reasonCode ?? ReasonCodes.CHECKOUT_RELEASE,
+        ctx,
+        rows[0]!.availableStock,
+      );
     }
   }
 
   /** Finalize: reserved -> sold (decrement reserved + total). Called when an order ships/pays. */
   async dispatch(tx: Prisma.TransactionClient, lines: StockLine[], ctx: ReserveContext = {}): Promise<void> {
-    for (const line of lines) {
-      const affected = await tx.$executeRaw`
+    for (const line of this.normalizeLines(lines)) {
+      const rows = await tx.$queryRaw<{ availableStock: number }[]>`
         UPDATE "Product"
         SET "reservedStock" = "reservedStock" - ${line.quantity},
             "totalStock"    = "totalStock"    - ${line.quantity},
-            "soldCount"     = "soldCount"     + ${line.quantity}
+            "soldCount"     = "soldCount"     + ${line.quantity},
+            "updatedAt"     = now()
         WHERE "id" = ${line.productId}::uuid
           AND "reservedStock" >= ${line.quantity}
+        RETURNING "availableStock"
       `;
-      if (affected === 0) {
+      if (rows.length === 0) {
         throw new InsufficientStockException(line.name ?? line.productId, line.quantity, 0);
       }
-      await this.writeLedger(tx, line, StockChangeType.DISPATCH, 0, ReasonCodes.ORDER_DISPATCH, ctx);
+      await this.writeLedger(
+        tx,
+        line,
+        StockChangeType.DISPATCH,
+        0,
+        ReasonCodes.ORDER_DISPATCH,
+        ctx,
+        rows[0]!.availableStock,
+      );
     }
   }
 
   /** Put sold units back on the shelf (return/refund before restock inspection). */
   async returnToStock(tx: Prisma.TransactionClient, lines: StockLine[], ctx: ReserveContext = {}): Promise<void> {
-    for (const line of lines) {
-      const affected = await tx.$executeRaw`
+    for (const line of this.normalizeLines(lines)) {
+      const rows = await tx.$queryRaw<{ availableStock: number }[]>`
         UPDATE "Product"
         SET "availableStock" = "availableStock" + ${line.quantity},
             "totalStock"     = "totalStock"     + ${line.quantity},
-            "soldCount"      = "soldCount"      - ${line.quantity}
+            "soldCount"      = "soldCount"      - ${line.quantity},
+            "updatedAt"      = now()
         WHERE "id" = ${line.productId}::uuid
+        RETURNING "availableStock"
       `;
-      if (affected === 0) {
+      if (rows.length === 0) {
         throw new InsufficientStockException(line.name ?? line.productId, line.quantity, 0);
       }
-      await this.writeLedger(tx, line, StockChangeType.RETURN, line.quantity, ReasonCodes.ORDER_RETURN, ctx);
+      await this.writeLedger(
+        tx,
+        line,
+        StockChangeType.RETURN,
+        line.quantity,
+        ReasonCodes.ORDER_RETURN,
+        ctx,
+        rows[0]!.availableStock,
+      );
     }
   }
 
@@ -135,17 +246,14 @@ export class StockReservationService {
     quantityDelta: number,
     reasonCode: ReasonCode,
     ctx: ReserveContext,
+    stockAfter: number,
   ): Promise<void> {
-    const product = await tx.product.findUnique({
-      where: { id: line.productId },
-      select: { availableStock: true },
-    });
     await this.ledger.record(tx, {
       productId: line.productId,
       type,
       quantityDelta,
       reasonCode,
-      stockAfter: product?.availableStock ?? 0,
+      stockAfter,
       orderId: ctx.orderId ?? null,
       userId: ctx.userId ?? null,
       refType: ctx.orderId ? 'Order' : 'System',
