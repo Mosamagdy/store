@@ -64,14 +64,16 @@ function setup(order: Record<string, unknown>) {
   const coupons = { release: jest.fn().mockResolvedValue(undefined) };
   const offerUsage = { release: jest.fn().mockResolvedValue(undefined) };
   const notifications = { emit: jest.fn().mockResolvedValue(undefined) };
+  const events = { publish: jest.fn().mockResolvedValue(undefined) };
   const service = new OrderStatusService(
     prisma as never,
     stock as never,
     coupons as never,
     offerUsage as never,
     notifications as never,
+    events as never,
   );
-  return { service, tx, prisma, stock, coupons, offerUsage, notifications };
+  return { service, tx, prisma, stock, coupons, offerUsage, notifications, events };
 }
 
 const ADMIN = { type: 'ADMIN' as const, id: 'admin-1' };
@@ -89,7 +91,7 @@ describe('OrderStatusService', () => {
     });
 
     it('treats a repeated status as an idempotent no-op', async () => {
-      const { service, prisma } = setup(orderWithItems());
+      const { service, prisma, events } = setup(orderWithItems());
       const result = await service.transition(
         ORDER_ID,
         OrderStatus.AWAITING_PAYMENT,
@@ -97,6 +99,20 @@ describe('OrderStatusService', () => {
       );
       expect(result).toMatchObject({ status: OrderStatus.AWAITING_PAYMENT });
       expect(prisma.$transaction).not.toHaveBeenCalled();
+      expect(events.publish).not.toHaveBeenCalled();
+    });
+
+    it('QA-0058: publishes order.status_changed after a successful transition', async () => {
+      const { service, events } = setup(orderWithItems());
+      await service.transition(ORDER_ID, OrderStatus.PREPARING, ADMIN);
+      expect(events.publish).toHaveBeenCalledWith(
+        'order.status_changed',
+        expect.objectContaining({
+          orderId: ORDER_ID,
+          status: OrderStatus.PREPARING,
+          from: OrderStatus.AWAITING_PAYMENT,
+        }),
+      );
     });
   });
 

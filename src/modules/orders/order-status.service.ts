@@ -27,6 +27,7 @@ import {
   NotificationEvents,
   type NotificationEvent,
 } from '../notifications/events.js';
+import { DomainEventsService } from '../realtime/domain-events.service.js';
 
 export interface OrderActor {
   type: 'ADMIN' | 'CUSTOMER' | 'SYSTEM' | 'JOB';
@@ -64,6 +65,7 @@ export class OrderStatusService {
     private readonly coupons: CouponRedemptionService,
     private readonly offerUsage: OfferUsageService,
     private readonly notifications: NotificationsService,
+    private readonly events: DomainEventsService,
   ) {}
 
   async transition(
@@ -116,6 +118,17 @@ export class OrderStatusService {
         phone: order.receiverPhone,
       });
     }
+
+    // QA-0058: every successful transition fans out to the admin SSE stream.
+    void this.events.publish('order.status_changed', {
+      orderId: updated.id,
+      orderNumber: updated.orderNumber,
+      from,
+      status: to,
+      actorType: actor.type,
+      actorId: actor.id ?? null,
+    });
+
     return updated;
   }
 
