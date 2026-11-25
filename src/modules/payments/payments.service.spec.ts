@@ -117,6 +117,7 @@ describe('PaymentsService', () => {
   let hmac: { isConfigured: jest.Mock; verify: jest.Mock };
   let notifications: { emit: jest.Mock };
   let audit: { log: jest.Mock };
+  let tokens: { peekClaimToken: jest.Mock };
   let errorLog: jest.SpyInstance;
   let logSpy: jest.SpyInstance;
   let service: PaymentsService;
@@ -127,6 +128,9 @@ describe('PaymentsService', () => {
       order: {
         findUnique: jest.fn().mockResolvedValue(payableOrder()),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      webhookEvent: {
+        create: jest.fn().mockResolvedValue({ id: 'wh-1' }),
       },
       payment: {
         findUnique: jest
@@ -139,6 +143,7 @@ describe('PaymentsService', () => {
         create: jest.fn().mockResolvedValue({ id: PAYMENT_ID }),
         update: jest.fn().mockResolvedValue({ id: PAYMENT_ID }),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+        findMany: jest.fn().mockResolvedValue([]),
       },
       $queryRaw: jest.fn().mockResolvedValue([{ id: ORDER_ID }]),
       // The service's transactions are short and local here; the point is that
@@ -186,7 +191,8 @@ describe('PaymentsService', () => {
     logSpy = jest
       .spyOn(Logger.prototype, 'log')
       .mockImplementation(() => undefined);
-    const tokens = { peekClaimToken: jest.fn().mockResolvedValue(null) };
+    tokens = { peekClaimToken: jest.fn().mockResolvedValue(null) };
+    const paymobClient = { fetchIntention: jest.fn().mockResolvedValue(null) };
     service = new PaymentsService(
       prisma as never,
       status as never,
@@ -196,6 +202,7 @@ describe('PaymentsService', () => {
       notifications as never,
       audit as never,
       tokens as never,
+      paymobClient as never,
     );
   });
 
@@ -391,16 +398,29 @@ describe('PaymentsService', () => {
       },
     );
 
-    it('lets an admin pay for somebody else’s order but never a guest order owner mismatch', async () => {
+    it('lets an admin pay for somebody else’s order', async () => {
       prisma.order.findUnique.mockResolvedValue(payableOrder({ userId: 'someone-else' }));
       await expect(service.createPayment(ORDER_ID, admin as never)).resolves.toMatchObject({
         status: 'STARTED',
       });
-      // A guest order (no user id) is reachable by the claiming flow, not by us.
-      prisma.order.findUnique.mockResolvedValue(payableOrder({ userId: null }));
-      await expect(service.createPayment(ORDER_ID, admin as never)).resolves.toMatchObject({
-        status: 'STARTED',
-      });
+    });
+
+    it('requires guest proof for a guest order without JWT', async () => {
+      prisma.order.findUnique.mockResolvedValue(
+        payableOrder({ userId: null, guestEmail: 'guest@example.com' }),
+      );
+      const err = await expectError(service.createPayment(ORDER_ID, undefined, {}));
+      expect(err.getStatus()).toBe(404);
+    });
+
+    it('accepts claim token proof for a guest order', async () => {
+      tokens.peekClaimToken.mockResolvedValue({ orderId: ORDER_ID, email: 'guest@example.com' });
+      prisma.order.findUnique.mockResolvedValue(
+        payableOrder({ userId: null, guestEmail: 'guest@example.com' }),
+      );
+      await expect(
+        service.createPayment(ORDER_ID, undefined, { claimToken: 'a'.repeat(32) }),
+      ).resolves.toMatchObject({ status: 'STARTED' });
     });
   });
 

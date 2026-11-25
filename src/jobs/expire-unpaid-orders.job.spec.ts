@@ -37,9 +37,13 @@ function setup(options: { rows?: Record<string, unknown>[]; loaded?: unknown; ap
     orderStatus.applyTransition = jest.fn().mockRejectedValue(options.applyError);
   }
 
+  const cronLock = {
+    runExclusive: jest.fn(async (_k: string, _ttl: number, fn: () => Promise<void>) => fn()),
+  };
   const job = new ExpireUnpaidOrdersJob(
     prisma,
     orderStatus as never,
+    cronLock as never,
   );
   return { job, order, payment, orderStatus };
 }

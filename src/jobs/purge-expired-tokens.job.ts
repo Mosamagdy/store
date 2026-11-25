@@ -20,10 +20,19 @@ const CART_RETENTION_DAYS = 30;
 export class PurgeExpiredTokensJob {
   private readonly logger = new Logger(PurgeExpiredTokensJob.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cronLock: CronLockService,
+  ) {}
 
   @Interval(6 * 60 * 60 * 1000)
   async handle(): Promise<void> {
+    await this.cronLock.runExclusive('cron:purge-expired-tokens', 5 * 60 * 60_000, () =>
+      this.run(),
+    );
+  }
+
+  private async run(): Promise<void> {
     const now = new Date();
 
     const revoked = await this.prisma.authToken.updateMany({
