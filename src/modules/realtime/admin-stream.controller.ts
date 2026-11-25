@@ -27,6 +27,7 @@ const ADMIN_TYPES = new Set([
   'order.status_changed',
   'stock.low',
   'payment.paid',
+  'payment.refund_required',
   'product.updated',
   'product.removed',
   'stock.changed',

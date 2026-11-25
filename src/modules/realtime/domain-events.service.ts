@@ -15,7 +15,8 @@ export type DomainEventType =
   | 'order.created'
   | 'order.status_changed'
   | 'stock.low'
-  | 'payment.paid';
+  | 'payment.paid'
+  | 'payment.refund_required';
 
 export interface DomainEvent<T = Record<string, unknown>> {
   type: DomainEventType;
