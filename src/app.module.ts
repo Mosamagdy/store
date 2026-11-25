@@ -28,6 +28,7 @@ import { CustomersModule } from './modules/customers/customers.module.js';
 import { ReviewsModule } from './modules/reviews/reviews.module.js';
 import { JobsModule } from './jobs/jobs.module.js';
 import { HealthModule } from './modules/health/health.module.js';
+import { RealtimeModule } from './modules/realtime/realtime.module.js';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard.js';
 import { RolesGuard } from './common/guards/roles.guard.js';
 
@@ -35,6 +36,7 @@ import { RolesGuard } from './common/guards/roles.guard.js';
   imports: [
     AppConfigModule,
     PrismaModule,
+    RealtimeModule,
     SettingsModule,
     AuditModule,
     NotificationsModule,

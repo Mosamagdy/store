@@ -160,7 +160,7 @@ export class DashboardService {
         orderBy: { _sum: { quantity: 'desc' } },
         take: 10,
       }),
-      this.prisma.product.count({ where: { status: 'LIVE' } }),
+      this.prisma.product.count({ where: { status: 'LIVE', deletedAt: null } }),
       // Prisma cannot compare two columns, so "low for this product's own threshold"
       // is decided in SQL: a constant ceiling hid bulk items whose threshold is
       // higher (60 on the shelf, threshold 80), and filtering after `take` could
@@ -170,7 +170,7 @@ export class DashboardService {
         // must not claim twenty alerts when the warehouse holds two hundred.
         const [rows, total, empty] = await Promise.all([
           this.prisma.product.findMany({
-            where: { status: 'LIVE', id: { in: lowIds } },
+            where: { status: 'LIVE', deletedAt: null, id: { in: lowIds } },
             select: {
               id: true,
               sku: true,
@@ -181,9 +181,16 @@ export class DashboardService {
             orderBy: { availableStock: 'asc' },
             take: LOW_STOCK_LIST_LIMIT,
           }),
-          this.prisma.product.count({ where: { status: 'LIVE', id: { in: lowIds } } }),
           this.prisma.product.count({
-            where: { status: 'LIVE', id: { in: lowIds }, availableStock: { lte: 0 } },
+            where: { status: 'LIVE', deletedAt: null, id: { in: lowIds } },
+          }),
+          this.prisma.product.count({
+            where: {
+              status: 'LIVE',
+              deletedAt: null,
+              id: { in: lowIds },
+              availableStock: { lte: 0 },
+            },
           }),
         ]);
         return { rows, total, empty };

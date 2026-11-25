@@ -34,7 +34,7 @@ export class WishlistService {
 
   async add(user: AuthenticatedUser, productId: string) {
     const product = await this.prisma.product.findFirst({
-      where: { id: productId, status: 'LIVE' },
+      where: { id: productId, status: 'LIVE', deletedAt: null },
       select: { id: true },
     });
     if (!product) throw new NotFoundException('Product not found');

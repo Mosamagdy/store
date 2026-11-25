@@ -146,7 +146,7 @@ describe('DashboardService', () => {
     // hid it from the dashboard while the inventory KPI and both alert lists showed it.
     expect(product.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { status: 'LIVE', id: { in: ['p1', 'p2'] } },
+        where: { status: 'LIVE', deletedAt: null, id: { in: ['p1', 'p2'] } },
         take: 20,
         orderBy: { availableStock: 'asc' },
       }),
@@ -210,7 +210,7 @@ describe('DashboardService', () => {
     const stats = await service.getStats(30);
     expect(stats.activeProducts).toBe(11);
     expect(product.count).toHaveBeenCalledWith({
-      where: { status: 'LIVE' },
+      where: { status: 'LIVE', deletedAt: null },
     });
   });
 

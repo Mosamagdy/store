@@ -87,7 +87,7 @@ export class InventoryService {
   ) {}
 
   async list(query: ListInventoryQueryDto): Promise<Paginated<InventoryRow>> {
-    const where: Prisma.ProductWhereInput = {};
+    const where: Prisma.ProductWhereInput = { deletedAt: null };
     if (query.status) where.status = query.status;
     if (query.category) where.category = { slug: query.category };
     if (query.q) {
@@ -147,9 +147,9 @@ export class InventoryService {
     // Counted in SQL: pulling every LIVE row into JS to filter it twice was the
     // slowest query behind the dashboard and grew with the catalogue.
     const [totalSkus, reserved, totals, out, low] = await this.prisma.$transaction([
-      this.prisma.product.count({ where: { status: 'LIVE' } }),
+      this.prisma.product.count({ where: { status: 'LIVE', deletedAt: null } }),
       this.prisma.product.aggregate({
-        where: { status: 'LIVE' },
+        where: { status: 'LIVE', deletedAt: null },
         _sum: { reservedStock: true },
       }),
       this.prisma.$queryRaw<
@@ -159,15 +159,15 @@ export class InventoryService {
                COALESCE(SUM("availableStock"), 0)::int  AS available,
                COALESCE(SUM("totalStock"::bigint * "basePriceCents"::bigint), 0)::bigint AS "valueCents"
         FROM "Product"
-        WHERE "status" = 'LIVE'
+        WHERE "status" = 'LIVE' AND "deletedAt" IS NULL
       `,
       this.prisma.$queryRaw<{ count: number }[]>`
         SELECT COUNT(*)::int AS count FROM "Product"
-        WHERE "status" = 'LIVE' AND "availableStock" <= 0
+        WHERE "status" = 'LIVE' AND "deletedAt" IS NULL AND "availableStock" <= 0
       `,
       this.prisma.$queryRaw<{ count: number }[]>`
         SELECT COUNT(*)::int AS count FROM "Product"
-        WHERE "status" = 'LIVE'
+        WHERE "status" = 'LIVE' AND "deletedAt" IS NULL
           AND "availableStock" > 0
           AND "availableStock" <= "lowStockThreshold"
       `,

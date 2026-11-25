@@ -13,6 +13,7 @@ import {
   type PublicProductDetails,
 } from './mappers/product-public.mapper.js';
 import type { ListProductsQueryDto } from './dto/list-products-query.dto.js';
+import { whereActiveProduct } from './product-active.where.js';
 
 const RECOMMENDATIONS_TAKE = 8;
 
@@ -48,13 +49,14 @@ export class ProductsService {
 
   /** Lightweight sync endpoint to check latest updates timestamp across catalogue */
   async getLatestCatalogSync(): Promise<{ version: number; lastModified: string | null; count: number }> {
+    const live = whereActiveProduct({ status: 'LIVE' });
     const [latest, count] = await Promise.all([
       this.prisma.product.findFirst({
-        where: { status: 'LIVE' },
+        where: live,
         orderBy: { updatedAt: 'desc' },
         select: { updatedAt: true },
       }),
-      this.prisma.product.count({ where: { status: 'LIVE' } }),
+      this.prisma.product.count({ where: live }),
     ]);
 
     const lastModified = latest?.updatedAt ? latest.updatedAt.toISOString() : null;
@@ -65,10 +67,10 @@ export class ProductsService {
   /** Accepts a product id (uuid) or slug; only LIVE products are public. */
   async getBySlugOrId(ref: { id?: string; slug?: string }, lang: Lang): Promise<PublicProductDetails> {
     const row = await this.prisma.product.findFirst({
-      where: {
+      where: whereActiveProduct({
         ...(ref.id ? { id: ref.id } : { slug: ref.slug }),
         status: 'LIVE',
-      },
+      }),
       include: PRODUCT_PUBLIC_INCLUDE,
     });
     if (!row) throw new NotFoundException('Product not found');
@@ -79,13 +81,17 @@ export class ProductsService {
   /** Same-category live products, bestsellers first; falls back to featured. */
   async recommendations(id: string, lang: Lang): Promise<PublicProduct[]> {
     const source = await this.prisma.product.findFirst({
-      where: { id, status: 'LIVE' },
+      where: whereActiveProduct({ id, status: 'LIVE' }),
       select: { categoryId: true },
     });
     if (!source) throw new NotFoundException('Product not found');
 
     const rows = await this.prisma.product.findMany({
-      where: { status: 'LIVE', categoryId: source.categoryId, id: { not: id } },
+      where: whereActiveProduct({
+        status: 'LIVE',
+        categoryId: source.categoryId,
+        id: { not: id },
+      }),
       include: PRODUCT_PUBLIC_INCLUDE,
       orderBy: [{ soldCount: 'desc' }, { ratingAvg: 'desc' }],
       take: RECOMMENDATIONS_TAKE,
@@ -94,11 +100,11 @@ export class ProductsService {
     let result: ProductPublicRow[] = rows;
     if (result.length < RECOMMENDATIONS_TAKE) {
       const extra = await this.prisma.product.findMany({
-        where: {
+        where: whereActiveProduct({
           status: 'LIVE',
           isFeatured: true,
           id: { notIn: [id, ...result.map((r) => r.id)] },
-        },
+        }),
         include: PRODUCT_PUBLIC_INCLUDE,
         orderBy: [{ soldCount: 'desc' }],
         take: RECOMMENDATIONS_TAKE - result.length,
@@ -111,7 +117,7 @@ export class ProductsService {
   }
 
   private buildWhere(query: ListProductsQueryDto): Prisma.ProductWhereInput {
-    const where: Prisma.ProductWhereInput = { status: 'LIVE' };
+    const where: Prisma.ProductWhereInput = whereActiveProduct({ status: 'LIVE' });
 
     if (query.categoryId) {
       where.categoryId = query.categoryId;

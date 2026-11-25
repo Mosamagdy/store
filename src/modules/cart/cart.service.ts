@@ -160,8 +160,8 @@ export class CartService {
 
     await this.prisma.$transaction(async (tx) => {
       for (const gItem of guestCart.items) {
-        const product = await tx.product.findUnique({
-          where: { id: gItem.productId },
+        const product = await tx.product.findFirst({
+          where: { id: gItem.productId, deletedAt: null },
           select: { id: true, availableStock: true },
         });
         if (!product) continue;
@@ -254,8 +254,8 @@ export class CartService {
   }
 
   private async assertAddable(cartId: string, productId: string, quantity: number) {
-    const product = await this.prisma.product.findUnique({
-      where: { id: productId },
+    const product = await this.prisma.product.findFirst({
+      where: { id: productId, deletedAt: null },
       select: {
         id: true, nameEn: true, status: true, availableStock: true, perOrderLimit: true,
       },
@@ -287,7 +287,7 @@ export class CartService {
   private async categoryIdsFor(productIds: string[]): Promise<string[]> {
     if (productIds.length === 0) return [];
     const rows = await this.prisma.product.findMany({
-      where: { id: { in: productIds } },
+      where: { id: { in: productIds }, deletedAt: null },
       select: { categoryId: true },
     });
     return [...new Set(rows.map((r) => r.categoryId))];

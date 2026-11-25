@@ -44,7 +44,7 @@ export class CheckoutLineResolverService {
   ): Promise<ResolvedCheckoutLines> {
     const skus = [...new Set(items.map((i) => i.sku.toUpperCase()))];
     const products = await this.prisma.product.findMany({
-      where: { sku: { in: skus } },
+      where: { sku: { in: skus }, deletedAt: null },
       select: { id: true, sku: true, status: true, perOrderLimit: true },
     });
     const bySku = new Map(products.map((p) => [p.sku.toUpperCase(), p]));

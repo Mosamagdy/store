@@ -205,9 +205,13 @@ describe('InventoryService.list', () => {
     expect(stateQuery).toBeDefined();
     expect(stateQuery).toContain('"lowStockThreshold"');
     expect(findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: { in: ['a', 'b'] } } }),
+      expect.objectContaining({
+        where: { deletedAt: null, id: { in: ['a', 'b'] } },
+      }),
     );
-    expect(count).toHaveBeenCalledWith({ where: { id: { in: ['a', 'b'] } } });
+    expect(count).toHaveBeenCalledWith({
+      where: { deletedAt: null, id: { in: ['a', 'b'] } },
+    });
   });
 
   it('keeps meta.total honest instead of counting the unfiltered table', async () => {
@@ -251,7 +255,11 @@ describe('InventoryService.list', () => {
     // product show up under LOW, which it can never be.
     expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { status: ProductStatus.ARCHIVED, id: { in: ['a'] } },
+        where: {
+          deletedAt: null,
+          status: ProductStatus.ARCHIVED,
+          id: { in: ['a'] },
+        },
       }),
     );
   });
@@ -281,7 +289,9 @@ describe('InventoryService.list', () => {
       rawCalls.filter((sql) => sql.includes('SELECT id FROM "Product"')),
     ).toEqual([]);
     expect(findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { status: ProductStatus.LIVE } }),
+      expect.objectContaining({
+        where: { deletedAt: null, status: ProductStatus.LIVE },
+      }),
     );
   });
 
@@ -404,11 +414,13 @@ describe('InventoryService.summary', () => {
 
     const result = await service.summary();
 
-    expect(count).toHaveBeenCalledWith({ where: { status: 'LIVE' } });
+    expect(count).toHaveBeenCalledWith({
+      where: { status: 'LIVE', deletedAt: null },
+    });
     // Reserved units are summed over the LIVE catalogue too: counting a draft's
     // reservations would put stock on the shelf that customers can never buy.
     expect(aggregate).toHaveBeenCalledWith({
-      where: { status: 'LIVE' },
+      where: { status: 'LIVE', deletedAt: null },
       _sum: { reservedStock: true },
     });
     expect(result).toEqual({

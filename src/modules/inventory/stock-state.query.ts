@@ -29,7 +29,7 @@ async function idsMatching(
 ): Promise<string[]> {
   const rows = await client.$queryRaw<
     { id: string }[]
-  >`SELECT id FROM "Product" WHERE ${condition}`;
+  >`SELECT id FROM "Product" WHERE "deletedAt" IS NULL AND (${condition})`;
   return rows.map((r) => r.id);
 }
 

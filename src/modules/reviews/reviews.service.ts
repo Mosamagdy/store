@@ -14,7 +14,10 @@ export class ReviewsService {
       // Find product by id or slug
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(productId);
       const product = await this.prisma.product.findFirst({
-        where: isUuid ? { id: productId } : { slug: productId },
+        where: {
+          deletedAt: null,
+          ...(isUuid ? { id: productId } : { slug: productId }),
+        },
         select: { id: true },
       });
       if (product) {
@@ -50,7 +53,10 @@ export class ReviewsService {
     // 1. Resolve product
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(dto.productId);
     const product = await this.prisma.product.findFirst({
-      where: isUuid ? { id: dto.productId } : { slug: dto.productId },
+      where: {
+        deletedAt: null,
+        ...(isUuid ? { id: dto.productId } : { slug: dto.productId }),
+      },
       select: { id: true, ratingAvg: true, ratingCount: true },
     });
 

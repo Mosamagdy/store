@@ -208,6 +208,9 @@ model Product {
   giftForRules OfferRule[]       @relation("OfferGiftProduct")
   stockMoves   StockMovement[]
 
+  /** Soft-delete timestamp. Null = active. SKU/slug stay reserved (unique indexes unchanged). */
+  deletedAt DateTime?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -215,6 +218,7 @@ model Product {
   @@index([status, isFeatured])
   @@index([status, isPromo])
   @@index([basePriceCents])
+  @@index([deletedAt])
 }
 
 model ProductImage {

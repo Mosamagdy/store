@@ -44,7 +44,7 @@ export class SearchService {
 
     const [products, categories, customers, orders] = await Promise.all([
       this.prisma.product.findMany({
-        where: { OR: [i('sku'), i('nameEn'), i('nameAr')] },
+        where: { deletedAt: null, OR: [i('sku'), i('nameEn'), i('nameAr')] },
         select: { id: true, sku: true, nameEn: true, nameAr: true, status: true },
         orderBy: { updatedAt: 'desc' },
         take,

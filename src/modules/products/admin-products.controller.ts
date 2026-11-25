@@ -122,12 +122,18 @@ export class AdminProductsController {
 
   @Delete(':id')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Permanently delete a product' })
+  @ApiOperation({
+    summary:
+      'Soft-delete a product (default). Pass ?purge=true to hard-delete a DRAFT with no history.',
+  })
   delete(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() user: AuthenticatedUser,
+    @Query('purge') purge?: string,
   ) {
-    return this.products.delete(id, user.id);
+    return this.products.delete(id, user.id, {
+      purge: purge === 'true' || purge === '1',
+    });
   }
 
   @Patch(':id/primary-image')

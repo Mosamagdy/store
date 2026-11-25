@@ -29,7 +29,7 @@ export class LowStockAlertService {
     if (lowIds.length === 0) return { candidates: 0, dispatched: 0 };
 
     const products = await this.prisma.product.findMany({
-      where: { status: 'LIVE', id: { in: lowIds } },
+      where: { status: 'LIVE', deletedAt: null, id: { in: lowIds } },
       select: {
         id: true,
         sku: true,

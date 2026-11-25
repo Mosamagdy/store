@@ -18,7 +18,11 @@ export class ActivateScheduledProductsJob {
   async handle(): Promise<void> {
     const now = new Date();
     const due = await this.prisma.product.findMany({
-      where: { status: ProductStatus.SCHEDULED, scheduledAt: { lte: now } },
+      where: {
+        status: ProductStatus.SCHEDULED,
+        scheduledAt: { lte: now },
+        deletedAt: null,
+      },
       select: { id: true, nameEn: true },
       take: 200,
       orderBy: { scheduledAt: 'asc' },

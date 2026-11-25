@@ -205,7 +205,7 @@ export class PricingService {
   private async loadProducts(ids: string[], tx?: Prisma.TransactionClient): Promise<LoadedProduct[]> {
     const client = tx ?? this.prisma;
     const rows = await client.product.findMany({
-      where: { id: { in: ids } },
+      where: { id: { in: ids }, deletedAt: null },
       select: {
         id: true, sku: true, nameEn: true, nameAr: true, basePriceCents: true,
         availableStock: true, status: true, categoryId: true, currency: true,

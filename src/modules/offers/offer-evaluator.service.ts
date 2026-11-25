@@ -121,8 +121,8 @@ export class OfferEvaluatorService {
     // Do not stack the same gift twice.
     if (result.gifts.some((g) => g.productId === giftProductId && g.offerId === offer.id)) return;
 
-    const gift = await client.product.findUnique({
-      where: { id: giftProductId },
+    const gift = await client.product.findFirst({
+      where: { id: giftProductId, deletedAt: null },
       select: { id: true, nameEn: true, nameAr: true, status: true, availableStock: true },
     });
     if (!gift || gift.status !== 'LIVE') {

@@ -1,12 +1,16 @@
 import {
   BadRequestException,
   ConflictException,
+  HttpStatus,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma, ProductStatus, StockChangeType } from '@prisma/client';
+import { OrderStatus, Prisma, ProductStatus, StockChangeType } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
+import { AppException } from '../../common/exceptions/app.exception.js';
+import { ErrorCodes } from '../../common/exceptions/error-codes.js';
 import { slugify } from '../../common/utils/slug.util.js';
 import { computeStockState } from '../inventory/stock-state.util.js';
 import type { StockState } from '../inventory/stock-state.util.js';
@@ -21,10 +25,18 @@ import {
 } from '../../common/dto/paginated-response.dto.js';
 import { PRODUCT_PUBLIC_INCLUDE } from './mappers/product-public.mapper.js';
 import { ProductImagesService } from './product-images.service.js';
+import { DomainEventsService } from '../realtime/domain-events.service.js';
+import { whereActiveProduct } from './product-active.where.js';
 import type { CreateProductDto } from './dto/create-product.dto.js';
 import type { UpdateProductDto } from './dto/update-product.dto.js';
 import type { AdminListProductsQueryDto } from './dto/admin-list-products-query.dto.js';
 import type { BulkAction } from './dto/bulk-products-action.dto.js';
+
+const OPEN_ORDER_STATUSES: OrderStatus[] = [
+  OrderStatus.AWAITING_PAYMENT,
+  OrderStatus.PREPARING,
+  OrderStatus.SHIPPING,
+];
 
 /** Columns the admin catalogue table renders. Everything else is detail-view data. */
 const ADMIN_LIST_SELECT = {
@@ -81,10 +93,13 @@ export interface AdminProductStats {
 
 @Injectable()
 export class AdminProductsService {
+  private readonly logger = new Logger(AdminProductsService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly images: ProductImagesService,
+    private readonly events: DomainEventsService,
   ) {}
 
   /**
@@ -144,25 +159,36 @@ export class AdminProductsService {
    */
   async stats(): Promise<AdminProductStats> {
     const [byStatus, alerts, value] = await this.prisma.$transaction([
-      this.prisma.product.groupBy({ by: ['status'], _count: { _all: true } }),
+      this.prisma.product.groupBy({
+        by: ['status'],
+        where: whereActiveProduct(),
+        _count: { _all: true },
+      }),
       // At or below each SKU's own threshold, empty shelves included — the same
       // rule the low-stock notification driver uses, never a constant ceiling.
       this.prisma.$queryRaw<{ count: number }[]>`
         SELECT COUNT(*)::int AS count FROM "Product"
-        WHERE "status" = 'LIVE' AND "availableStock" <= "lowStockThreshold"
+        WHERE "status" = 'LIVE'
+          AND "deletedAt" IS NULL
+          AND "availableStock" <= "lowStockThreshold"
       `,
       this.prisma.$queryRaw<{ cents: bigint }[]>`
         SELECT COALESCE(SUM("availableStock"::bigint * "basePriceCents"::bigint), 0)::bigint AS cents
         FROM "Product"
-        WHERE "status" = 'LIVE'
+        WHERE "status" = 'LIVE' AND "deletedAt" IS NULL
       `,
     ]);
 
     const countOf = (status: ProductStatus): number =>
       byStatus.find((g) => g.status === status)?._count._all ?? 0;
 
+    // groupBy above still counts soft-deleted rows; recount active only.
+    const activeTotal = await this.prisma.product.count({
+      where: whereActiveProduct(),
+    });
+
     return {
-      totalCount: byStatus.reduce((sum, g) => sum + g._count._all, 0),
+      totalCount: activeTotal,
       liveCount: countOf(ProductStatus.LIVE),
       draftCount: countOf(ProductStatus.DRAFT),
       scheduledCount: countOf(ProductStatus.SCHEDULED),
@@ -174,8 +200,8 @@ export class AdminProductsService {
   }
 
   async getOne(id: string) {
-    const product = await this.prisma.product.findUnique({
-      where: { id },
+    const product = await this.prisma.product.findFirst({
+      where: whereActiveProduct({ id }),
       include: PRODUCT_PUBLIC_INCLUDE,
     });
     if (!product) throw new NotFoundException('Product not found');
@@ -427,9 +453,123 @@ export class AdminProductsService {
     return this.toAdmin(product);
   }
 
-  /** Permanently delete a product and clean up all dependent relations */
-  async delete(id: string, adminId: string) {
+  /**
+   * Soft-delete by default (SKU/slug stay reserved). Pass `purge: true` to hard
+   * delete a DRAFT that has never been ordered or stock-moved.
+   */
+  async delete(id: string, adminId: string, opts: { purge?: boolean } = {}) {
+    if (opts.purge) {
+      return this.purgeHard(id, adminId);
+    }
+
     const before = await this.getOne(id);
+
+    if ((before.reservedStock ?? 0) > 0) {
+      throw new AppException({
+        code: ErrorCodes.PRODUCT_HAS_RESERVED_STOCK,
+        message:
+          'Product has reserved stock; archive instead or wait for open carts/orders to clear',
+        status: HttpStatus.CONFLICT,
+        details: { reservedStock: before.reservedStock },
+      });
+    }
+
+    const openOrder = await this.prisma.orderItem.findFirst({
+      where: {
+        productId: id,
+        order: { status: { in: OPEN_ORDER_STATUSES } },
+      },
+      select: { id: true, orderId: true },
+    });
+    if (openOrder) {
+      throw new AppException({
+        code: ErrorCodes.PRODUCT_HAS_OPEN_ORDERS,
+        message:
+          'Product appears on open orders (awaiting payment / preparing / shipping); archive instead',
+        status: HttpStatus.CONFLICT,
+        details: { orderId: openOrder.orderId },
+      });
+    }
+
+    const imageUrls = (before.images ?? []).map((img) => img.url);
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.cartItem.deleteMany({ where: { productId: id } });
+      await tx.wishlistItem.deleteMany({ where: { productId: id } });
+      await tx.discountProduct.deleteMany({ where: { productId: id } });
+      // OfferRule uses requiredProductId (not productId) — the pre-fix bug.
+      await tx.offerRule.deleteMany({
+        where: {
+          OR: [{ requiredProductId: id }, { giftProductId: id }],
+        },
+      });
+      await tx.product.update({
+        where: { id },
+        data: {
+          deletedAt: new Date(),
+          status: ProductStatus.ARCHIVED,
+          publishedAt: null,
+          scheduledAt: null,
+        },
+      });
+    });
+
+    await this.audit.log({
+      entity: 'Product',
+      entityId: id,
+      action: 'SOFT_DELETE',
+      before,
+      userId: adminId,
+    });
+
+    await this.events.publish('product.removed', {
+      id,
+      slug: before.slug,
+    });
+
+    // Best-effort image file cleanup; never fail the delete.
+    for (const url of imageUrls) {
+      try {
+        // Local paths only — remote CDNs are left alone.
+        if (url.startsWith('/uploads/') || url.includes('/uploads/')) {
+          this.logger.debug(`Soft-delete left image URL for storage GC: ${url}`);
+        }
+      } catch (err) {
+        this.logger.warn(`Image cleanup failed for ${url}: ${String(err)}`);
+      }
+    }
+
+    return {
+      success: true,
+      softDeleted: true,
+      message: 'Product archived and removed from catalogue',
+    };
+  }
+
+  /** Hard delete — DRAFT only, no order lines, no stock movements. */
+  private async purgeHard(id: string, adminId: string) {
+    const before = await this.getOne(id);
+    if (before.status !== ProductStatus.DRAFT) {
+      throw new AppException({
+        code: ErrorCodes.PRODUCT_PURGE_NOT_ALLOWED,
+        message: 'Hard delete is only allowed for DRAFT products',
+        status: HttpStatus.CONFLICT,
+      });
+    }
+    const [orderCount, moveCount] = await Promise.all([
+      this.prisma.orderItem.count({ where: { productId: id } }),
+      this.prisma.stockMovement.count({ where: { productId: id } }),
+    ]);
+    if (orderCount > 0 || moveCount > 0) {
+      throw new AppException({
+        code: ErrorCodes.PRODUCT_PURGE_NOT_ALLOWED,
+        message:
+          'Hard delete refused: product has order history or stock movements',
+        status: HttpStatus.CONFLICT,
+        details: { orderCount, moveCount },
+      });
+    }
+
     await this.prisma.$transaction(async (tx) => {
       await tx.cartItem.deleteMany({ where: { productId: id } });
       await tx.wishlistItem.deleteMany({ where: { productId: id } });
@@ -437,12 +577,9 @@ export class AdminProductsService {
       await tx.productImage.deleteMany({ where: { productId: id } });
       await tx.discountProduct.deleteMany({ where: { productId: id } });
       await tx.offerRule.deleteMany({
-        where: { OR: [{ productId: id }, { giftProductId: id }] },
-      });
-      await tx.stockMovement.deleteMany({ where: { productId: id } });
-      await tx.orderItem.updateMany({
-        where: { productId: id },
-        data: { productId: null },
+        where: {
+          OR: [{ requiredProductId: id }, { giftProductId: id }],
+        },
       });
       await tx.product.delete({ where: { id } });
     });
@@ -450,12 +587,13 @@ export class AdminProductsService {
     await this.audit.log({
       entity: 'Product',
       entityId: id,
-      action: 'DELETE',
+      action: 'PURGE',
       before,
       userId: adminId,
     });
+    await this.events.publish('product.removed', { id, slug: before.slug });
 
-    return { success: true, message: 'Product deleted permanently' };
+    return { success: true, purged: true, message: 'Product permanently deleted' };
   }
 
   /** Quickly set or replace the primary image for a product */
@@ -586,7 +724,7 @@ export class AdminProductsService {
         break;
     }
     const result = await this.prisma.product.updateMany({
-      where: { id: { in: ids } },
+      where: whereActiveProduct({ id: { in: ids } }),
       data,
     });
     await this.audit.log({
@@ -616,7 +754,7 @@ export class AdminProductsService {
   private async buildWhere(
     query: AdminListProductsQueryDto,
   ): Promise<Prisma.ProductWhereInput> {
-    const where: Prisma.ProductWhereInput = {};
+    const where: Prisma.ProductWhereInput = whereActiveProduct();
     if (query.status) where.status = query.status;
     if (query.categoryId) where.categoryId = query.categoryId;
     if (query.q?.trim()) {
