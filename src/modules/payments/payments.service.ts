@@ -127,8 +127,23 @@ export class PaymentsService {
   /**
    * Polls stale PENDING Paymob attempts (webhook may have been missed).
    * Invoked by a cron with a Redis lock — safe to skip when the provider is down.
+   *
+   * QA-0009: defaults to dry-run (`PAYMOB_RECONCILE_DRY_RUN` unset/true) so staging
+   * can rehearse without applying. Set `PAYMOB_RECONCILE_DRY_RUN=false` to apply.
+   * Provider GET is secret-key authenticated; amount/currency still re-checked inside
+   * `applyVerifiedCallback`. QA-0010: multiple intention shapes for transactions[].
    */
-  async reconcileStaleOnlinePayments(): Promise<void> {
+  async reconcileStaleOnlinePayments(
+    opts: { dryRun?: boolean; limit?: number; deadlineMs?: number } = {},
+  ): Promise<{ scanned: number; applied: number; wouldApply: number; skipped: number }> {
+    const dryRun =
+      opts.dryRun ??
+      (process.env.PAYMOB_RECONCILE_DRY_RUN !== 'false' &&
+        process.env.PAYMOB_RECONCILE_DRY_RUN !== '0');
+    const limit = Math.min(Math.max(opts.limit ?? 30, 1), 50);
+    const deadlineMs = opts.deadlineMs ?? 8 * 60_000;
+    const startedAt = Date.now();
+
     const cutoff = new Date(Date.now() - 10 * 60_000);
     const attempts = await this.prisma.payment.findMany({
       where: {
@@ -145,32 +160,73 @@ export class PaymentsService {
         id: true,
         providerRef: true,
         orderId: true,
+        amountCents: true,
+        currency: true,
       },
-      take: 30,
+      take: limit,
       orderBy: { createdAt: 'asc' },
     });
-    if (attempts.length === 0) return;
+
+    let applied = 0;
+    let wouldApply = 0;
+    let skipped = 0;
+    if (attempts.length === 0) {
+      return { scanned: 0, applied, wouldApply, skipped };
+    }
 
     for (const attempt of attempts) {
+      if (Date.now() - startedAt > deadlineMs) {
+        this.logger.warn(
+          `Reconcile deadline reached after ${attempts.indexOf(attempt)}/${attempts.length} attempts`,
+        );
+        break;
+      }
       const ref = attempt.providerRef;
-      if (!ref) continue;
+      if (!ref) {
+        skipped += 1;
+        continue;
+      }
+      // Authenticated provider API (Authorization: Token secret) — never HMAC.
       const intention = await this.paymobClient.fetchIntention(ref);
-      if (!intention) continue;
+      if (!intention) {
+        skipped += 1;
+        continue;
+      }
 
-      const txns = Array.isArray(intention.transactions)
-        ? (intention.transactions as PaymobTransactionObject[])
-        : [];
-      const settled = txns.find((t) => isTrue(t.success));
-      if (!settled) continue;
+      const settled = extractSettledTransaction(intention);
+      if (!settled) {
+        if (!Array.isArray(intention.transactions)) {
+          this.logger.warn(
+            `Reconcile: intention ${ref} missing transactions[] and no fallback success shape (QA-0010)`,
+          );
+        }
+        skipped += 1;
+        continue;
+      }
+
+      if (dryRun) {
+        wouldApply += 1;
+        this.logger.log(
+          `Reconcile dry-run: would apply txn for payment ${attempt.id} order ${attempt.orderId} amount=${attempt.amountCents}`,
+        );
+        continue;
+      }
 
       try {
         await this.applyVerifiedCallback(settled, { obj: settled });
+        applied += 1;
       } catch (err) {
+        skipped += 1;
         this.logger.warn(
           `Reconcile failed for payment ${attempt.id}: ${err instanceof Error ? err.message : String(err)}`,
         );
       }
     }
+
+    this.logger.log(
+      `Reconcile done dryRun=${dryRun} scanned=${attempts.length} applied=${applied} wouldApply=${wouldApply} skipped=${skipped}`,
+    );
+    return { scanned: attempts.length, applied, wouldApply, skipped };
   }
 
   /**
@@ -1247,6 +1303,56 @@ function currencyCode(value: unknown): string | null {
  */
 function isTrue(value: unknown): boolean {
   return value === true || value === 'true' || value === 1 || value === '1';
+}
+
+/**
+ * QA-0010: Paymob intention GET may expose settled txns under several shapes.
+ * Prefer `transactions[]`, then singular `transaction`, then intention-level success.
+ */
+export function extractSettledTransaction(
+  intention: Record<string, unknown>,
+): PaymobTransactionObject | null {
+  const list = Array.isArray(intention.transactions)
+    ? (intention.transactions as PaymobTransactionObject[])
+    : [];
+  const fromList = list.find((t) => t && typeof t === 'object' && isTrue(t.success));
+  if (fromList) return fromList;
+
+  const singular = intention.transaction;
+  if (singular && typeof singular === 'object' && isTrue((singular as PaymobTransactionObject).success)) {
+    return singular as PaymobTransactionObject;
+  }
+
+  const statusText = coerceString(
+    intention.payment_status ?? intention.status ?? intention.intention_status,
+  )
+    .trim()
+    .toLowerCase();
+  const paidish =
+    isTrue(intention.success) ||
+    statusText === 'paid' ||
+    statusText === 'successful' ||
+    statusText === 'success';
+  if (!paidish) return null;
+
+  // Synthesize a callback-shaped object so amount/currency checks still run.
+  const extras =
+    intention.extras && typeof intention.extras === 'object'
+      ? (intention.extras as Record<string, unknown>)
+      : {};
+  return {
+    id: intention.id ?? intention.transaction_id ?? extras.paymentId,
+    success: true,
+    amount_cents: intention.amount_cents ?? intention.amount ?? extras.amount_cents,
+    currency: intention.currency ?? 'EGP',
+    order: intention.order,
+    payment_key_claims: {
+      extra: {
+        paymentId: extras.paymentId,
+        orderId: extras.orderId,
+      },
+    },
+  } as PaymobTransactionObject;
 }
 
 /**

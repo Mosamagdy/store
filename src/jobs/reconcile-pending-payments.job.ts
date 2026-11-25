@@ -13,9 +13,10 @@ export class ReconcilePendingPaymentsJob {
 
   @Interval(5 * 60_000)
   async handle(): Promise<void> {
+    // QA-0029: lock TTL must exceed interval + worst-case bounded work (≤8 min).
     await this.cronLock.runExclusive(
       'cron:reconcile-pending-payments',
-      4 * 60_000,
+      10 * 60_000,
       () => this.payments.reconcileStaleOnlinePayments(),
     );
   }
