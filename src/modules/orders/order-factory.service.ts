@@ -116,7 +116,7 @@ export class OrderFactoryService {
 
     const giftIds = [...new Set(pricing.gifts.map((g) => g.productId))];
     const giftProducts = await tx.product.findMany({
-      where: { id: { in: giftIds } },
+      where: { id: { in: giftIds }, deletedAt: null },
       select: { id: true, sku: true },
     });
     const skuById = new Map(giftProducts.map((p) => [p.id, p.sku]));
