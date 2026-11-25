@@ -21,6 +21,7 @@ import {
   type StockLine,
 } from '../inventory/stock-reservation.service.js';
 import { CouponRedemptionService } from '../coupons/coupon-redemption.service.js';
+import { OfferUsageService } from '../offers/offer-usage.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import {
   NotificationEvents,
@@ -61,6 +62,7 @@ export class OrderStatusService {
     private readonly prisma: PrismaService,
     private readonly stock: StockReservationService,
     private readonly coupons: CouponRedemptionService,
+    private readonly offerUsage: OfferUsageService,
     private readonly notifications: NotificationsService,
   ) {}
 
@@ -170,6 +172,7 @@ export class OrderStatusService {
 
     await this.applyStockEffect(tx, effective, live.status, to);
     await this.applyCouponEffect(tx, effective, to);
+    await this.applyOfferEffect(tx, effective, to);
     await this.applyTimestamp(tx, order.id, to, opts, now);
     await this.applyPaymentEffect(tx, effective, to);
 
@@ -220,6 +223,16 @@ export class OrderStatusService {
   ): Promise<void> {
     if (to === OrderStatus.CANCELLED || to === OrderStatus.REFUNDED) {
       await this.coupons.release(tx, order.id);
+    }
+  }
+
+  private async applyOfferEffect(
+    tx: Prisma.TransactionClient,
+    order: OrderWithItems,
+    to: OrderStatus,
+  ): Promise<void> {
+    if (to === OrderStatus.CANCELLED || to === OrderStatus.REFUNDED) {
+      await this.offerUsage.release(tx, order.id);
     }
   }
 

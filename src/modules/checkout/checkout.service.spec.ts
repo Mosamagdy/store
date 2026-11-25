@@ -93,7 +93,10 @@ interface Options {
 }
 
 function setup(options: Options = {}) {
-  const tx = { order: { update: jest.fn() }, id: 'tx' };
+  const tx = {
+    order: { update: jest.fn(), count: jest.fn().mockResolvedValue(0) },
+    id: 'tx',
+  };
 
   const prisma = {
     // Callback form of $transaction: run the closure with the fake tx client.
@@ -105,6 +108,7 @@ function setup(options: Options = {}) {
           : // The reloaded row mirrors the method that was actually placed.
             orderRow({ paymentMethod: options.paymentMethod ?? PaymentMethod.COD }),
       ),
+      count: jest.fn().mockResolvedValue(0),
     },
     product: {
       findMany: jest.fn().mockResolvedValue([]),
@@ -120,9 +124,11 @@ function setup(options: Options = {}) {
   const customers = {
     resolve: jest.fn().mockResolvedValue({
       governorate: 'cairo',
-      userId: 'user-1',
+      userId: options.guest ? null : 'user-1',
       isGuest: options.guest ?? false,
-      email: options.guest ? 'guest@example.com' : null,
+      email: options.guest ? 'guest@example.com' : 'buyer@example.com',
+      guestPhone: options.guest ? '+201000000000' : null,
+      receiverPhone: '+201000000000',
     }),
   };
   const claimTokens = {
@@ -134,6 +140,7 @@ function setup(options: Options = {}) {
       : jest.fn().mockResolvedValue(undefined),
   };
   const coupons = { redeem: jest.fn().mockResolvedValue(undefined) };
+  const offerUsage = { consume: jest.fn().mockResolvedValue(undefined) };
   const cart = { clearCheckedOutLines: jest.fn().mockResolvedValue(undefined) };
   const settings = { number: jest.fn().mockResolvedValue(30) };
   const notifications = { emit: jest.fn().mockResolvedValue(undefined) };
@@ -149,6 +156,7 @@ function setup(options: Options = {}) {
     claimTokens as never,
     stock as never,
     coupons as never,
+    offerUsage as never,
     cart as never,
     settings as never,
     notifications as never,
@@ -175,6 +183,7 @@ function setup(options: Options = {}) {
     claimTokens,
     stock,
     coupons,
+    offerUsage,
     cart,
     settings,
     notifications,
@@ -285,6 +294,8 @@ describe('CheckoutService.place', () => {
       couponId: 'coupon-1',
       orderId: ORDER_ID,
       userId: 'user-1',
+      guestEmail: null,
+      guestPhone: null,
       amountCents: 2_000,
     });
   });

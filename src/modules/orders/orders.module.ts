@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { InventoryModule } from '../inventory/inventory.module.js';
 import { CouponsModule } from '../coupons/coupons.module.js';
+import { OffersModule } from '../offers/offers.module.js';
 import { CartModule } from '../cart/cart.module.js';
 import { ShippingModule } from '../shipping/shipping.module.js';
 import { OrdersService } from './orders.service.js';
@@ -18,7 +19,7 @@ import { AdminOrdersController } from './admin-orders.controller.js';
  * that pricing already applies at checkout.
  */
 @Module({
-  imports: [InventoryModule, CouponsModule, CartModule, ShippingModule],
+  imports: [InventoryModule, CouponsModule, OffersModule, CartModule, ShippingModule],
   controllers: [
     OrdersController,
     OrderTrackingController,

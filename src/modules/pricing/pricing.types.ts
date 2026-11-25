@@ -81,6 +81,12 @@ export interface PricingContext {
   couponCode?: string | null;
   governorateCode?: string | null;
   userId?: string | null;
+  guestEmail?: string | null;
+  guestPhone?: string | null;
+  /**
+   * Whether the buyer has zero prior non-cancelled orders.
+   * Leave undefined when unknown — firstOrderOnly coupons fail closed.
+   */
   isFirstOrder?: boolean;
   /** Force recompute even for gifts; reserved for checkout vs preview parity. */
   now?: Date;

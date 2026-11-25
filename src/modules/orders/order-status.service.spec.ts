@@ -62,14 +62,16 @@ function setup(order: Record<string, unknown>) {
     returnToStock: jest.fn().mockResolvedValue(undefined),
   };
   const coupons = { release: jest.fn().mockResolvedValue(undefined) };
+  const offerUsage = { release: jest.fn().mockResolvedValue(undefined) };
   const notifications = { emit: jest.fn().mockResolvedValue(undefined) };
   const service = new OrderStatusService(
     prisma as never,
     stock as never,
     coupons as never,
+    offerUsage as never,
     notifications as never,
   );
-  return { service, tx, prisma, stock, coupons, notifications };
+  return { service, tx, prisma, stock, coupons, offerUsage, notifications };
 }
 
 const ADMIN = { type: 'ADMIN' as const, id: 'admin-1' };
@@ -168,8 +170,8 @@ describe('OrderStatusService', () => {
   });
 
   describe('side effects and bookkeeping', () => {
-    it('releases reserved stock and the coupon when cancelling before dispatch', async () => {
-      const { service, stock, coupons } = setup(orderWithItems());
+    it('releases reserved stock, coupon, and offer usage when cancelling before dispatch', async () => {
+      const { service, stock, coupons, offerUsage } = setup(orderWithItems());
       await service.transition(ORDER_ID, OrderStatus.CANCELLED, ADMIN);
 
       expect(stock.release).toHaveBeenCalledWith(
@@ -178,6 +180,7 @@ describe('OrderStatusService', () => {
         { orderId: ORDER_ID, userId: 'user-1' },
       );
       expect(coupons.release).toHaveBeenCalledWith(expect.anything(), ORDER_ID);
+      expect(offerUsage.release).toHaveBeenCalledWith(expect.anything(), ORDER_ID);
     });
 
     it('clears the payment deadline once the order is terminal', async () => {

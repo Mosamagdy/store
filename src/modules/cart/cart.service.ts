@@ -4,6 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { sha256Hex } from '../../common/utils/hash.util.js';
 import { PricingService } from '../pricing/pricing.service.js';
 import { CouponsService } from '../coupons/coupons.service.js';
+import { computeIsFirstOrder } from '../coupons/first-order.util.js';
 import { CartIdentityService, type ResolvedCart } from './cart-identity.service.js';
 import { InsufficientStockException } from '../../common/exceptions/insufficient-stock.exception.js';
 import type { AuthenticatedUser } from '../../common/types/authenticated-user.type.js';
@@ -116,11 +117,15 @@ export class CartService {
     const categoryIds = await this.categoryIdsFor(active.map((i) => i.productId));
     const productDiscountedSubtotal = Math.max(0, base.subtotalCents - base.productDiscountCents - base.offerDiscountCents);
 
+    const isFirstOrder = resolved.userId
+      ? await computeIsFirstOrder(this.prisma, { userId: resolved.userId })
+      : undefined;
     await this.coupons.validate(code, {
       eligibleSubtotalCents: productDiscountedSubtotal,
       productIds: lines.map((l) => l.productId),
       categoryIds,
       userId: resolved.userId,
+      isFirstOrder,
       now: new Date(),
     });
 

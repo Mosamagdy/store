@@ -13,6 +13,14 @@ export interface CouponValidationContext {
   productIds: string[];
   categoryIds: string[];
   userId?: string | null;
+  /** Normalized guest email when userId is absent (per-user / first-order limits). */
+  guestEmail?: string | null;
+  /** Normalized guest phone when userId is absent. */
+  guestPhone?: string | null;
+  /**
+   * Whether this buyer has zero prior non-cancelled orders.
+   * `undefined` = unknown → firstOrderOnly fails closed (QA-0067).
+   */
   isFirstOrder?: boolean;
   now?: Date;
   tx?: Prisma.TransactionClient;
@@ -63,7 +71,7 @@ export class CouponsService {
       );
     }
 
-    // Usage windows are only meaningful with an identified user / active redemptions.
+    // Optimistic usage checks (authoritative re-check under FOR UPDATE happens at redeem).
     if (coupon.usageLimit != null) {
       const used = await client.couponRedemption.count({
         where: { couponId: coupon.id, released: false },
@@ -72,13 +80,12 @@ export class CouponsService {
         throw new CouponInvalidException(ErrorCodes.COUPON_LIMIT_REACHED, 'Coupon usage limit reached');
       }
     }
-    if (coupon.firstOrderOnly && ctx.userId && ctx.isFirstOrder === false) {
+    // Fail closed: unknown or explicitly-not-first rejects firstOrderOnly (QA-0067).
+    if (coupon.firstOrderOnly && ctx.isFirstOrder !== true) {
       throw new CouponInvalidException(ErrorCodes.COUPON_NOT_APPLICABLE, 'Coupon is for first orders only');
     }
-    if (coupon.perUserLimit != null && ctx.userId) {
-      const mine = await client.couponRedemption.count({
-        where: { couponId: coupon.id, userId: ctx.userId, released: false },
-      });
+    if (coupon.perUserLimit != null) {
+      const mine = await this.countIdentityRedemptions(client, coupon.id, ctx);
       if (mine >= coupon.perUserLimit) {
         throw new CouponInvalidException(ErrorCodes.COUPON_LIMIT_REACHED, 'You have already used this coupon');
       }
@@ -120,6 +127,31 @@ export class CouponsService {
 
   private asStringArray(value: Prisma.JsonValue | null): string[] {
     return Array.isArray(value) ? value.map((v) => String(v)) : [];
+  }
+
+  /**
+   * Counts active redemptions for a signed-in user or guest email/phone fingerprint.
+   * Without any identity, returns a sentinel that trips perUserLimit (fail closed).
+   */
+  private countIdentityRedemptions(
+    client: Prisma.TransactionClient | PrismaService,
+    couponId: string,
+    ctx: CouponValidationContext,
+  ): Promise<number> {
+    if (ctx.userId) {
+      return client.couponRedemption.count({
+        where: { couponId, userId: ctx.userId, released: false },
+      });
+    }
+    const guestEmail = ctx.guestEmail?.trim().toLowerCase() || null;
+    const guestPhone = ctx.guestPhone || null;
+    if (!guestEmail && !guestPhone) return Promise.resolve(Number.MAX_SAFE_INTEGER);
+    const or: Prisma.CouponRedemptionWhereInput[] = [];
+    if (guestEmail) or.push({ guestEmail });
+    if (guestPhone) or.push({ guestPhone });
+    return client.couponRedemption.count({
+      where: { couponId, released: false, OR: or },
+    });
   }
 
   /** Resolve a coupon by id (used when reading a stored cart coupon). */

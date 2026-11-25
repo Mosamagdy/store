@@ -12,6 +12,8 @@ import {
   type StockLine,
 } from '../inventory/stock-reservation.service.js';
 import { CouponRedemptionService } from '../coupons/coupon-redemption.service.js';
+import { computeIsFirstOrder } from '../coupons/first-order.util.js';
+import { OfferUsageService } from '../offers/offer-usage.service.js';
 import { CartService } from '../cart/cart.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { SettingKeys } from '../settings/settings.keys.js';
@@ -62,9 +64,9 @@ export interface PlacedOrderResult {
  * Orchestrates checkout. Preview computes server-side totals only (no writes);
  * place-order runs the single-transaction algorithm:
  *   pricing → create order snapshot → atomic stock reserve → coupon redeem →
- *   clear cart → guest claim token → audit.
+ *   offer usage consume → clear cart → guest claim token → audit.
  * Any step failing rolls the whole thing back, so a rejected checkout can never
- * leave orphaned reservations, orders or redeemed coupons.
+ * leave orphaned reservations, orders or redeemed coupons/offers.
  */
 @Injectable()
 export class CheckoutService {
@@ -76,6 +78,7 @@ export class CheckoutService {
     private readonly claimTokens: ClaimTokenService,
     private readonly stock: StockReservationService,
     private readonly coupons: CouponRedemptionService,
+    private readonly offerUsage: OfferUsageService,
     private readonly cart: CartService,
     private readonly settings: SettingsService,
     private readonly notifications: NotificationsService,
@@ -101,8 +104,18 @@ export class CheckoutService {
       dto.customer,
       dto.addressId,
     );
+    const isFirstOrder = await computeIsFirstOrder(this.prisma, {
+      userId: customer.userId,
+      guestEmail: customer.email,
+      guestPhone: customer.guestPhone ?? customer.receiverPhone,
+    });
     const pricing = await this.pricing.calculate(resolved.lines, {
-      userId: user?.id ?? null,
+      userId: customer.userId,
+      guestEmail: customer.isGuest ? customer.email : null,
+      guestPhone: customer.isGuest
+        ? (customer.guestPhone ?? customer.receiverPhone)
+        : null,
+      isFirstOrder,
       couponCode: resolved.couponCode,
       governorateCode: customer.governorate,
     });
@@ -171,10 +184,20 @@ export class CheckoutService {
         placed = await this.prisma.$transaction(
           async (tx) => {
             // 1) Server-authoritative money, recomputed inside the tx.
+            const isFirstOrder = await computeIsFirstOrder(tx, {
+              userId: customer.userId,
+              guestEmail: customer.email,
+              guestPhone: customer.guestPhone ?? customer.receiverPhone,
+            });
             const pricing = await this.pricing.calculate(
               resolved.lines,
               {
-                userId: user?.id ?? null,
+                userId: customer.userId,
+                guestEmail: customer.isGuest ? customer.email : null,
+                guestPhone: customer.isGuest
+                  ? (customer.guestPhone ?? customer.receiverPhone)
+                  : null,
+                isFirstOrder,
                 couponCode: resolved.couponCode,
                 governorateCode: customer.governorate,
                 now: new Date(),
@@ -201,21 +224,33 @@ export class CheckoutService {
               userId: customer.userId ?? undefined,
             });
 
-            // 4) Coupon redemption, if one contributed to the price.
+            // 4) Coupon redemption, if one contributed to the price (locked limits).
             if (pricing.coupon) {
               await this.coupons.redeem(tx, {
                 couponId: pricing.coupon.couponId,
                 orderId: order.id,
                 userId: customer.userId,
+                guestEmail: customer.isGuest ? customer.email : null,
+                guestPhone: customer.isGuest
+                  ? (customer.guestPhone ?? customer.receiverPhone)
+                  : null,
                 amountCents: pricing.coupon.discountCents,
               });
             }
 
-            // 5) Empty the source cart inside the same tx.
+            // 5) Offer maxUses CAS consume for every applied offer.
+            if (pricing.appliedOffers.length > 0) {
+              await this.offerUsage.consume(tx, {
+                orderId: order.id,
+                offerIds: pricing.appliedOffers.map((o) => o.offerId),
+              });
+            }
+
+            // 6) Empty the source cart inside the same tx.
             if (resolved.cartId)
               await this.cart.clearCheckedOutLines(tx, resolved.cartId);
 
-            // 6) Guest claim token (order id exists by now; same tx keeps it linked).
+            // 7) Guest claim token (order id exists by now; same tx keeps it linked).
             //    The raw value exists only here — it is returned once and never stored.
             let claimTokenRaw: string | null = null;
             if (customer.isGuest) {

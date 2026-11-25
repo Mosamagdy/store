@@ -110,6 +110,8 @@ export class PricingService {
         productIds: lines.map((l) => l.productId),
         categoryIds,
         userId: ctx.userId ?? null,
+        guestEmail: ctx.guestEmail ?? null,
+        guestPhone: ctx.guestPhone ?? null,
         isFirstOrder: ctx.isFirstOrder,
         now,
         tx,

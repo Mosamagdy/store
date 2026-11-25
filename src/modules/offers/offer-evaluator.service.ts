@@ -22,8 +22,19 @@ type OfferWithRules = Prisma.OfferGetPayload<{
   include: { rules: { include: { giftProduct: true; requiredProduct: true } } };
 }>;
 
+interface Candidate {
+  offer: OfferWithRules;
+  rule: OfferWithRules['rules'][number];
+  productId: string;
+  /** Monetary saving for BUNDLE_PRICE; 0 for GIFT (priority still decides). */
+  savings: number;
+  kind: 'BUNDLE' | 'GIFT';
+}
+
 /**
  * Evaluates live GIFT and BUNDLE_PRICE offers against a priced cart.
+ * Winner-takes-all per product: highest priority wins; equal priority → best
+ * saving. Offers never stack on the same line (QA-0069).
  * - BUNDLE_PRICE applies only when it is genuinely cheaper than the discounted line.
  * - GIFT is stock-aware: the gift quantity is capped by available stock and a
  *   warning is emitted when it cannot be honoured. Gift lines cost zero.
@@ -59,7 +70,6 @@ export class OfferEvaluatorService {
       include: { rules: { include: { giftProduct: true, requiredProduct: true } } },
     });
 
-    // Global usage cap check needs usedCount vs maxUses (already on the row).
     const result: OfferEvaluationResult = {
       appliedOffers: [],
       gifts: [],
@@ -67,10 +77,9 @@ export class OfferEvaluatorService {
       warnings: [],
     };
 
-    // Higher priority first so a stronger bundle wins per line.
-    const ordered = [...offers].sort((a, b) => b.priority - a.priority);
+    const candidatesByProduct = new Map<string, Candidate[]>();
 
-    for (const offer of ordered) {
+    for (const offer of offers) {
       if (offer.maxUses != null && offer.usedCount >= offer.maxUses) continue;
 
       for (const rule of offer.rules) {
@@ -80,34 +89,70 @@ export class OfferEvaluatorService {
         if (boughtQty < rule.requiredQuantity) continue;
 
         if (offer.type === OfferType.BUNDLE_PRICE && rule.bundlePriceCents != null) {
-          this.applyBundle(offer, rule, reqId, result, lineUnit, boughtQty);
+          const savings = this.bundleSavings(rule, reqId, lineUnit, boughtQty);
+          if (savings <= 0) continue;
+          this.pushCandidate(candidatesByProduct, {
+            offer,
+            rule,
+            productId: reqId,
+            savings,
+            kind: 'BUNDLE',
+          });
         } else if (offer.type === OfferType.GIFT && rule.giftProductId) {
-          await this.applyGift(offer, rule, client, result, tx);
+          this.pushCandidate(candidatesByProduct, {
+            offer,
+            rule,
+            productId: reqId,
+            savings: 0,
+            kind: 'GIFT',
+          });
         }
+      }
+    }
+
+    for (const [, candidates] of candidatesByProduct) {
+      const winner = this.pickWinner(candidates);
+      if (!winner) continue;
+      if (winner.kind === 'BUNDLE') {
+        result.lineOfferDiscount.set(winner.productId, winner.savings);
+        this.registerOffer(result, winner.offer, winner.savings);
+      } else {
+        await this.applyGift(winner.offer, winner.rule, client, result, tx);
       }
     }
 
     return result;
   }
 
-  private applyBundle(
-    offer: OfferWithRules,
+  private pushCandidate(
+    map: Map<string, Candidate[]>,
+    candidate: Candidate,
+  ): void {
+    const list = map.get(candidate.productId) ?? [];
+    list.push(candidate);
+    map.set(candidate.productId, list);
+  }
+
+  /** Highest priority first; ties → highest saving. */
+  private pickWinner(candidates: Candidate[]): Candidate | null {
+    if (candidates.length === 0) return null;
+    return [...candidates].sort((a, b) => {
+      if (b.offer.priority !== a.offer.priority) return b.offer.priority - a.offer.priority;
+      return b.savings - a.savings;
+    })[0]!;
+  }
+
+  private bundleSavings(
     rule: OfferWithRules['rules'][number],
     reqId: string,
-    result: OfferEvaluationResult,
     lineUnit: Map<string, number>,
     boughtQty: number,
-  ): void {
+  ): number {
     const requiredQty = rule.requiredQuantity;
     const unit = lineUnit.get(reqId) ?? 0;
-    // Bundle reprices exactly `requiredQty` units of the required product.
     const currentSubtotal = unit * Math.min(requiredQty, boughtQty);
     const bundleTotal = rule.bundlePriceCents ?? currentSubtotal;
-    const savings = currentSubtotal - bundleTotal;
-    if (savings <= 0) return; // only apply when cheaper
-
-    result.lineOfferDiscount.set(reqId, (result.lineOfferDiscount.get(reqId) ?? 0) + savings);
-    this.registerOffer(result, offer, savings);
+    return currentSubtotal - bundleTotal;
   }
 
   private async applyGift(
@@ -118,7 +163,6 @@ export class OfferEvaluatorService {
     tx?: Prisma.TransactionClient,
   ): Promise<void> {
     const giftProductId = rule.giftProductId as string;
-    // Do not stack the same gift twice.
     if (result.gifts.some((g) => g.productId === giftProductId && g.offerId === offer.id)) return;
 
     const gift = await client.product.findFirst({
@@ -135,8 +179,6 @@ export class OfferEvaluatorService {
       return;
     }
 
-    // Reserve-free snapshot: cap by current available stock so we never promise a
-    // gift we cannot ship. Checkout performs the authoritative atomic reserve.
     const wanted = rule.giftQuantity;
     const granted = Math.min(wanted, gift.availableStock);
     if (granted <= 0) {
@@ -165,7 +207,6 @@ export class OfferEvaluatorService {
       offerId: offer.id,
       offerName: offer.name,
     });
-    // Gifts contribute no monetary discount but are registered as applied offers.
     this.registerOffer(result, offer, 0);
     void tx;
   }
