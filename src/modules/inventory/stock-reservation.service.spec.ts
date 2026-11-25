@@ -157,11 +157,20 @@ describe('StockReservationService', () => {
     const sql = queries[0].text;
     expect(sql).toContain('"availableStock" = "availableStock" +');
     expect(sql).toContain('"totalStock"     = "totalStock"     +');
+    expect(sql).toContain('AND "soldCount" >=');
     expect(ledger.record.mock.calls[0][1]).toMatchObject({
       type: StockChangeType.RETURN,
       quantityDelta: 2,
       reasonCode: ReasonCodes.ORDER_RETURN,
     });
+  });
+
+  it('QA-0057: refuses returnToStock when soldCount would go negative', async () => {
+    const { service, tx, ledger } = setup({ affected: 0 });
+    await expect(service.returnToStock(tx as never, [line()])).rejects.toBeInstanceOf(
+      InsufficientStockException,
+    );
+    expect(ledger.record).not.toHaveBeenCalled();
   });
 
   it('fails loudly when a release/dispatch guard does not match', async () => {

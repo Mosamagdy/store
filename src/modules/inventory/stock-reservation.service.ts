@@ -197,6 +197,7 @@ export class StockReservationService {
             "soldCount"      = "soldCount"      - ${line.quantity},
             "updatedAt"      = now()
         WHERE "id" = ${line.productId}::uuid
+          AND "soldCount" >= ${line.quantity}
         RETURNING "availableStock"
       `;
       if (rows.length === 0) {
