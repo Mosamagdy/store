@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Delete,
+  ForbiddenException,
   Get,
   HttpCode,
   HttpStatus,
@@ -33,6 +34,11 @@ import {
   readRefreshCookie,
   setRefreshCookie,
 } from './refresh-cookie.util.js';
+import {
+  hasCsrfCustomHeader,
+  isOriginAllowed,
+  requestOrigin,
+} from '../../common/guards/cookie-csrf.util.js';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -58,8 +64,27 @@ export class AuthController {
     const fromBody = dto.refreshToken?.trim();
     if (fromBody) return fromBody;
     const fromCookie = readRefreshCookie((req.cookies ?? {}) as Record<string, string | undefined>);
-    if (this.cookiesEnabled() && fromCookie) return fromCookie;
+    if (this.cookiesEnabled() && fromCookie) {
+      this.assertCookieCsrf(req);
+      return fromCookie;
+    }
     throw new UnauthorizedException('Refresh token required');
+  }
+
+  /** QA-0038: custom header + Origin/Referer allowlist when auth uses httpOnly cookie. */
+  private assertCookieCsrf(req: Request): void {
+    if (!hasCsrfCustomHeader(req)) {
+      throw new ForbiddenException('CSRF header required');
+    }
+    const allow = [
+      ...(this.config.get<string[]>('app.corsOrigins') ?? []),
+      this.config.get<string>('app.frontendUrl') ?? '',
+      this.config.get<string>('app.storefrontUrl') ?? '',
+    ].filter(Boolean);
+    const origin = requestOrigin(req);
+    if (!isOriginAllowed(origin, allow)) {
+      throw new ForbiddenException('Origin not allowed');
+    }
   }
 
   @Public()
@@ -108,7 +133,12 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ) {
-    const token = dto.refreshToken?.trim() ?? readRefreshCookie((req.cookies ?? {}) as Record<string, string | undefined>);
+    const fromBody = dto.refreshToken?.trim();
+    const fromCookie = readRefreshCookie((req.cookies ?? {}) as Record<string, string | undefined>);
+    if (!fromBody && fromCookie && this.cookiesEnabled()) {
+      this.assertCookieCsrf(req);
+    }
+    const token = fromBody || fromCookie;
     if (token) {
       await this.auth.logout(token);
     }
