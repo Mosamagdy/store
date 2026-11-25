@@ -1,4 +1,5 @@
 import { Global, Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { NotificationsService } from './notifications.service.js';
 import { AdminNotificationsService } from './admin-notifications.service.js';
 import { AdminNotificationsController } from './admin-notifications.controller.js';
@@ -6,6 +7,7 @@ import { LogDriver } from './drivers/log.driver.js';
 import { DbDriver } from './drivers/db.driver.js';
 import { LowStockAlertService } from './low-stock-alert.service.js';
 import { NOTIFICATION_DRIVERS } from './notification.tokens.js';
+import { NotificationQueueService } from './notification-queue.service.js';
 
 @Global()
 @Module({
@@ -19,6 +21,12 @@ import { NOTIFICATION_DRIVERS } from './notification.tokens.js';
       // Add email/WhatsApp/SMS drivers here as they are implemented.
       useFactory: (log: LogDriver, db: DbDriver) => [log, db],
       inject: [LogDriver, DbDriver],
+    },
+    {
+      provide: NotificationQueueService,
+      inject: [ConfigService, LogDriver],
+      useFactory: (config: ConfigService, log: LogDriver) =>
+        new NotificationQueueService(config, [log]),
     },
     NotificationsService,
     AdminNotificationsService,
