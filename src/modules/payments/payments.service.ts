@@ -28,6 +28,7 @@ import {
   type PaymobTransactionCallback,
   type PaymobTransactionObject,
 } from './providers/paymob/paymob.types.js';
+import { DomainEventsService } from '../realtime/domain-events.service.js';
 
 export type CreatePaymentOutcome =
   | ({ status: 'STARTED' } & StartPaymentResult & { paymentId: string })
@@ -114,6 +115,7 @@ export class PaymentsService {
     private readonly audit: AuditService,
     private readonly tokens: TokenService,
     private readonly paymobClient: PaymobClient,
+    private readonly events: DomainEventsService,
   ) {}
 
   /**
@@ -789,6 +791,17 @@ export class PaymentsService {
       email: order.guestEmail,
       phone: order.receiverPhone,
       totalCents: order.totalCents,
+    });
+    void this.events.publish('payment.paid', {
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      paymentId: payment.id,
+      amountCents: paidCents,
+    });
+    void this.events.publish('order.status_changed', {
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      status: OrderStatus.PREPARING,
     });
     this.logger.log(
       `Paymob payment confirmed for ${order.orderNumber}: payment ${payment.id} → PAID, order → PREPARING (txn ${txnId ?? 'n/a'})`,

@@ -203,6 +203,7 @@ describe('PaymentsService', () => {
       audit as never,
       tokens as never,
       paymobClient as never,
+      { publish: jest.fn().mockResolvedValue(undefined) } as never,
     );
   });
 

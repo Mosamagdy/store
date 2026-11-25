@@ -191,6 +191,7 @@ function setup(options: Options = {}) {
     ledger as never,
     notifications as never,
     stock as never,
+    { publish: jest.fn().mockResolvedValue(undefined) } as never,
   );
   return {
     service,

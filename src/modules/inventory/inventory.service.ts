@@ -24,6 +24,8 @@ import {
   type Paginated,
 } from '../../common/dto/paginated-response.dto.js';
 import type { PaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
+import { DomainEventsService } from '../realtime/domain-events.service.js';
+import { stockStatusFromAvailable } from '../realtime/stock-status.util.js';
 
 /**
  * The newest ledger row for a SKU. There is no lot/batch table in this schema, so
@@ -86,6 +88,7 @@ export class InventoryService {
     private readonly ledger: StockLedgerService,
     private readonly notifications: NotificationsService,
     private readonly stock: StockReservationService,
+    private readonly events: DomainEventsService,
   ) {}
 
   async list(query: ListInventoryQueryDto): Promise<Paginated<InventoryRow>> {
@@ -257,7 +260,22 @@ export class InventoryService {
         availableStock: result.availableStock,
         lowStockThreshold: result.lowStockThreshold,
       });
+      void this.events.publish('stock.low', {
+        productId: result.id,
+        sku: result.sku,
+        availableStock: result.availableStock,
+      });
     }
+
+    const { stockStatus, stockLeft } = stockStatusFromAvailable(
+      result.availableStock,
+      result.lowStockThreshold,
+    );
+    void this.events.publish('stock.changed', {
+      productId: result.id,
+      stockStatus,
+      stockLeft,
+    });
 
     return result;
   }

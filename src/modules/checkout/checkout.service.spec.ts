@@ -106,6 +106,9 @@ function setup(options: Options = {}) {
             orderRow({ paymentMethod: options.paymentMethod ?? PaymentMethod.COD }),
       ),
     },
+    product: {
+      findMany: jest.fn().mockResolvedValue([]),
+    },
   };
 
   const pricing = { calculate: jest.fn().mockResolvedValue(options.pricing ?? pricingResult()) };
@@ -136,6 +139,7 @@ function setup(options: Options = {}) {
   const notifications = { emit: jest.fn().mockResolvedValue(undefined) };
   const audit = { log: jest.fn().mockResolvedValue(undefined) };
   const orderFactory = { create: jest.fn().mockResolvedValue({ id: ORDER_ID }) };
+  const events = { publish: jest.fn().mockResolvedValue(undefined) };
 
   const service = new CheckoutService(
     prisma as never,
@@ -150,6 +154,7 @@ function setup(options: Options = {}) {
     notifications as never,
     audit as never,
     orderFactory as never,
+    events as never,
   );
 
   // Plain body first: the DTO class instance is only an interface for the

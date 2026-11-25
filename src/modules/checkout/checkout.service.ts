@@ -23,6 +23,8 @@ import { toOrderView } from '../orders/mappers/order-view.mapper.js';
 import { CheckoutLineResolverService } from './checkout-line-resolver.service.js';
 import { CheckoutCustomerService } from './checkout-customer.service.js';
 import { ClaimTokenService } from './claim-token.service.js';
+import { DomainEventsService } from '../realtime/domain-events.service.js';
+import { stockStatusFromAvailable } from '../realtime/stock-status.util.js';
 import type { CheckoutPreviewDto } from './dto/checkout-preview.dto.js';
 import type { PlaceOrderDto } from './dto/place-order.dto.js';
 
@@ -75,6 +77,7 @@ export class CheckoutService {
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
     private readonly orderFactory: OrderFactoryService,
+    private readonly events: DomainEventsService,
   ) {}
 
   async preview(
@@ -287,6 +290,31 @@ export class CheckoutService {
       phone: full.receiverPhone,
       totalCents: full.totalCents,
     });
+
+    // After-commit realtime: never publish inside the transaction.
+    void this.events.publish('order.created', {
+      orderId: full.id,
+      orderNumber: full.orderNumber,
+      totalCents: full.totalCents,
+    });
+    const itemIds = [...new Set(full.items.map((i) => i.productId).filter(Boolean))] as string[];
+    if (itemIds.length) {
+      const products = await this.prisma.product.findMany({
+        where: { id: { in: itemIds }, deletedAt: null },
+        select: { id: true, availableStock: true, lowStockThreshold: true },
+      });
+      for (const p of products) {
+        const { stockStatus, stockLeft } = stockStatusFromAvailable(
+          p.availableStock,
+          p.lowStockThreshold,
+        );
+        void this.events.publish('stock.changed', {
+          productId: p.id,
+          stockStatus,
+          stockLeft,
+        });
+      }
+    }
 
     const result: PlacedOrderResult = {
       order: toOrderView(full, lang),
