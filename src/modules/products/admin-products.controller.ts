@@ -53,7 +53,10 @@ export class AdminProductsController {
   }
 
   @Post()
-  @ApiOperation({ summary: 'Create a product (DRAFT unless status given; no stock here)' })
+  @Roles(...ADMIN_ONLY_ROLES)
+  @ApiOperation({
+    summary: 'Create a product (ADMIN only — includes price; DRAFT unless status given)',
+  })
   create(@Body() dto: CreateProductDto, @CurrentUser() user: AuthenticatedUser) {
     return this.products.create(dto, user.id);
   }

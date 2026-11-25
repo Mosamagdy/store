@@ -4,6 +4,7 @@ import { Role } from '@prisma/client';
 import { RolesGuard } from './roles.guard.js';
 import { IS_PUBLIC_KEY } from '../decorators/current-user.decorator.js';
 import { ROLES_KEY } from '../decorators/roles.decorator.js';
+import { ADMIN_ONLY_ROLES, ADMIN_PANEL_ROLES } from '../constants/admin-roles.js';
 import type { AuthenticatedUser } from '../types/authenticated-user.type.js';
 
 const customer: AuthenticatedUser = {
@@ -13,6 +14,7 @@ const customer: AuthenticatedUser = {
   isGuest: false,
 };
 const admin: AuthenticatedUser = { ...customer, id: 'u2', role: Role.ADMIN };
+const staff: AuthenticatedUser = { ...customer, id: 'u3', role: Role.STAFF };
 
 /**
  * Builds the guard with a metadata stub, so the role logic is exercised as a
@@ -67,5 +69,34 @@ describe('RolesGuard', () => {
   it('fails closed when a route is both @Public() and @Roles() (misconfiguration)', () => {
     const { guard, context } = setup({ roles: [Role.ADMIN], isPublic: true, user: admin });
     expect(() => guard.canActivate(context)).toThrow('misconfigured');
+  });
+
+  describe('QA-0037 STAFF restrictions', () => {
+    it.each(['create', 'update-price', 'delete', 'refund'] as const)(
+      'blocks STAFF from %s (ADMIN_ONLY)',
+      () => {
+        const { guard, context } = setup({
+          roles: [...ADMIN_ONLY_ROLES],
+          user: staff,
+        });
+        expect(() => guard.canActivate(context)).toThrow('Insufficient role');
+      },
+    );
+
+    it('allows ADMIN on ADMIN_ONLY routes', () => {
+      const { guard, context } = setup({
+        roles: [...ADMIN_ONLY_ROLES],
+        user: admin,
+      });
+      expect(guard.canActivate(context)).toBe(true);
+    });
+
+    it('allows STAFF on general ADMIN_PANEL routes', () => {
+      const { guard, context } = setup({
+        roles: [...ADMIN_PANEL_ROLES],
+        user: staff,
+      });
+      expect(guard.canActivate(context)).toBe(true);
+    });
   });
 });
