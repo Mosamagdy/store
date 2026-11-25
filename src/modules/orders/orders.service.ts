@@ -105,9 +105,10 @@ export class OrdersService {
       where: { id: orderId },
       include: ORDER_TRACK_INCLUDE,
     });
-    if (!order) throw new NotFoundException('Order not found');
-    if (order.userId !== user.id)
-      throw new ForbiddenException('Order does not belong to you');
+    // QA-0065: wrong owner looks like missing — no existence oracle.
+    if (!order || order.userId !== user.id) {
+      throw new NotFoundException('Order not found');
+    }
     return toTrackedOrder(order, lang);
   }
 
@@ -346,9 +347,10 @@ export class OrdersService {
       where: { id: orderId },
       include: ORDER_DETAIL_INCLUDE,
     });
-    if (!order) throw new NotFoundException('Order not found');
-    if (order.userId !== userId)
-      throw new ForbiddenException('Order does not belong to you');
+    // QA-0065: uniform 404 for missing and foreign-owned orders.
+    if (!order || order.userId !== userId) {
+      throw new NotFoundException('Order not found');
+    }
     return order;
   }
 

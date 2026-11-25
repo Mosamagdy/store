@@ -186,3 +186,23 @@ describe('OrdersService address corrections', () => {
     expect(shipping.assertUsable).not.toHaveBeenCalled();
   });
 });
+
+describe('OrdersService ownership IDOR (QA-0065)', () => {
+  it('returns 404 (not 403) for a foreign-owned order', async () => {
+    const { service } = setup(orderRow({ userId: 'someone-else' }));
+    await expect(service.getMine(ORDER_ID, USER, 'en')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    await expect(service.paymentStatus(ORDER_ID, USER)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+
+  it('returns 404 for a missing order', async () => {
+    const { service, prisma } = setup();
+    prisma.order.findUnique.mockResolvedValue(null);
+    await expect(service.getMine(ORDER_ID, USER, 'en')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+  });
+});
