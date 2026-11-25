@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { CreateReviewDto } from './dto/create-review.dto.js';
 import crypto from 'crypto';
@@ -8,11 +13,16 @@ export class ReviewsService {
   constructor(private readonly prisma: PrismaService) {}
 
   async list(productId?: string, limit = 20) {
-    const where: any = { isPublished: true };
+    const where: Record<string, unknown> = {
+      isPublished: true,
+      product: { deletedAt: null },
+    };
 
     if (productId) {
-      // Find product by id or slug
-      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(productId);
+      const isUuid =
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+          productId,
+        );
       const product = await this.prisma.product.findFirst({
         where: {
           deletedAt: null,
@@ -43,50 +53,35 @@ export class ReviewsService {
       rating: r.rating,
       comment: r.comment,
       authorName: r.user?.name || 'عميل معتمد',
-      authorCity: 'القاهرة',
-      isVerifiedPurchase: true,
+      authorCity: null as string | null,
+      isVerifiedPurchase: false,
       createdAt: r.createdAt.toISOString(),
     }));
   }
 
-  async create(dto: CreateReviewDto, authUser?: { id: string; email: string; name?: string }) {
-    // 1. Resolve product
-    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(dto.productId);
+  async create(
+    dto: CreateReviewDto,
+    authUser?: { id: string; email: string; name?: string },
+  ) {
+    const isUuid =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        dto.productId,
+      );
     const product = await this.prisma.product.findFirst({
       where: {
         deletedAt: null,
         ...(isUuid ? { id: dto.productId } : { slug: dto.productId }),
       },
-      select: { id: true, ratingAvg: true, ratingCount: true },
+      select: { id: true },
     });
 
     if (!product) {
       throw new NotFoundException('Product not found');
     }
 
-    // 2. Resolve User
-    let userId = authUser?.id;
+    const userId = await this.resolveReviewerUserId(dto, authUser);
+    const verified = await this.hasPurchased(userId, product.id);
 
-    if (!userId) {
-      const email = dto.email?.trim().toLowerCase() || `guest.${crypto.randomUUID().slice(0, 8)}@exir.store`;
-      const name = dto.name?.trim() || 'عميل إكسير';
-
-      let user = await this.prisma.user.findUnique({ where: { email } });
-      if (!user) {
-        user = await this.prisma.user.create({
-          data: {
-            email,
-            name,
-            passwordHash: '$2b$10$GuestReviewHolder1234567890123456789012345678901234567890',
-            role: 'CUSTOMER',
-            isGuest: true,
-          },
-        });
-      }
-      userId = user.id;
-    }
-
-    // 3. Upsert Review
     const review = await this.prisma.review.upsert({
       where: {
         productId_userId: {
@@ -111,7 +106,6 @@ export class ReviewsService {
       },
     });
 
-    // 4. Update product rating stats
     const aggregates = await this.prisma.review.aggregate({
       where: { productId: product.id, isPublished: true },
       _avg: { rating: true },
@@ -132,9 +126,69 @@ export class ReviewsService {
       rating: review.rating,
       comment: review.comment,
       authorName: review.user?.name || dto.name || 'عميل إكسير',
-      isVerifiedPurchase: true,
+      isVerifiedPurchase: verified,
       createdAt: review.createdAt.toISOString(),
       message: 'تم إضافة تقييمك بنجاح! شكراً لمشاركتك رأيك.',
     };
+  }
+
+  /**
+   * Never bind an unauthenticated review to an existing non-guest account (QA-0056).
+   */
+  private async resolveReviewerUserId(
+    dto: CreateReviewDto,
+    authUser?: { id: string; email: string; name?: string },
+  ): Promise<string> {
+    if (authUser?.id) return authUser.id;
+
+    const email = dto.email?.trim().toLowerCase();
+    if (email) {
+      const existing = await this.prisma.user.findUnique({
+        where: { email },
+        select: { id: true, isGuest: true },
+      });
+      if (existing && !existing.isGuest) {
+        throw new UnauthorizedException(
+          'Sign in to submit a review for this email',
+        );
+      }
+      if (existing?.isGuest) return existing.id;
+
+      const created = await this.prisma.user.create({
+        data: {
+          email,
+          name: dto.name?.trim() || 'عميل إكسير',
+          passwordHash: `guest-review:${crypto.randomUUID()}`,
+          role: 'CUSTOMER',
+          isGuest: true,
+        },
+      });
+      return created.id;
+    }
+
+    const created = await this.prisma.user.create({
+      data: {
+        email: `guest.${crypto.randomUUID().slice(0, 12)}@exir.store`,
+        name: dto.name?.trim() || 'عميل إكسير',
+        passwordHash: `guest-review:${crypto.randomUUID()}`,
+        role: 'CUSTOMER',
+        isGuest: true,
+      },
+    });
+    return created.id;
+  }
+
+  private async hasPurchased(userId: string, productId: string): Promise<boolean> {
+    const hit = await this.prisma.orderItem.findFirst({
+      where: {
+        productId,
+        order: {
+          userId,
+          status: { in: ['DELIVERED', 'SHIPPING', 'PREPARING'] },
+        },
+      },
+      select: { id: true },
+    });
+    return Boolean(hit);
   }
 }
