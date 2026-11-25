@@ -20,7 +20,10 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { SkipThrottle, Throttle } from '@nestjs/throttler';
-import { paymentCreateThrottleKey } from '../../common/throttling/throttle-keys.util.js';
+import {
+  paymentCreateThrottleKey,
+  paymentStatusThrottleKey,
+} from '../../common/throttling/throttle-keys.util.js';
 import {
   CurrentUser,
   Public,
@@ -65,7 +68,7 @@ export class PaymentsController {
   })
   @ApiOperation({
     summary:
-      'Create a Paymob intention for a payable order (auth user, or guest claimToken / orderNumber+email|phone)',
+      'Create a Paymob intention (JWT owner, or guest accessToken/claimToken; contact proof guest-only)',
   })
   @ApiBody({ type: CreatePaymobPaymentDto })
   create(
@@ -73,6 +76,7 @@ export class PaymentsController {
     @CurrentUser() user?: AuthenticatedUser,
   ): Promise<CreatePaymentOutcome> {
     const proof: GuestPaymentProof = {
+      accessToken: dto.accessToken,
       claimToken: dto.claimToken,
       orderNumber: dto.orderNumber,
       email: dto.email,
@@ -116,11 +120,19 @@ export class PaymentsController {
   @Public()
   @UseGuards(OptionalJwtAuthGuard)
   @ApiBearerAuth()
-  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  // Per-IP + per-order, fail-closed — status is display-only but still an oracle surface.
+  @Throttle({
+    default: {
+      limit: 20,
+      ttl: 60_000,
+      generateKey: paymentStatusThrottleKey,
+    },
+  })
   @ApiOperation({
     summary:
-      'Payment state of one order (auth user, or guest claimToken / orderNumber+email|phone query)',
+      'Payment state (display only — never trust redirect). JWT owner or guest accessToken.',
   })
+  @ApiQuery({ name: 'accessToken', required: false })
   @ApiQuery({ name: 'claimToken', required: false })
   @ApiQuery({ name: 'orderNumber', required: false })
   @ApiQuery({ name: 'email', required: false })
@@ -128,12 +140,14 @@ export class PaymentsController {
   status(
     @Param('orderId', ParseUUIDPipe) orderId: string,
     @CurrentUser() user?: AuthenticatedUser,
+    @Query('accessToken') accessToken?: string,
     @Query('claimToken') claimToken?: string,
     @Query('orderNumber') orderNumber?: string,
     @Query('email') email?: string,
     @Query('phone') phone?: string,
   ): Promise<Record<string, unknown>> {
     return this.payments.paymentStatus(orderId, user, {
+      accessToken,
       claimToken,
       orderNumber,
       email,

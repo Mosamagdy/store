@@ -39,8 +39,14 @@ export interface WebhookResult {
   reason?: string;
 }
 
-/** Guest ownership proof for online payment start/status (never an amount). */
+/**
+ * Guest ownership proof for online payment start/status (never an amount).
+ * Prefer high-entropy `accessToken` / `claimToken` (issued once at checkout, stored hashed).
+ * Contact proof (orderNumber + email/phone) is guest-only and throttled fail-closed.
+ */
 export interface GuestPaymentProof {
+  /** Alias for claimToken — high-entropy guest order access token. */
+  accessToken?: string;
   claimToken?: string;
   orderNumber?: string;
   email?: string;
@@ -256,7 +262,8 @@ export class PaymentsService {
   }
 
   /**
-   * Authenticated owner/admin OR guest proof (claim token / orderNumber+contact).
+   * Authenticated owner/admin OR guest proof (access/claim token; optional contact).
+   * Registered orders require JWT owner — contact proof never unlocks them (QA-0055).
    * Failures are always "not found" to avoid order enumeration.
    */
   private async assertPaymentAccess(
@@ -275,14 +282,23 @@ export class PaymentsService {
     if (user) {
       if (user.role === 'ADMIN') return;
       if (order.userId && order.userId === user.id) return;
+      // Signed-in shopper may continue a guest order that used their email.
       if (!order.userId && user.email && order.guestEmail === user.email) return;
+      // Registered order + wrong JWT → generic 404 (never contact proof).
+      if (order.userId) throw notFound();
     }
 
-    if (proof.claimToken) {
-      const peek = await this.tokens.peekClaimToken(proof.claimToken);
+    // Registered orders without matching JWT cannot use guest proofs.
+    if (order.userId) throw notFound();
+
+    const rawAccess = (proof.accessToken ?? proof.claimToken)?.trim();
+    if (rawAccess) {
+      const peek = await this.tokens.peekClaimToken(rawAccess);
       if (peek && peek.orderId === order.id) return;
+      throw notFound();
     }
 
+    // Contact proof: guest orders only (userId null). Prefer accessToken above.
     const wantsContact =
       proof.orderNumber?.trim() &&
       (proof.email?.trim() || proof.phone?.trim());
@@ -519,15 +535,14 @@ export class PaymentsService {
     const txKey = txnId ?? `payment:${payment.id}`;
     const isNewEvent = await this.persistWebhookEvent('paymob', txKey, eventKind, raw);
     if (!isNewEvent) {
-      return { handled: true, reason: 'DUPLICATE' };
+      // QA-0053: prior delivery may have flipped PAID then died before PREPARING.
+      // Resume the incomplete transition instead of no-oping forever.
+      return this.resumeIncompleteConfirmation(order, payment, txnId);
     }
 
     if (pending && !success) {
-      // Explicitly non-final. Marking the attempt FAILED here would close a row
-      // whose payment is still in flight, and the final success callback for the
-      // SAME transaction id would then look like a duplicate. Nothing is
-      // recorded at all — including the transaction id — so the final delivery
-      // still gets to do its job.
+      // Explicitly non-final. Do not bind paymobTransactionId (QA-0054) and do
+      // not mark FAILED — a later success for the same txn must still apply.
       this.logger.log(
         `Paymob callback is pending (txn ${txnId ?? 'n/a'}); no state changed`,
       );
@@ -542,14 +557,13 @@ export class PaymentsService {
     }
 
     if (!success || errored) {
-      // A declined attempt keeps the order in AWAITING_PAYMENT so the customer
-      // can retry inside its window; only the attempt row records the failure.
+      // Decline is non-final for the transaction id: never bind paymobTransactionId
+      // so a later success for the same attempt can still claim it (QA-0054).
       await this.prisma.payment.updateMany({
         where: { id: payment.id, status: PaymentStatus.PENDING },
         data: {
           status: PaymentStatus.FAILED,
           failureReason: 'PROVIDER_REPORTED_FAILURE',
-          ...(txnId ? { paymobTransactionId: txnId } : {}),
           rawWebhook: raw as Prisma.InputJsonValue,
         },
       });
@@ -702,25 +716,16 @@ export class PaymentsService {
       return { handled: true, reason: 'DOUBLE_PAID' };
     }
     if (outcome.kind === 'NOT_CONFIRMABLE') {
-      // Paid at the gateway while the order had already moved on (cancelled
-      // concurrently, or expiry). The order status is not reopened here; the
-      // transaction is recorded so refunding it is a deliberate decision.
-      await this.audit.log({
-        entity: 'Payment',
-        entityId: order.id,
-        action: 'PAYMENT_AFTER_ORDER_MOVE',
-        after: {
-          orderNumber: order.orderNumber,
-          orderStatus: outcome.status,
-          transactionId: txnId,
-          amountCents: paidCents,
-        },
-        actorType: 'SYSTEM',
-      });
-      this.logger.error(
-        `Paymob confirmed ${order.orderNumber} (txn ${txnId ?? 'n/a'}) while the order is ${outcome.status} — manual reconciliation needed`,
+      // QA-0062: money arrived after expiresAt / cancel. Never drop the capture —
+      // record it and flag manual refund + notify admin when we cannot prepare.
+      return this.handlePaidAfterOrderMoved(
+        order,
+        payment,
+        txnId,
+        paidCents,
+        raw,
+        outcome.status,
       );
-      return { handled: false, reason: 'ORDER_NOT_PAYABLE' };
     }
 
     await this.audit.log({
@@ -995,6 +1000,178 @@ export class PaymentsService {
       after: { kind, orderNumber: order.orderNumber, transactionId: txnId },
       actorType: 'SYSTEM',
     });
+  }
+
+  /**
+   * QA-0053: when a success webhook was already recorded but PAID→PREPARING
+   * (and stock dispatch) never finished, a Paymob retry must resume — not no-op.
+   */
+  private async resumeIncompleteConfirmation(
+    order: PayableOrder,
+    payment: ResolvedDelivery['payment'],
+    txnId: string | null,
+  ): Promise<WebhookResult> {
+    const fresh = await this.prisma.order.findUnique({
+      where: { id: order.id },
+      select: {
+        status: true,
+        paymentStatus: true,
+        paymentMethod: true,
+        orderNumber: true,
+        userId: true,
+        guestEmail: true,
+        receiverPhone: true,
+        totalCents: true,
+      },
+    });
+    if (
+      fresh?.paymentMethod === PaymentMethod.ONLINE &&
+      fresh.paymentStatus === PaymentStatus.PAID &&
+      fresh.status === OrderStatus.AWAITING_PAYMENT
+    ) {
+      try {
+        await this.status.transition(
+          order.id,
+          OrderStatus.PREPARING,
+          { type: 'SYSTEM' },
+          {
+            note: 'Paymob payment confirmed (resumed after duplicate webhook)',
+            expectedFrom: OrderStatus.AWAITING_PAYMENT,
+          },
+        );
+      } catch (err) {
+        this.logger.error(
+          `Duplicate webhook resume for ${order.orderNumber}: PAID→PREPARING still rejected — manual reconciliation needed`,
+        );
+        throw err;
+      }
+      await this.notifications.emit(NotificationEvents.ORDER_PAID, {
+        orderId: order.id,
+        orderNumber: fresh.orderNumber,
+        userId: fresh.userId,
+        email: fresh.guestEmail,
+        phone: fresh.receiverPhone,
+        totalCents: fresh.totalCents,
+      });
+      void this.events.publish('payment.paid', {
+        orderId: order.id,
+        orderNumber: fresh.orderNumber,
+        paymentId: payment.id,
+        amountCents: payment.amountCents,
+        resumed: true,
+      });
+      void this.events.publish('order.status_changed', {
+        orderId: order.id,
+        orderNumber: fresh.orderNumber,
+        status: OrderStatus.PREPARING,
+      });
+      this.logger.log(
+        `Resumed incomplete Paymob confirmation for ${order.orderNumber} (txn ${txnId ?? 'n/a'})`,
+      );
+      return { handled: true, reason: 'RESUMED' };
+    }
+    return { handled: true, reason: 'DUPLICATE' };
+  }
+
+  /**
+   * QA-0062: gateway success after the payment window / cancel.
+   * Persist the capture; if stock can still be reserved for a live AWAITING
+   * path we never reach here (CAS already flipped). Otherwise mark manual
+   * refund and notify admin — never silently drop money.
+   */
+  private async handlePaidAfterOrderMoved(
+    order: PayableOrder,
+    payment: ResolvedDelivery['payment'],
+    txnId: string | null,
+    paidCents: number,
+    raw: Record<string, unknown>,
+    orderStatus: string,
+  ): Promise<WebhookResult> {
+    // Prefer binding the capture onto the attempt row when it is still open /
+    // failed; otherwise insert a visible PAID row for reconciliation.
+    const stamped = await this.prisma.payment.updateMany({
+      where: {
+        id: payment.id,
+        status: { in: [PaymentStatus.PENDING, PaymentStatus.FAILED] },
+      },
+      data: {
+        status: PaymentStatus.PAID,
+        paidAt: new Date(),
+        failureReason: 'MANUAL_REFUND_REQUIRED',
+        ...(txnId ? { paymobTransactionId: txnId } : {}),
+        rawWebhook: raw as Prisma.InputJsonValue,
+      },
+    });
+    if (stamped.count === 0 && txnId) {
+      const seen = await this.prisma.payment.findFirst({
+        where: { paymobTransactionId: txnId },
+        select: { id: true },
+      });
+      if (!seen) {
+        await this.prisma.payment.create({
+          data: {
+            orderId: order.id,
+            provider: payment.provider || 'paymob',
+            amountCents: paidCents,
+            currency: order.currency,
+            status: PaymentStatus.PAID,
+            paidAt: new Date(),
+            failureReason: 'MANUAL_REFUND_REQUIRED',
+            paymobTransactionId: txnId,
+            rawWebhook: raw as Prisma.InputJsonValue,
+          },
+        });
+      }
+    }
+
+    const stockReservable = await this.canReReserveOrderStock(order.id);
+    await this.audit.log({
+      entity: 'Payment',
+      entityId: order.id,
+      action: 'MANUAL_REFUND_REQUIRED',
+      after: {
+        orderNumber: order.orderNumber,
+        orderStatus,
+        transactionId: txnId,
+        amountCents: paidCents,
+        stockReservable,
+        note: stockReservable
+          ? 'Gateway paid after order moved; stock appears available — admin must decide reopen vs refund'
+          : 'Gateway paid after order moved; stock not reservable — refund customer',
+      },
+      actorType: 'SYSTEM',
+    });
+    void this.events.publish('payment.refund_required', {
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      paymentId: payment.id,
+      amountCents: paidCents,
+      orderStatus,
+      stockReservable,
+      transactionId: txnId,
+    });
+    this.logger.error(
+      `Paymob confirmed ${order.orderNumber} (txn ${txnId ?? 'n/a'}) while the order is ${orderStatus} — MANUAL_REFUND_REQUIRED (stockReservable=${stockReservable})`,
+    );
+    return { handled: true, reason: 'MANUAL_REFUND_REQUIRED' };
+  }
+
+  /** Best-effort check: every line still has enough availableStock to re-hold. */
+  private async canReReserveOrderStock(orderId: string): Promise<boolean> {
+    const items = await this.prisma.orderItem.findMany({
+      where: { orderId, productId: { not: null } },
+      select: { productId: true, quantity: true },
+    });
+    if (items.length === 0) return false;
+    for (const item of items) {
+      if (!item.productId) return false;
+      const product = await this.prisma.product.findFirst({
+        where: { id: item.productId, deletedAt: null },
+        select: { availableStock: true },
+      });
+      if (!product || product.availableStock < item.quantity) return false;
+    }
+    return true;
   }
 
   private async persistWebhookEvent(

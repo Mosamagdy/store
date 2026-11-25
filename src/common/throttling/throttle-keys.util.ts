@@ -32,8 +32,22 @@ export const changePasswordThrottleKey: ThrottlerGenerateKeyFunction = (context,
 export const claimAccountThrottleKey: ThrottlerGenerateKeyFunction = (context, tracker, name) =>
   markFailClosedKey(routeScopedKey('AuthController-claim', tracker, name));
 
-export const paymentCreateThrottleKey: ThrottlerGenerateKeyFunction = (context, tracker, name) =>
-  markFailClosedKey(routeScopedKey('PaymentsController-create', tracker, name));
+/** Per-IP + per-orderId, fail-closed — guest contact/token probing stays expensive (QA-0031). */
+export const paymentCreateThrottleKey: ThrottlerGenerateKeyFunction = (context, tracker, name) => {
+  const orderId = bodyField(context, 'orderId');
+  return markFailClosedKey(
+    routeScopedKey(`PaymentsController-create-${orderId || 'none'}`, tracker, name),
+  );
+};
+
+/** Per-IP + per-order path param, fail-closed. */
+export const paymentStatusThrottleKey: ThrottlerGenerateKeyFunction = (context, tracker, name) => {
+  const req = context.switchToHttp().getRequest<{ params?: { orderId?: string } }>();
+  const orderId = typeof req.params?.orderId === 'string' ? req.params.orderId : '';
+  return markFailClosedKey(
+    routeScopedKey(`PaymentsController-status-${orderId || 'none'}`, tracker, name),
+  );
+};
 
 export const placeOrderThrottleKey: ThrottlerGenerateKeyFunction = (context, tracker, name) =>
   routeScopedKey('CheckoutController-place', tracker, name);

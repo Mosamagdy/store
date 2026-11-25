@@ -96,6 +96,8 @@ describe('PaymentsService', () => {
   let events: string[];
   let prisma: {
     order: { findUnique: jest.Mock; updateMany: jest.Mock };
+    orderItem: { findMany: jest.Mock };
+    product: { findFirst: jest.Mock };
     webhookEvent: { create: jest.Mock };
     payment: {
       findUnique: jest.Mock;
@@ -130,6 +132,14 @@ describe('PaymentsService', () => {
       order: {
         findUnique: jest.fn().mockResolvedValue(payableOrder()),
         updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      orderItem: {
+        findMany: jest.fn().mockResolvedValue([
+          { productId: 'prod-1', quantity: 1 },
+        ]),
+      },
+      product: {
+        findFirst: jest.fn().mockResolvedValue({ availableStock: 5 }),
       },
       webhookEvent: {
         create: jest.fn().mockResolvedValue({ id: 'wh-1' }),
@@ -425,6 +435,50 @@ describe('PaymentsService', () => {
         service.createPayment(ORDER_ID, undefined, { claimToken: 'a'.repeat(32) }),
       ).resolves.toMatchObject({ status: 'STARTED' });
     });
+
+    it('accepts accessToken alias for guest orders (QA-0031)', async () => {
+      tokens.peekClaimToken.mockResolvedValue({ orderId: ORDER_ID, email: 'guest@example.com' });
+      prisma.order.findUnique.mockResolvedValue(
+        payableOrder({ userId: null, guestEmail: 'guest@example.com' }),
+      );
+      await expect(
+        service.createPayment(ORDER_ID, undefined, { accessToken: 'b'.repeat(32) }),
+      ).resolves.toMatchObject({ status: 'STARTED' });
+    });
+
+    it('rejects contact proof on registered orders even with matching email (QA-0055)', async () => {
+      prisma.order.findUnique.mockResolvedValue(
+        payableOrder({
+          userId: 'user-1',
+          guestEmail: 'buyer@example.com',
+          orderNumber: 'EX-00001-A7K3',
+        }),
+      );
+      const err = await expectError(
+        service.createPayment(ORDER_ID, undefined, {
+          orderNumber: 'EX-00001-A7K3',
+          email: 'buyer@example.com',
+        }),
+      );
+      expect(err.getStatus()).toBe(404);
+      expect(provider.startPayment).not.toHaveBeenCalled();
+    });
+
+    it('allows guest contact proof only when userId is null (QA-0055)', async () => {
+      prisma.order.findUnique.mockResolvedValue(
+        payableOrder({
+          userId: null,
+          guestEmail: 'guest@example.com',
+          orderNumber: 'EX-00042-ZZ99',
+        }),
+      );
+      await expect(
+        service.createPayment(ORDER_ID, undefined, {
+          orderNumber: 'EX-00042-ZZ99',
+          email: 'guest@example.com',
+        }),
+      ).resolves.toMatchObject({ status: 'STARTED' });
+    });
   });
 
   describe('webhook signature gate', () => {
@@ -659,19 +713,35 @@ describe('PaymentsService', () => {
       expect(status.transition).not.toHaveBeenCalled();
     });
 
-    it('refuses to reopen an order that has already moved on', async () => {
-      prisma.order.findUnique.mockResolvedValue(
-        payableOrder({ status: OrderStatus.CANCELLED, paymentStatus: PaymentStatus.PENDING }),
-      );
+    it('records money and flags manual refund when order already moved (QA-0062)', async () => {
+      prisma.order.findUnique
+        .mockResolvedValueOnce(
+          payableOrder({ status: OrderStatus.CANCELLED, paymentStatus: PaymentStatus.PENDING }),
+        )
+        .mockResolvedValueOnce({
+          paymentStatus: PaymentStatus.PENDING,
+          status: OrderStatus.CANCELLED,
+        });
       prisma.order.updateMany.mockResolvedValue({ count: 0 });
+      prisma.product.findFirst.mockResolvedValue({ availableStock: 0 });
       await expect(
         service.handlePaymobWebhook(SIGNATURE, callback(transaction())),
-      ).resolves.toEqual({ handled: false, reason: 'ORDER_NOT_PAYABLE' });
+      ).resolves.toEqual({ handled: true, reason: 'MANUAL_REFUND_REQUIRED' });
       expect(audit.log).toHaveBeenCalledWith(
-        expect.objectContaining({ action: 'PAYMENT_AFTER_ORDER_MOVE' }),
+        expect.objectContaining({ action: 'MANUAL_REFUND_REQUIRED' }),
       );
       expect(status.transition).not.toHaveBeenCalled();
       expect(notifications.emit).not.toHaveBeenCalled();
+    });
+
+    it('still confirms success after expiresAt while order awaits payment (QA-0062)', async () => {
+      prisma.order.findUnique.mockResolvedValue(
+        payableOrder({ expiresAt: new Date(Date.now() - 60_000) }),
+      );
+      await expect(
+        service.handlePaymobWebhook(SIGNATURE, callback(transaction())),
+      ).resolves.toEqual({ handled: true, reason: 'PAID' });
+      expect(status.transition).toHaveBeenCalled();
     });
 
     it('treats a redelivered transaction id as a no-op', async () => {
@@ -683,10 +753,7 @@ describe('PaymentsService', () => {
       expect(status.transition).not.toHaveBeenCalled();
     });
 
-    it('confirms nothing when the order row has vanished mid-flight', async () => {
-      // The compare-and-set lost (another delivery committed first) and the row
-      // cannot be re-read: recording an unconfirmable payment is what keeps this
-      // visible to a human instead of silently dropping the money.
+    it('flags manual refund when the order row has vanished mid-flight (QA-0062)', async () => {
       prisma.order.updateMany.mockResolvedValue({ count: 0 });
       // First read addresses the delivery, the re-read inside the transaction
       // finds nothing.
@@ -695,11 +762,10 @@ describe('PaymentsService', () => {
         .mockResolvedValueOnce(null);
       await expect(
         service.handlePaymobWebhook(SIGNATURE, callback(transaction())),
-      ).resolves.toEqual({ handled: false, reason: 'ORDER_NOT_PAYABLE' });
+      ).resolves.toEqual({ handled: true, reason: 'MANUAL_REFUND_REQUIRED' });
       expect(audit.log).toHaveBeenCalledWith(
-        expect.objectContaining({ action: 'PAYMENT_AFTER_ORDER_MOVE' }),
+        expect.objectContaining({ action: 'MANUAL_REFUND_REQUIRED' }),
       );
-      expect(prisma.payment.updateMany).not.toHaveBeenCalled();
       expect(status.transition).not.toHaveBeenCalled();
     });
 
@@ -754,7 +820,7 @@ describe('PaymentsService', () => {
       ).resolves.toEqual({ handled: false, reason: 'PENDING' });
     });
 
-    it('fails the attempt on a decline and keeps the order payable', async () => {
+    it('fails the attempt on a decline without binding paymobTransactionId (QA-0054)', async () => {
       await expect(
         service.handlePaymobWebhook(
           SIGNATURE,
@@ -763,12 +829,13 @@ describe('PaymentsService', () => {
       ).resolves.toEqual({ handled: true, reason: 'PAYMENT_FAILED' });
       expect(prisma.payment.updateMany).toHaveBeenCalledWith({
         where: { id: PAYMENT_ID, status: PaymentStatus.PENDING },
-        data: expect.objectContaining({
+        data: {
           status: PaymentStatus.FAILED,
           failureReason: 'PROVIDER_REPORTED_FAILURE',
-          paymobTransactionId: String(TXN_ID),
-        }),
+          rawWebhook: expect.any(Object),
+        },
       });
+      expect(lastPaymentUpdateMany()).not.toHaveProperty('paymobTransactionId');
       expect(prisma.order.updateMany).not.toHaveBeenCalled();
       expect(status.transition).not.toHaveBeenCalled();
     });
@@ -780,6 +847,116 @@ describe('PaymentsService', () => {
           callback(transaction({ error_occured: true })),
         ),
       ).resolves.toEqual({ handled: true, reason: 'PAYMENT_FAILED' });
+    });
+
+    it('accepts success after a prior decline for the same txn (QA-0054)', async () => {
+      prisma.payment.findUnique.mockResolvedValue(
+        paymentRow({ status: PaymentStatus.FAILED, failureReason: 'PROVIDER_REPORTED_FAILURE' }),
+      );
+      await expect(
+        service.handlePaymobWebhook(SIGNATURE, callback(transaction())),
+      ).resolves.toEqual({ handled: true, reason: 'PAID' });
+      expect(status.transition).toHaveBeenCalled();
+    });
+
+    it('ignores a decline after success without undoing PAID (QA-0054)', async () => {
+      prisma.payment.findUnique.mockResolvedValue(
+        paymentRow({ status: PaymentStatus.PAID, paidAt: new Date() }),
+      );
+      prisma.order.findUnique.mockResolvedValue(
+        payableOrder({
+          paymentStatus: PaymentStatus.PAID,
+          status: OrderStatus.PREPARING,
+        }),
+      );
+      await expect(
+        service.handlePaymobWebhook(
+          SIGNATURE,
+          callback(transaction({ success: false })),
+        ),
+      ).resolves.toEqual({ handled: true, reason: 'PAYMENT_FAILED' });
+      // Decline only targets PENDING rows — paid attempt stays paid.
+      expect(prisma.payment.updateMany).toHaveBeenCalledWith({
+        where: { id: PAYMENT_ID, status: PaymentStatus.PENDING },
+        data: expect.objectContaining({ status: PaymentStatus.FAILED }),
+      });
+      expect(status.transition).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('webhook fault injection (QA-0053)', () => {
+    it('resumes PAID→PREPARING when duplicate arrives after PAID flip threw', async () => {
+      const { Prisma } = await import('@prisma/client');
+      prisma.webhookEvent.create.mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('Unique', {
+          code: 'P2002',
+          clientVersion: 'test',
+        }),
+      );
+      prisma.order.findUnique
+        .mockResolvedValueOnce(payableOrder()) // resolveDelivery
+        .mockResolvedValueOnce({
+          status: OrderStatus.AWAITING_PAYMENT,
+          paymentStatus: PaymentStatus.PAID,
+          paymentMethod: PaymentMethod.ONLINE,
+          orderNumber: 'EX-00001',
+          userId: 'user-1',
+          guestEmail: 'buyer@example.com',
+          receiverPhone: '01012345678',
+          totalCents: 25000,
+        });
+      await expect(
+        service.handlePaymobWebhook(SIGNATURE, callback(transaction())),
+      ).resolves.toEqual({ handled: true, reason: 'RESUMED' });
+      expect(status.transition).toHaveBeenCalledWith(
+        ORDER_ID,
+        OrderStatus.PREPARING,
+        { type: 'SYSTEM' },
+        expect.objectContaining({ expectedFrom: OrderStatus.AWAITING_PAYMENT }),
+      );
+      expect(notifications.emit).toHaveBeenCalledWith(
+        'ORDER_PAID',
+        expect.objectContaining({ orderNumber: 'EX-00001' }),
+      );
+    });
+
+    it('returns DUPLICATE without transition when already PREPARING', async () => {
+      const { Prisma } = await import('@prisma/client');
+      prisma.webhookEvent.create.mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError('Unique', {
+          code: 'P2002',
+          clientVersion: 'test',
+        }),
+      );
+      prisma.order.findUnique
+        .mockResolvedValueOnce(payableOrder({ status: OrderStatus.PREPARING, paymentStatus: PaymentStatus.PAID }))
+        .mockResolvedValueOnce({
+          status: OrderStatus.PREPARING,
+          paymentStatus: PaymentStatus.PAID,
+          paymentMethod: PaymentMethod.ONLINE,
+          orderNumber: 'EX-00001',
+          userId: 'user-1',
+          guestEmail: null,
+          receiverPhone: null,
+          totalCents: 25000,
+        });
+      await expect(
+        service.handlePaymobWebhook(SIGNATURE, callback(transaction())),
+      ).resolves.toEqual({ handled: true, reason: 'DUPLICATE' });
+      expect(status.transition).not.toHaveBeenCalled();
+    });
+
+    it('keeps pending out-of-order delivery from binding state before success', async () => {
+      await expect(
+        service.handlePaymobWebhook(
+          SIGNATURE,
+          callback(transaction({ pending: true, success: false })),
+        ),
+      ).resolves.toEqual({ handled: false, reason: 'PENDING' });
+      expect(prisma.payment.updateMany).not.toHaveBeenCalled();
+      await expect(
+        service.handlePaymobWebhook(SIGNATURE, callback(transaction())),
+      ).resolves.toEqual({ handled: true, reason: 'PAID' });
     });
   });
 
