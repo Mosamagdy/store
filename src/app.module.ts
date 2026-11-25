@@ -29,6 +29,7 @@ import { ReviewsModule } from './modules/reviews/reviews.module.js';
 import { JobsModule } from './jobs/jobs.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { RealtimeModule } from './modules/realtime/realtime.module.js';
+import { CatalogueModule } from './modules/catalogue/catalogue.module.js';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard.js';
 import { RolesGuard } from './common/guards/roles.guard.js';
 import { ThrottlerBehindProxyGuard } from './common/guards/throttler-behind-proxy.guard.js';
@@ -38,6 +39,7 @@ import { RedisThrottlerStorage } from './common/throttling/redis-throttler.stora
   imports: [
     AppConfigModule,
     PrismaModule,
+    CatalogueModule,
     RealtimeModule,
     SettingsModule,
     AuditModule,

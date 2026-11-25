@@ -14,6 +14,8 @@ import {
 } from './mappers/product-public.mapper.js';
 import type { ListProductsQueryDto } from './dto/list-products-query.dto.js';
 import { whereActiveProduct } from './product-active.where.js';
+import { CatalogueCacheService } from '../catalogue/catalogue-cache.service.js';
+import { CatalogVersionService } from '../realtime/catalog-version.service.js';
 
 const RECOMMENDATIONS_TAKE = 8;
 
@@ -23,9 +25,17 @@ export class ProductsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly pricing: ProductPricingResolver,
+    private readonly catalogVersion: CatalogVersionService,
+    private readonly catalogueCache: CatalogueCacheService,
   ) {}
 
   async list(query: ListProductsQueryDto, lang: Lang): Promise<Paginated<PublicProduct>> {
+    const version = await this.catalogVersion.get();
+    const cacheKey = this.catalogueCache.stableKey(['products.list', version, query, lang]);
+    return this.catalogueCache.wrap(cacheKey, () => this.listUncached(query, lang));
+  }
+
+  private async listUncached(query: ListProductsQueryDto, lang: Lang): Promise<Paginated<PublicProduct>> {
     let where = this.buildWhere(query);
     const q = query.q?.trim();
     if (q) {
@@ -56,25 +66,34 @@ export class ProductsService {
     );
   }
 
-  /** Lightweight sync endpoint to check latest updates timestamp across catalogue */
+  /** Lightweight sync endpoint — version is the monotonic catalogue counter. */
   async getLatestCatalogSync(): Promise<{ version: number; lastModified: string | null; count: number }> {
     const live = whereActiveProduct({ status: 'LIVE' });
-    const [latest, count] = await Promise.all([
+    const [latest, count, version] = await Promise.all([
       this.prisma.product.findFirst({
         where: live,
         orderBy: { updatedAt: 'desc' },
         select: { updatedAt: true },
       }),
       this.prisma.product.count({ where: live }),
+      this.catalogVersion.get(),
     ]);
 
     const lastModified = latest?.updatedAt ? latest.updatedAt.toISOString() : null;
-    const version = latest?.updatedAt ? latest.updatedAt.getTime() : 0;
     return { version, lastModified, count };
   }
 
   /** Accepts a product id (uuid) or slug; only LIVE products are public. */
   async getBySlugOrId(ref: { id?: string; slug?: string }, lang: Lang): Promise<PublicProductDetails> {
+    const version = await this.catalogVersion.get();
+    const cacheKey = this.catalogueCache.stableKey(['products.detail', version, ref, lang]);
+    return this.catalogueCache.wrap(cacheKey, () => this.getBySlugOrIdUncached(ref, lang));
+  }
+
+  private async getBySlugOrIdUncached(
+    ref: { id?: string; slug?: string },
+    lang: Lang,
+  ): Promise<PublicProductDetails> {
     const row = await this.prisma.product.findFirst({
       where: whereActiveProduct({
         ...(ref.id ? { id: ref.id } : { slug: ref.slug }),

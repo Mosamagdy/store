@@ -1,4 +1,5 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
+import { Controller, Get, Param, Query, UseInterceptors } from '@nestjs/common';
+import { CatalogueHttpCacheInterceptor } from '../../common/interceptors/catalogue-http-cache.interceptor.js';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { Public } from '../../common/decorators/current-user.decorator.js';
 import { Lang } from '../../common/decorators/lang.decorator.js';
@@ -9,6 +10,7 @@ import { ListProductsQueryDto } from './dto/list-products-query.dto.js';
 
 @ApiTags('products')
 @Controller('products')
+@UseInterceptors(CatalogueHttpCacheInterceptor)
 export class ProductsController {
   constructor(private readonly products: ProductsService) {}
 
