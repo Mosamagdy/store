@@ -11,6 +11,8 @@ export interface CreateOrderInput {
   paymentMethod: PaymentMethod;
   notes?: string | null;
   idempotencyKey?: string | null;
+  /** sha256 of caller identity (`user:<id>` or `cart:<token>`). */
+  idempotencyActorHash?: string | null;
   /** AWAITING_PAYMENT deadline for online orders (null for COD). */
   expiresAt?: Date | null;
 }
@@ -61,6 +63,7 @@ export class OrderFactoryService {
         notes: input.notes ?? null,
 
         idempotencyKey: input.idempotencyKey ?? null,
+        idempotencyActorHash: input.idempotencyActorHash ?? null,
         expiresAt: input.expiresAt ?? null,
 
         items: { create: items },

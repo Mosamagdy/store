@@ -188,7 +188,7 @@ function setup(options: Options = {}) {
 describe('CheckoutService.place', () => {
   it('runs pricing, order, stock, coupon and cart steps in ONE shared transaction', async () => {
     const h = setup();
-    await h.service.place(h.dto, buyer);
+    await h.service.place(h.dto, buyer, undefined, 'key-tx-1');
 
     expect(h.prisma.$transaction).toHaveBeenCalledTimes(1);
     // Prices are recomputed inside the transaction, on the same client.
@@ -206,7 +206,7 @@ describe('CheckoutService.place', () => {
       items: [{ productId: 'p1', quantity: 2, unitPriceCents: 1, totalCents: 2 }],
       totalCents: 2,
     } as unknown as PlaceOrderDto;
-    await h.service.place(hostile, buyer);
+    await h.service.place(hostile, buyer, undefined, 'key-money-1');
 
     // The resolver's normalised lines (ids + quantities) are what pricing sees.
     expect(h.pricing.calculate.mock.calls[0][0]).toEqual([{ productId: 'p1', quantity: 2 }]);
@@ -222,7 +222,7 @@ describe('CheckoutService.place', () => {
         ],
       }),
     });
-    await h.service.place(h.dto, buyer);
+    await h.service.place(h.dto, buyer, undefined, 'key-gift-1');
     // Same product bought + gifted: one merged reservation of 3 units.
     expect(h.stock.reserve.mock.calls[0][1]).toEqual([
       { productId: 'p1', quantity: 3, name: 'Toy (EXR-1)' },
@@ -231,7 +231,9 @@ describe('CheckoutService.place', () => {
 
   it('leaves no post-commit effects when the stock reservation fails', async () => {
     const h = setup({ reserveError: new InsufficientStockException('Toy (EXR-1)', 2, 1) });
-    await expect(h.service.place(h.dto, buyer)).rejects.toBeInstanceOf(InsufficientStockException);
+    await expect(h.service.place(h.dto, buyer, undefined, 'key-stock-1')).rejects.toBeInstanceOf(
+      InsufficientStockException,
+    );
     // Nothing outside the transaction runs, so Prisma's rollback is complete.
     expect(h.audit.log).not.toHaveBeenCalled();
     expect(h.notifications.emit).not.toHaveBeenCalled();
@@ -257,7 +259,9 @@ describe('CheckoutService.place', () => {
       ],
     });
     const h = setup({ pricing: dead });
-    const error = await h.service.place(h.dto, buyer).catch((err: unknown) => err);
+    const error = await h.service
+      .place(h.dto, buyer, undefined, 'key-dead-1')
+      .catch((err: unknown) => err);
     expect(error).toBeInstanceOf(AppException);
     expect((error as AppException).code).toBe(ErrorCodes.CART_ITEM_UNAVAILABLE);
     expect((error as AppException).getStatus()).toBe(HttpStatus.CONFLICT);
@@ -274,7 +278,7 @@ describe('CheckoutService.place', () => {
         totalCents: 19_000,
       }),
     });
-    await h.service.place(h.dto, buyer);
+    await h.service.place(h.dto, buyer, undefined, 'key-coupon-1');
     expect(h.coupons.redeem).toHaveBeenCalledTimes(1);
     expect(h.coupons.redeem.mock.calls[0][0]).toBe(h.tx);
     expect(h.coupons.redeem.mock.calls[0][1]).toEqual({
@@ -287,12 +291,16 @@ describe('CheckoutService.place', () => {
 
   it('does not redeem anything when no coupon contributed to the price', async () => {
     const h = setup();
-    await h.service.place(h.dto, buyer);
+    await h.service.place(h.dto, buyer, undefined, 'key-nocoupon-1');
     expect(h.coupons.redeem).not.toHaveBeenCalled();
   });
 
   it('replays a repeated Idempotency-Key instead of placing a second order', async () => {
-    const h = setup({ existing: orderRow({ idempotencyKey: 'key-1' }) });
+    const { createHash } = await import('node:crypto');
+    const actorHash = createHash('sha256').update('user:user-1').digest('hex');
+    const h = setup({
+      existing: orderRow({ idempotencyKey: 'key-1', idempotencyActorHash: actorHash }),
+    });
     const result = await h.service.place(h.dto, buyer, undefined, 'key-1');
     expect(result.replay).toBe(true);
     expect(h.prisma.$transaction).not.toHaveBeenCalled();
@@ -300,16 +308,87 @@ describe('CheckoutService.place', () => {
   });
 
   it('refuses to reveal another buyer’s order through a reused key', async () => {
-    const h = setup({ existing: orderRow({ userId: 'someone-else' }) });
+    const { createHash } = await import('node:crypto');
+    const actorHash = createHash('sha256').update('user:someone-else').digest('hex');
+    const h = setup({
+      existing: orderRow({ userId: 'someone-else', idempotencyActorHash: actorHash }),
+    });
     const error = await h.service.place(h.dto, buyer, undefined, 'key-1').catch((err: unknown) => err);
     expect(error).toBeInstanceOf(AppException);
     expect((error as AppException).code).toBe(ErrorCodes.IDEMPOTENCY_CONFLICT);
     expect(JSON.stringify(error)).not.toContain('EX-00001');
   });
 
+  it('refuses guest Idempotency-Key replay when cart token does not match (QA-0042)', async () => {
+    const { createHash } = await import('node:crypto');
+    const victimHash = createHash('sha256').update('cart:victim-cart-token').digest('hex');
+    const h = setup({
+      guest: true,
+      existing: orderRow({
+        userId: null,
+        isGuest: true,
+        guestEmail: 'victim@example.com',
+        idempotencyKey: 'guest-key-1',
+        idempotencyActorHash: victimHash,
+      }),
+    });
+    const error = await h.service
+      .place(h.dto, undefined, 'attacker-cart-token', 'guest-key-1')
+      .catch((err: unknown) => err);
+    expect(error).toBeInstanceOf(AppException);
+    expect((error as AppException).code).toBe(ErrorCodes.IDEMPOTENCY_CONFLICT);
+    expect(JSON.stringify(error)).not.toContain('victim@example.com');
+    expect(JSON.stringify(error)).not.toContain('EX-00001');
+  });
+
+  it('replays guest Idempotency-Key only when the same cart token is presented', async () => {
+    const { createHash } = await import('node:crypto');
+    const cartToken = 'same-guest-cart';
+    const actorHash = createHash('sha256').update(`cart:${cartToken}`).digest('hex');
+    const h = setup({
+      guest: true,
+      existing: orderRow({
+        userId: null,
+        isGuest: true,
+        idempotencyKey: 'guest-key-ok',
+        idempotencyActorHash: actorHash,
+      }),
+    });
+    const result = await h.service.place(h.dto, undefined, cartToken, 'guest-key-ok');
+    expect(result.replay).toBe(true);
+    expect(h.prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('requires an Idempotency-Key on place-order (QA-0074)', async () => {
+    const h = setup();
+    const error = await h.service.place(h.dto, buyer).catch((err: unknown) => err);
+    expect(error).toBeInstanceOf(AppException);
+    expect((error as AppException).code).toBe(ErrorCodes.BAD_REQUEST);
+    expect((error as AppException).getStatus()).toBe(HttpStatus.BAD_REQUEST);
+    expect(h.prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('stores an actor hash on the order when placing (user identity)', async () => {
+    const { createHash } = await import('node:crypto');
+    const expected = createHash('sha256').update('user:user-1').digest('hex');
+    const h = setup();
+    await h.service.place(h.dto, buyer, undefined, 'key-place-1');
+    expect(h.orderFactory.create.mock.calls[0][0].idempotencyActorHash).toBe(expected);
+    expect(h.orderFactory.create.mock.calls[0][0].idempotencyKey).toBe('key-place-1');
+  });
+
+  it('stores a cart-token actor hash for guest place-order', async () => {
+    const { createHash } = await import('node:crypto');
+    const cartToken = 'guest-cart-abc';
+    const expected = createHash('sha256').update(`cart:${cartToken}`).digest('hex');
+    const h = setup({ guest: true });
+    await h.service.place(h.dto, undefined, cartToken, 'key-guest-place');
+    expect(h.orderFactory.create.mock.calls[0][0].idempotencyActorHash).toBe(expected);
+  });
+
   it('hands the raw guest claim token back exactly once', async () => {
     const h = setup({ guest: true });
-    const result = await h.service.place(h.dto, undefined, 'cart-token');
+    const result = await h.service.place(h.dto, undefined, 'cart-token', 'key-claim-1');
     expect(h.claimTokens.issue.mock.calls[0][0]).toBe(h.tx);
     expect(result.claimToken).toBe('raw-claim-token');
     expect(h.tx.order.update).toHaveBeenCalledWith({
@@ -324,7 +403,7 @@ describe('CheckoutService.place', () => {
     // checkout, and no PENDING payment attempt is created behind the customer's
     // back.
     const h = setup({ paymentMethod: PaymentMethod.ONLINE });
-    const result = await h.service.place(h.dto, buyer);
+    const result = await h.service.place(h.dto, buyer, undefined, 'key-online-1');
     expect(result.order).toBeDefined();
     expect(result).not.toHaveProperty('payment');
     expect(h.audit.log).toHaveBeenCalledTimes(1);

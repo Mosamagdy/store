@@ -5,7 +5,7 @@ import { CheckoutPreviewDto } from './checkout-preview.dto.js';
 /**
  * Place-order reuses the preview body and adds an explicit agreement marker,
  * so a preview payload can never be replayed as a real order by accident.
- * The Idempotency-Key header is required for safe retries.
+ * Idempotency-Key (header or body) is REQUIRED — the service rejects null keys.
  */
 export class PlaceOrderDto extends CheckoutPreviewDto {
   @ApiProperty({ example: true, description: 'Must be true; guards against accidental submission' })
@@ -13,7 +13,8 @@ export class PlaceOrderDto extends CheckoutPreviewDto {
   confirm!: boolean;
 
   @ApiPropertyOptional({
-    description: 'Client-supplied idempotency UUID (mirrors Idempotency-Key header if present)',
+    description:
+      'Client-supplied idempotency UUID when the Idempotency-Key header is absent (header preferred)',
   })
   @IsOptional()
   @IsString()

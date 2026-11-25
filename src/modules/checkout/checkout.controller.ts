@@ -30,6 +30,11 @@ import { PlaceOrderDto } from './dto/place-order.dto.js';
 @ApiTags('checkout')
 @ApiBearerAuth()
 @ApiHeader({ name: 'x-cart-token', required: false, description: 'Guest cart identifier' })
+@ApiHeader({
+  name: 'Idempotency-Key',
+  required: true,
+  description: 'Required UUID/token for place-order dedupe (8–128 chars)',
+})
 @Controller('checkout')
 @Public()
 @UseGuards(OptionalJwtAuthGuard)
@@ -51,7 +56,10 @@ export class CheckoutController {
   @Throttle({
     default: { limit: 10, ttl: 60_000, generateKey: placeOrderThrottleKey },
   })
-  @ApiOperation({ summary: 'Place an order; totals are always recalculated server-side' })
+  @ApiOperation({
+    summary: 'Place an order; totals are always recalculated server-side',
+    description: 'Requires Idempotency-Key header (or body idempotencyKey).',
+  })
   place(
     @Body() dto: PlaceOrderDto,
     @CurrentUser() user: AuthenticatedUser | undefined,

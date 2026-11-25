@@ -265,20 +265,35 @@ model DiscountProduct {
 
 /// Offer: GIFT (free product with qualifying items) or BUNDLE_PRICE (fixed bundle total).
 model Offer {
-  id        String      @id @default(uuid()) @db.Uuid
-  name      String
-  type      OfferType
-  startsAt  DateTime
-  endsAt    DateTime?
-  isActive  Boolean     @default(true)
-  priority  Int         @default(0) // higher wins when multiple offers apply
-  maxUses   Int? // global cap on orders using this offer
-  usedCount Int         @default(0)
-  rules     OfferRule[]
-  createdAt DateTime    @default(now())
-  updatedAt DateTime    @updatedAt
+  id          String           @id @default(uuid()) @db.Uuid
+  name        String
+  type        OfferType
+  startsAt    DateTime
+  endsAt      DateTime?
+  isActive    Boolean          @default(true)
+  priority    Int              @default(0) // higher wins when multiple offers apply
+  maxUses     Int? // global cap on orders using this offer
+  usedCount   Int              @default(0)
+  rules       OfferRule[]
+  redemptions OfferRedemption[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
 
   @@index([isActive, type, startsAt, endsAt])
+}
+
+/// Tracks which orders consumed an offer slot (mirrors CouponRedemption for maxUses).
+model OfferRedemption {
+  id        String   @id @default(uuid()) @db.Uuid
+  offerId   String   @db.Uuid
+  offer     Offer    @relation(fields: [offerId], references: [id])
+  orderId   String   @db.Uuid
+  released  Boolean  @default(false) // set true when the order is cancelled/expired
+  createdAt DateTime @default(now())
+
+  @@unique([offerId, orderId])
+  @@index([orderId])
+  @@index([offerId, released])
 }
 
 /// A single offer configuration: required items/quantity (+ gift product or bundle price).
@@ -326,6 +341,10 @@ model CouponRedemption {
   couponId    String   @db.Uuid
   coupon      Coupon   @relation(fields: [couponId], references: [id])
   userId      String?  @db.Uuid
+  /// Normalized guest email fingerprint when userId is null (QA-0044).
+  guestEmail  String?
+  /// Normalized guest phone fingerprint when userId is null (QA-0044).
+  guestPhone  String?
   // weak reference to Order (avoids a circular FK with Order.coupon)
   orderId     String?  @unique @db.Uuid
   amountCents Int
@@ -334,6 +353,8 @@ model CouponRedemption {
 
   @@index([couponId])
   @@index([couponId, userId])
+  @@index([couponId, guestEmail])
+  @@index([couponId, guestPhone])
 }
 
 // ─────────────────────────── Shipping & settings ───────────────────────────
@@ -413,7 +434,7 @@ model CartItem {
 
 model Order {
   id           String  @id @default(uuid()) @db.Uuid
-  orderNumber  String  @unique // EX-00001
+  orderNumber  String  @unique // EX-00001-A7K3 (seq + public suffix; legacy EX-00001 still valid)
   userId       String? @db.Uuid
   user         User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
   isGuest      Boolean @default(false)
@@ -453,8 +474,10 @@ model Order {
   cancelReason           String?
   expiresAt              DateTime? // AWAITING_PAYMENT deadline for online orders
 
-  idempotencyKey String?              @unique
-  items          OrderItem[]
+  idempotencyKey       String? @unique
+  /// sha256 of `user:<id>` or `cart:<token>` — required to replay the key.
+  idempotencyActorHash String?
+  items                OrderItem[]
   payments       Payment[]
   history        OrderStatusHistory[]
   stockMoves     StockMovement[]

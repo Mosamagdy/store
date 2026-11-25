@@ -27,6 +27,10 @@ import { DomainEventsService } from '../realtime/domain-events.service.js';
 import { stockStatusFromAvailable } from '../realtime/stock-status.util.js';
 import type { CheckoutPreviewDto } from './dto/checkout-preview.dto.js';
 import type { PlaceOrderDto } from './dto/place-order.dto.js';
+import {
+  actorHashesEqual,
+  computeIdempotencyActorHash,
+} from './idempotency-actor.util.js';
 
 /** Checkout reads the created order back through this narrow relation set. */
 const ORDER_DETAIL_INCLUDE = {
@@ -117,9 +121,25 @@ export class CheckoutService {
     lang: Lang = 'en',
   ): Promise<PlacedOrderResult> {
     const idempotencyKey = headerIdempotencyKey ?? dto.idempotencyKey ?? null;
+    if (!idempotencyKey) {
+      throw new AppException({
+        code: ErrorCodes.BAD_REQUEST,
+        message: 'Idempotency-Key is required',
+        status: HttpStatus.BAD_REQUEST,
+      });
+    }
+
+    const actorHash = computeIdempotencyActorHash(user?.id, cartToken);
+    if (!actorHash) {
+      throw new AppException({
+        code: ErrorCodes.BAD_REQUEST,
+        message: 'Caller identity required for checkout (sign in or send x-cart-token)',
+        status: HttpStatus.BAD_REQUEST,
+      });
+    }
 
     const existing = await this.findByKey(idempotencyKey);
-    if (existing) return this.replayResult(existing, user, lang);
+    if (existing) return this.replayResult(existing, user, cartToken, lang);
 
     const resolved = await this.lines.resolve(
       dto.items,
@@ -171,6 +191,7 @@ export class CheckoutService {
               paymentMethod: dto.paymentMethod,
               notes: dto.notes ?? null,
               idempotencyKey,
+              idempotencyActorHash: actorHash,
               expiresAt,
             });
 
@@ -222,7 +243,7 @@ export class CheckoutService {
         // A concurrent duplicate submission: the first order is the answer.
         if (err.code === 'P2002') {
           const raced = await this.findByKey(idempotencyKey);
-          if (raced) return this.replayResult(raced, user, lang);
+          if (raced) return this.replayResult(raced, user, cartToken, lang);
 
           // Only a taken order number is worth another attempt. Every attempt
           // re-runs the whole transaction, so retries are bounded by time as
@@ -343,11 +364,13 @@ export class CheckoutService {
   private replayResult(
     order: PlacedOrderRow,
     user?: AuthenticatedUser,
+    cartToken?: string,
     lang: Lang = 'en',
   ): PlacedOrderResult {
     // An idempotency key is bound to the buyer who used it first: never leak
-    // another customer's order by replaying a guessed/reused key.
-    if (order.userId && order.userId !== user?.id) {
+    // another customer's order by replaying a guessed/reused key. Guests are
+    // matched by cart-token hash stored on the order (not by null userId).
+    if (!this.callerMatchesOrder(order, user, cartToken)) {
       throw new AppException({
         code: ErrorCodes.IDEMPOTENCY_CONFLICT,
         message: 'Idempotency-Key already used',
@@ -355,6 +378,20 @@ export class CheckoutService {
       });
     }
     return { order: toOrderView(order, lang), replay: true };
+  }
+
+  private callerMatchesOrder(
+    order: PlacedOrderRow,
+    user?: AuthenticatedUser,
+    cartToken?: string,
+  ): boolean {
+    const callerHash = computeIdempotencyActorHash(user?.id, cartToken);
+    if (order.idempotencyActorHash) {
+      return actorHashesEqual(order.idempotencyActorHash, callerHash);
+    }
+    // Pre-migration rows: authenticated buyers only; guest keys never replay.
+    if (order.userId) return order.userId === user?.id;
+    return false;
   }
 
   /** Purchasable lines + gift lines, merged per product, gifts reserved too. */
