@@ -11,6 +11,9 @@ function makeProduct(overrides: Record<string, unknown> = {}) {
     status: ProductStatus.LIVE,
     reservedStock: 0,
     availableStock: 5,
+    basePriceCents: 19900,
+    compareAtPriceCents: null,
+    lowStockThreshold: 5,
     images: [],
     deletedAt: null,
     ...overrides,
@@ -34,7 +37,10 @@ describe('AdminProductsService.delete', () => {
       cartItem: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
       wishlistItem: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
       discountProduct: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
-      review: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
+      review: {
+        deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+        updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
       productImage: { deleteMany: jest.fn().mockResolvedValue({ count: 0 }) },
       offerRule: {
         deleteMany: jest.fn().mockImplementation(async (args: { where: unknown }) => {
@@ -97,9 +103,16 @@ describe('AdminProductsService.delete', () => {
       OR: [{ requiredProductId: 'p1' }, { giftProductId: 'p1' }],
     });
     expect(JSON.stringify(getOfferWhere())).not.toContain('"productId"');
+    expect(tx.review.updateMany).toHaveBeenCalledWith({
+      where: { productId: 'p1' },
+      data: { isPublished: false },
+    });
+    expect(tx.productImage.deleteMany).toHaveBeenCalledWith({
+      where: { productId: 'p1' },
+    });
     expect(events.publish).toHaveBeenCalledWith(
       'product.removed',
-      expect.objectContaining({ id: 'p1', slug: 'sku-1' }),
+      expect.objectContaining({ id: 'p1', productId: 'p1', slug: 'sku-1' }),
     );
   });
 

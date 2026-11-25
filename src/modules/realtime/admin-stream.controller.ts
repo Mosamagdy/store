@@ -22,6 +22,9 @@ import { DomainEventsService, type DomainEvent } from './domain-events.service.j
 import { StreamTicketService } from './stream-ticket.service.js';
 
 const HEARTBEAT_MS = 25_000;
+const MAX_PER_IP = 5;
+const MAX_GLOBAL = 200;
+
 const ADMIN_TYPES = new Set([
   'order.created',
   'order.status_changed',
@@ -39,12 +42,20 @@ const PANEL_ROLES: readonly Role[] = ADMIN_PANEL_ROLES;
 @ApiTags('admin-stream')
 @Controller('admin/stream')
 export class AdminStreamController {
+  private globalConnections = 0;
+  private readonly perIp = new Map<string, number>();
+
   constructor(
     private readonly events: DomainEventsService,
     private readonly tickets: StreamTicketService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
   ) {}
+
+  /** Test/ops: current open SSE connections (QA-0022 soak). */
+  connectionStats(): { global: number; ips: number } {
+    return { global: this.globalConnections, ips: this.perIp.size };
+  }
 
   @Post('ticket')
   @Roles(...ADMIN_PANEL_ROLES)
@@ -80,17 +91,29 @@ export class AdminStreamController {
       return;
     }
 
+    const ip = req.ip || 'unknown';
+    if (this.globalConnections >= MAX_GLOBAL || (this.perIp.get(ip) ?? 0) >= MAX_PER_IP) {
+      res.status(429).json({ message: 'Too many SSE connections' });
+      return;
+    }
+
+    this.globalConnections += 1;
+    this.perIp.set(ip, (this.perIp.get(ip) ?? 0) + 1);
+
     res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
     res.setHeader('Connection', 'keep-alive');
     res.setHeader('X-Accel-Buffering', 'no');
     res.flushHeaders?.();
 
+    const lastId = req.headers['last-event-id'];
+    if (typeof lastId === 'string' && lastId.length > 0) {
+      this.writeEvent(res, 'resync', { reason: 'last-event-id', lastId }, `resync-${Date.now()}`);
+    }
+
     const onEvent = (ev: DomainEvent) => {
       if (!ADMIN_TYPES.has(ev.type)) return;
-      if (ev.id) res.write(`id: ${ev.id}\n`);
-      res.write(`event: ${ev.type}\n`);
-      res.write(`data: ${JSON.stringify(ev.payload)}\n\n`);
+      this.writeEvent(res, ev.type, ev.payload, ev.id);
     };
 
     const unsub = this.events.onEvent(onEvent);
@@ -98,10 +121,27 @@ export class AdminStreamController {
       res.write(`: heartbeat ${Date.now()}\n\n`);
     }, HEARTBEAT_MS);
 
-    req.on('close', () => {
+    const cleanup = () => {
       clearInterval(heartbeat);
       unsub();
-    });
+      this.globalConnections = Math.max(0, this.globalConnections - 1);
+      const n = (this.perIp.get(ip) ?? 1) - 1;
+      if (n <= 0) this.perIp.delete(ip);
+      else this.perIp.set(ip, n);
+    };
+
+    req.on('close', cleanup);
+  }
+
+  private writeEvent(
+    res: Response,
+    event: string,
+    data: unknown,
+    id?: string,
+  ): void {
+    if (id) res.write(`id: ${id}\n`);
+    res.write(`event: ${event}\n`);
+    res.write(`data: ${JSON.stringify(data)}\n\n`);
   }
 
   private async authenticateStream(

@@ -26,14 +26,16 @@ import {
 import { PRODUCT_PUBLIC_INCLUDE } from './mappers/product-public.mapper.js';
 import { ProductImagesService } from './product-images.service.js';
 import { DomainEventsService } from '../realtime/domain-events.service.js';
-import { stockStatusFromAvailable } from '../realtime/stock-status.util.js';
 import { StockReservationService } from '../inventory/stock-reservation.service.js';
 import { ReasonCodes } from '../inventory/constants/reason-codes.js';
 import { whereActiveProduct } from './product-active.where.js';
+import { toProductUpdatedPayload } from './product-updated.payload.js';
 import type { CreateProductDto } from './dto/create-product.dto.js';
 import type { UpdateProductDto } from './dto/update-product.dto.js';
 import type { AdminListProductsQueryDto } from './dto/admin-list-products-query.dto.js';
 import type { BulkAction } from './dto/bulk-products-action.dto.js';
+import { unlink } from 'node:fs/promises';
+import { join } from 'node:path';
 
 const OPEN_ORDER_STATUSES: OrderStatus[] = [
   OrderStatus.AWAITING_PAYMENT,
@@ -500,6 +502,12 @@ export class AdminProductsService {
       await tx.cartItem.deleteMany({ where: { productId: id } });
       await tx.wishlistItem.deleteMany({ where: { productId: id } });
       await tx.discountProduct.deleteMany({ where: { productId: id } });
+      // Soft-hide reviews so soft-deleted SKUs never surface in public/admin lists.
+      await tx.review.updateMany({
+        where: { productId: id },
+        data: { isPublished: false },
+      });
+      await tx.productImage.deleteMany({ where: { productId: id } });
       // OfferRule uses requiredProductId (not productId) — the pre-fix bug.
       await tx.offerRule.deleteMany({
         where: {
@@ -527,20 +535,12 @@ export class AdminProductsService {
 
     await this.events.publish('product.removed', {
       id,
+      productId: id,
       slug: before.slug,
     });
 
-    // Best-effort image file cleanup; never fail the delete.
-    for (const url of imageUrls) {
-      try {
-        // Local paths only — remote CDNs are left alone.
-        if (url.startsWith('/uploads/') || url.includes('/uploads/')) {
-          this.logger.debug(`Soft-delete left image URL for storage GC: ${url}`);
-        }
-      } catch (err) {
-        this.logger.warn(`Image cleanup failed for ${url}: ${String(err)}`);
-      }
-    }
+    // Best-effort local upload GC after commit; never fail the delete (QA-0064).
+    void this.cleanupImageUrls(imageUrls);
 
     return {
       success: true,
@@ -628,7 +628,9 @@ export class AdminProductsService {
       userId: adminId,
     });
 
-    return this.getOne(id);
+    const product = await this.getOne(id);
+    await this.emitProductUpdated(product);
+    return product;
   }
 
   async setPromo(
@@ -759,16 +761,22 @@ export class AdminProductsService {
     return { affected: result.count };
   }
 
-  reorderImages(productId: string, imageIds: string[]) {
-    return this.images.reorder(productId, imageIds);
+  async reorderImages(productId: string, imageIds: string[]) {
+    const result = await this.images.reorder(productId, imageIds);
+    await this.emitProductUpdated(await this.getOne(productId));
+    return result;
   }
 
-  setPrimaryImage(productId: string, imageId: string) {
-    return this.images.setPrimary(productId, imageId);
+  async setPrimaryImage(productId: string, imageId: string) {
+    const result = await this.images.setPrimary(productId, imageId);
+    await this.emitProductUpdated(await this.getOne(productId));
+    return result;
   }
 
-  removeImage(productId: string, imageId: string) {
-    return this.images.remove(productId, imageId);
+  async removeImage(productId: string, imageId: string) {
+    const result = await this.images.remove(productId, imageId);
+    await this.emitProductUpdated(await this.getOne(productId));
+    return result;
   }
 
   // ────────────────────────────── internals ──────────────────────────────
@@ -883,20 +891,21 @@ export class AdminProductsService {
     availableStock: number;
     lowStockThreshold: number;
   }): Promise<void> {
-    const { stockStatus, stockLeft } = stockStatusFromAvailable(
-      product.availableStock,
-      product.lowStockThreshold,
-    );
-    await this.events.publish('product.updated', {
-      id: product.id,
-      productId: product.id,
-      slug: product.slug,
-      basePriceCents: product.basePriceCents,
-      compareAtPriceCents: product.compareAtPriceCents ?? null,
-      status: product.status,
-      stockStatus,
-      stockLeft,
-    });
+    await this.events.publish('product.updated', toProductUpdatedPayload(product));
+  }
+
+  /** Best-effort local `/uploads/...` file removal; remote CDNs are skipped. */
+  private async cleanupImageUrls(urls: string[]): Promise<void> {
+    for (const url of urls) {
+      try {
+        if (!url.includes('/uploads/')) continue;
+        const key = url.replace(/^.*\/uploads\//, '').split('?')[0] ?? '';
+        if (!/^[\w.-]+$/.test(key)) continue;
+        await unlink(join(process.cwd(), 'uploads', key)).catch(() => undefined);
+      } catch (err) {
+        this.logger.warn(`Image cleanup failed for ${url}: ${String(err)}`);
+      }
+    }
   }
 }
 

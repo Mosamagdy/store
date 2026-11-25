@@ -134,6 +134,11 @@ export class DomainEventsService {
     return () => this.local.off('event', listener);
   }
 
+  /** In-process listener count — used by soak tests to prove cleanup (QA-0022). */
+  listenerCount(): number {
+    return this.local.listenerCount('event');
+  }
+
   private emitLocal(event: DomainEvent): void {
     this.local.emit('event', event);
     this.local.emit(event.type, event);
