@@ -142,6 +142,7 @@ model AuthToken {
   @@index([userId, type])
   @@index([familyId])
   @@index([orderId])
+  @@index([expiresAt])
 }
 
 // ─────────────────────────── Catalog ───────────────────────────
@@ -218,8 +219,11 @@ model Product {
   @@index([status, categoryId])
   @@index([status, isFeatured])
   @@index([status, isPromo])
+  @@index([status, deletedAt])
   @@index([basePriceCents])
   @@index([deletedAt])
+  @@index([soldCount])
+  @@index([updatedAt])
 }
 
 model ProductImage {
@@ -414,6 +418,8 @@ model Cart {
   updatedAt DateTime   @updatedAt
 
   @@index([userId])
+  @@index([expiresAt])
+  @@index([updatedAt])
 }
 
 model CartItem {

@@ -7,6 +7,7 @@ import { ShippingModule } from '../shipping/shipping.module.js';
 import { OrdersService } from './orders.service.js';
 import { OrderFactoryService } from './order-factory.service.js';
 import { OrderStatusService } from './order-status.service.js';
+import { OrderNumberSequenceService } from './order-number-sequence.service.js';
 import { OrdersController } from './orders.controller.js';
 import { OrderTrackingController } from './order-tracking.controller.js';
 import { AdminOrdersController } from './admin-orders.controller.js';
@@ -25,7 +26,12 @@ import { AdminOrdersController } from './admin-orders.controller.js';
     OrderTrackingController,
     AdminOrdersController,
   ],
-  providers: [OrdersService, OrderFactoryService, OrderStatusService],
+  providers: [
+    OrdersService,
+    OrderFactoryService,
+    OrderStatusService,
+    OrderNumberSequenceService,
+  ],
   exports: [OrdersService, OrderStatusService, OrderFactoryService],
 })
 export class OrdersModule {}
