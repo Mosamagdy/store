@@ -1,6 +1,5 @@
 import { Controller, Get, Post, Query, Req, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Role } from '@prisma/client';
 import type { Request, Response } from 'express';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { ADMIN_PANEL_ROLES } from '../../common/constants/admin-roles.js';
