@@ -186,6 +186,7 @@ describe('PaymentsService', () => {
     logSpy = jest
       .spyOn(Logger.prototype, 'log')
       .mockImplementation(() => undefined);
+    const tokens = { peekClaimToken: jest.fn().mockResolvedValue(null) };
     service = new PaymentsService(
       prisma as never,
       status as never,
@@ -194,6 +195,7 @@ describe('PaymentsService', () => {
       hmac as never,
       notifications as never,
       audit as never,
+      tokens as never,
     );
   });
 

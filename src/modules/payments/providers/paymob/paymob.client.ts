@@ -140,6 +140,23 @@ export class PaymobClient {
     return data;
   }
 
+  /** Best-effort intention poll for reconciliation jobs (non-throwing). */
+  async fetchIntention(intentionId: string): Promise<Record<string, unknown> | null> {
+    if (!this.secretKey || !intentionId) return null;
+    const path = `/v1/intention/${encodeURIComponent(intentionId)}/`;
+    try {
+      const response = await fetch(`${this.baseUrl}${path}`, {
+        method: 'GET',
+        headers: { Authorization: `Token ${this.secretKey}` },
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      if (!response.ok) return null;
+      return (await response.json()) as Record<string, unknown>;
+    } catch {
+      return null;
+    }
+  }
+
   private async readErrorBody(response: Response): Promise<string> {
     try {
       const text = await response.text();

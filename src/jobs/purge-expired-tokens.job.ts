@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Interval } from '@nestjs/schedule';
 import { TokenType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { CronLockService } from './cron-lock.service.js';
 
 /** Carts (guest or abandoned) older than this are purged with their items. */
 const CART_RETENTION_DAYS = 30;

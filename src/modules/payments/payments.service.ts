@@ -13,6 +13,8 @@ import { OrderStatusService } from '../orders/order-status.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { NotificationEvents } from '../notifications/events.js';
 import { AuditService } from '../audit/audit.service.js';
+import { TokenService } from '../auth/token.service.js';
+import { PaymobClient } from './providers/paymob/paymob.client.js';
 import { PaymobProvider } from './providers/paymob/paymob.provider.js';
 import { MockPaymentProvider } from './providers/mock/mock-payment.provider.js';
 import type {
@@ -36,6 +38,14 @@ export interface WebhookResult {
   reason?: string;
 }
 
+/** Guest ownership proof for online payment start/status (never an amount). */
+export interface GuestPaymentProof {
+  claimToken?: string;
+  orderNumber?: string;
+  email?: string;
+  phone?: string;
+}
+
 /** Order fields a payment decision needs. Amounts are read from here, never from a client. */
 const PAYABLE_ORDER_SELECT = {
   id: true,
@@ -48,6 +58,8 @@ const PAYABLE_ORDER_SELECT = {
   expiresAt: true,
   userId: true,
   guestEmail: true,
+  guestPhone: true,
+  claimTokenId: true,
   receiverPhone: true,
   receiverName: true,
   addressSnapshot: true,
@@ -100,7 +112,58 @@ export class PaymentsService {
     private readonly hmac: PaymobHmacService,
     private readonly notifications: NotificationsService,
     private readonly audit: AuditService,
+    private readonly tokens: TokenService,
+    private readonly paymobClient: PaymobClient,
   ) {}
+
+  /**
+   * Polls stale PENDING Paymob attempts (webhook may have been missed).
+   * Invoked by a cron with a Redis lock — safe to skip when the provider is down.
+   */
+  async reconcileStaleOnlinePayments(): Promise<void> {
+    const cutoff = new Date(Date.now() - 10 * 60_000);
+    const attempts = await this.prisma.payment.findMany({
+      where: {
+        status: PaymentStatus.PENDING,
+        provider: 'paymob',
+        createdAt: { lt: cutoff },
+        providerRef: { not: null },
+        order: {
+          status: OrderStatus.AWAITING_PAYMENT,
+          paymentMethod: PaymentMethod.ONLINE,
+        },
+      },
+      select: {
+        id: true,
+        providerRef: true,
+        orderId: true,
+      },
+      take: 30,
+      orderBy: { createdAt: 'asc' },
+    });
+    if (attempts.length === 0) return;
+
+    for (const attempt of attempts) {
+      const ref = attempt.providerRef;
+      if (!ref) continue;
+      const intention = await this.paymobClient.fetchIntention(ref);
+      if (!intention) continue;
+
+      const txns = Array.isArray(intention.transactions)
+        ? (intention.transactions as PaymobTransactionObject[])
+        : [];
+      const settled = txns.find((t) => isTrue(t.success));
+      if (!settled) continue;
+
+      try {
+        await this.applyVerifiedCallback(settled, { obj: settled });
+      } catch (err) {
+        this.logger.warn(
+          `Reconcile failed for payment ${attempt.id}: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    }
+  }
 
   /**
    * The test double wins only when it is explicitly enabled AND the process is
@@ -121,18 +184,16 @@ export class PaymentsService {
    */
   async createPayment(
     orderId: string,
-    user: AuthenticatedUser,
+    user?: AuthenticatedUser,
+    proof: GuestPaymentProof = {},
   ): Promise<CreatePaymentOutcome> {
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
       select: PAYABLE_ORDER_SELECT,
     });
     if (!order) throw notFound();
-    // Guests (claim flow aside) and other users get a not-found.
-    if (order.userId && order.userId !== user.id && user.role !== 'ADMIN') {
-      throw notFound();
-    }
-    const email = user.email || order.guestEmail || '';
+    await this.assertPaymentAccess(order, user, proof);
+    const email = user?.email || order.guestEmail || proof.email || '';
     return this.startAttempt(order, email);
   }
 
@@ -142,7 +203,8 @@ export class PaymentsService {
    */
   async paymentStatus(
     orderId: string,
-    user: AuthenticatedUser,
+    user?: AuthenticatedUser,
+    proof: GuestPaymentProof = {},
   ): Promise<Record<string, unknown>> {
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
@@ -156,6 +218,10 @@ export class PaymentsService {
         currency: true,
         expiresAt: true,
         userId: true,
+        guestEmail: true,
+        guestPhone: true,
+        claimTokenId: true,
+        receiverPhone: true,
         payments: {
           orderBy: { createdAt: 'asc' as const },
           select: {
@@ -175,11 +241,66 @@ export class PaymentsService {
       },
     });
     if (!order) throw notFound();
-    if (order.userId && order.userId !== user.id && user.role !== 'ADMIN') {
-      throw notFound();
-    }
-    const { userId: _userId, ...visible } = order;
+    await this.assertPaymentAccess(order, user, proof);
+    const {
+      userId: _userId,
+      guestEmail: _ge,
+      guestPhone: _gp,
+      claimTokenId: _ct,
+      receiverPhone: _rp,
+      ...visible
+    } = order;
     return visible;
+  }
+
+  /**
+   * Authenticated owner/admin OR guest proof (claim token / orderNumber+contact).
+   * Failures are always "not found" to avoid order enumeration.
+   */
+  private async assertPaymentAccess(
+    order: {
+      id: string;
+      orderNumber: string;
+      userId: string | null;
+      guestEmail: string | null;
+      guestPhone?: string | null;
+      claimTokenId?: string | null;
+      receiverPhone?: string | null;
+    },
+    user: AuthenticatedUser | undefined,
+    proof: GuestPaymentProof,
+  ): Promise<void> {
+    if (user) {
+      if (user.role === 'ADMIN') return;
+      if (order.userId && order.userId === user.id) return;
+      if (!order.userId && user.email && order.guestEmail === user.email) return;
+    }
+
+    if (proof.claimToken) {
+      const peek = await this.tokens.peekClaimToken(proof.claimToken);
+      if (peek && peek.orderId === order.id) return;
+    }
+
+    const wantsContact =
+      proof.orderNumber?.trim() &&
+      (proof.email?.trim() || proof.phone?.trim());
+    if (wantsContact) {
+      const numberOk =
+        proof.orderNumber!.trim().toUpperCase() === order.orderNumber.toUpperCase();
+      const emailOk =
+        !!proof.email?.trim() &&
+        !!order.guestEmail &&
+        proof.email.trim().toLowerCase() === order.guestEmail.toLowerCase();
+      const phoneRaw = proof.phone?.trim() ?? '';
+      const phoneOk =
+        !!phoneRaw &&
+        [order.guestPhone, order.receiverPhone]
+          .filter(Boolean)
+          .some((p) => normalizePhone(p!) === normalizePhone(phoneRaw));
+      if (numberOk && (emailOk || phoneOk)) return;
+    }
+
+    throw notFound();
   }
 
   private async startAttempt(
@@ -391,6 +512,13 @@ export class PaymentsService {
     const pending = isTrue(obj.pending);
     const errored = isTrue(obj.error_occured);
     const reversed = isTrue(obj.is_voided) || isTrue(obj.is_refunded);
+
+    const eventKind = paymobWebhookKind({ success, pending, errored, reversed });
+    const txKey = txnId ?? `payment:${payment.id}`;
+    const isNewEvent = await this.persistWebhookEvent('paymob', txKey, eventKind, raw);
+    if (!isNewEvent) {
+      return { handled: true, reason: 'DUPLICATE' };
+    }
 
     if (pending && !success) {
       // Explicitly non-final. Marking the attempt FAILED here would close a row
@@ -855,6 +983,34 @@ export class PaymentsService {
       actorType: 'SYSTEM',
     });
   }
+
+  private async persistWebhookEvent(
+    provider: string,
+    transactionId: string,
+    eventKind: string,
+    payload: Record<string, unknown>,
+  ): Promise<boolean> {
+    try {
+      await this.prisma.webhookEvent.create({
+        data: {
+          provider,
+          transactionId,
+          eventKind,
+          payload: payload as Prisma.InputJsonValue,
+        },
+      });
+      return true;
+    } catch (err) {
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002'
+      ) {
+        return false;
+      }
+      this.logger.warn(`WebhookEvent write failed: ${String(err)}`);
+      return true;
+    }
+  }
 }
 
 function coerceString(value: unknown): string {
@@ -929,6 +1085,22 @@ function notFound(): AppException {
     message: 'Order not found',
     status: HttpStatus.NOT_FOUND,
   });
+}
+
+function paymobWebhookKind(flags: {
+  success: boolean;
+  pending: boolean;
+  errored: boolean;
+  reversed: boolean;
+}): string {
+  if (flags.reversed) return 'reversed';
+  if (flags.pending && !flags.success) return 'pending';
+  if (!flags.success || flags.errored) return 'failed';
+  return 'success';
+}
+
+function normalizePhone(value: string): string {
+  return value.replace(/\D+/g, '').replace(/^20/, '').replace(/^0/, '');
 }
 
 const SENSITIVE = new Set<string>(PAYMOB_SENSITIVE_FIELDS);

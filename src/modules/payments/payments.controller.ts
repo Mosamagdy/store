@@ -9,6 +9,7 @@ import {
   Post,
   Query,
   Req,
+  UseGuards,
 } from '@nestjs/common';
 import type { Request } from 'express';
 import {
@@ -23,10 +24,12 @@ import {
   CurrentUser,
   Public,
 } from '../../common/decorators/current-user.decorator.js';
+import { OptionalJwtAuthGuard } from '../../common/guards/optional-jwt-auth.guard.js';
 import type { AuthenticatedUser } from '../../common/types/authenticated-user.type.js';
 import {
   PaymentsService,
   type CreatePaymentOutcome,
+  type GuestPaymentProof,
   type WebhookResult,
 } from './payments.service.js';
 import { CreatePaymobPaymentDto } from './dto/create-paymob-payment.dto.js';
@@ -48,19 +51,27 @@ export class PaymentsController {
   constructor(private readonly payments: PaymentsService) {}
 
   @Post('paymob/create')
+  @Public()
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiBearerAuth()
-  // Ten attempts a minute per caller is far above what a real checkout needs and
-  // below what it takes to flood the gateway with intentions.
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  // Guests + auth: keep this low so claim-token / email probing stays expensive.
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @ApiOperation({
-    summary: 'Create a Paymob intention for a payable order and get the checkout token',
+    summary:
+      'Create a Paymob intention for a payable order (auth user, or guest claimToken / orderNumber+email|phone)',
   })
   @ApiBody({ type: CreatePaymobPaymentDto })
   create(
     @Body() dto: CreatePaymobPaymentDto,
-    @CurrentUser() user: AuthenticatedUser,
+    @CurrentUser() user?: AuthenticatedUser,
   ): Promise<CreatePaymentOutcome> {
-    return this.payments.createPayment(dto.orderId, user);
+    const proof: GuestPaymentProof = {
+      claimToken: dto.claimToken,
+      orderNumber: dto.orderNumber,
+      email: dto.email,
+      phone: dto.phone,
+    };
+    return this.payments.createPayment(dto.orderId, user, proof);
   }
 
   @Post('paymob/webhook')
@@ -95,14 +106,31 @@ export class PaymentsController {
   }
 
   @Get('paymob/status/:orderId')
+  @Public()
+  @UseGuards(OptionalJwtAuthGuard)
   @ApiBearerAuth()
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @ApiOperation({
-    summary: 'Payment state of one order, for the result page to poll',
+    summary:
+      'Payment state of one order (auth user, or guest claimToken / orderNumber+email|phone query)',
   })
+  @ApiQuery({ name: 'claimToken', required: false })
+  @ApiQuery({ name: 'orderNumber', required: false })
+  @ApiQuery({ name: 'email', required: false })
+  @ApiQuery({ name: 'phone', required: false })
   status(
     @Param('orderId', ParseUUIDPipe) orderId: string,
-    @CurrentUser() user: AuthenticatedUser,
+    @CurrentUser() user?: AuthenticatedUser,
+    @Query('claimToken') claimToken?: string,
+    @Query('orderNumber') orderNumber?: string,
+    @Query('email') email?: string,
+    @Query('phone') phone?: string,
   ): Promise<Record<string, unknown>> {
-    return this.payments.paymentStatus(orderId, user);
+    return this.payments.paymentStatus(orderId, user, {
+      claimToken,
+      orderNumber,
+      email,
+      phone,
+    });
   }
 }

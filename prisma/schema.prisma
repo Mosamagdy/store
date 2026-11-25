@@ -536,6 +536,19 @@ model Payment {
   @@index([paymobOrderId])
 }
 
+/// Provider webhook deliveries (deduped for idempotency audit).
+model WebhookEvent {
+  id            String   @id @default(uuid()) @db.Uuid
+  provider      String
+  transactionId String
+  eventKind     String
+  payload       Json?
+  createdAt     DateTime @default(now())
+
+  @@unique([provider, transactionId, eventKind])
+  @@index([createdAt])
+}
+
 // ─────────────────────────── Inventory ───────────────────────────
 
 /// Append-only stock ledger. Only StockLedgerService writes here.

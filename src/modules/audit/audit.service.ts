@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { redactSensitive } from '../../common/utils/redact.util.js';
 
 export interface AuditInput {
   entity: string;
@@ -33,8 +34,14 @@ export class AuditService {
           entity: input.entity,
           entityId: input.entityId,
           action: input.action,
-          before: input.before === undefined ? undefined : (input.before as Prisma.InputJsonValue),
-          after: input.after === undefined ? undefined : (input.after as Prisma.InputJsonValue),
+          before:
+            input.before === undefined
+              ? undefined
+              : (redactSensitive(input.before) as Prisma.InputJsonValue),
+          after:
+            input.after === undefined
+              ? undefined
+              : (redactSensitive(input.after) as Prisma.InputJsonValue),
           userId: input.userId ?? null,
           actorType: input.actorType ?? 'ADMIN',
           requestId: input.requestId,

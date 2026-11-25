@@ -4,6 +4,7 @@ import { OrderStatus, PaymentStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { OrderStatusService } from '../modules/orders/order-status.service.js';
 import { InvalidStatusTransitionException } from '../common/exceptions/invalid-status-transition.exception.js';
+import { CronLockService } from './cron-lock.service.js';
 
 const EXPIRED_ORDER_SELECT = {
   id: true,
@@ -26,10 +27,17 @@ export class ExpireUnpaidOrdersJob {
   constructor(
     private readonly prisma: PrismaService,
     private readonly orderStatus: OrderStatusService,
+    private readonly cronLock: CronLockService,
   ) {}
 
   @Interval(60_000)
   async handle(): Promise<void> {
+    await this.cronLock.runExclusive('cron:expire-unpaid-orders', 55_000, () =>
+      this.run(),
+    );
+  }
+
+  private async run(): Promise<void> {
     const now = new Date();
     const expired = await this.prisma.order.findMany({
       where: {

@@ -80,30 +80,15 @@ export class OrderFactoryService {
   }
 
   /**
-   * Allocates the next display number (MAX+1, padded).
-   *
-   * Two orders placed at the same instant read the same MAX, so this is
-   * optimistic, not serialized: the `orderNumber` unique index is the arbiter
-   * and the caller (CheckoutService) retries the whole transaction on a
-   * duplicate. That is deliberate. An earlier version took a transaction-scoped
-   * advisory lock here, which turned every checkout into a critical section:
-   * under 8 parallel orders the last one waited past Prisma's 5s interactive
-   * transaction timeout and the request failed with a 500 instead of succeeding.
-   *
-   * MAX over the numeric suffix (not COUNT) is what makes the number monotonic
-   * and safe if rows are ever removed: COUNT+1 would hand out a number that is
-   * already taken as soon as one order disappears.
+   * Allocates the next display number from PostgreSQL `order_number_seq`.
+   * The unique index on `orderNumber` remains a safety net; retries on conflict
+   * stay harmless if a concurrent writer somehow collides.
    */
   private async nextOrderNumber(tx: Prisma.TransactionClient): Promise<string> {
     const rows = await tx.$queryRaw<{ next: number }[]>`
-      SELECT COALESCE(
-               MAX(CASE WHEN "orderNumber" ~ '^EX-[0-9]+$'
-                        THEN substring("orderNumber" FROM 4)::int END),
-               0
-             ) + 1 AS next
-      FROM "Order"
+      SELECT nextval('order_number_seq')::int AS next
     `;
-    return formatOrderNumber(rows[0].next);
+    return formatOrderNumber(rows[0]!.next);
   }
 
   private async buildItems(

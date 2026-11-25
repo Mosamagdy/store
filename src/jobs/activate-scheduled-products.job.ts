@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { Interval } from '@nestjs/schedule';
 import { ProductStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { CronLockService } from './cron-lock.service.js';
 
 /**
  * Every minute: publish products that were scheduled and have reached their
@@ -12,10 +13,19 @@ import { PrismaService } from '../prisma/prisma.service.js';
 export class ActivateScheduledProductsJob {
   private readonly logger = new Logger(ActivateScheduledProductsJob.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cronLock: CronLockService,
+  ) {}
 
   @Interval(60_000)
   async handle(): Promise<void> {
+    await this.cronLock.runExclusive('cron:activate-scheduled-products', 55_000, () =>
+      this.run(),
+    );
+  }
+
+  private async run(): Promise<void> {
     const now = new Date();
     const due = await this.prisma.product.findMany({
       where: {

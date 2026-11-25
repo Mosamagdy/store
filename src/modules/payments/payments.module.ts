@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AuthModule } from '../auth/auth.module.js';
 import { OrdersModule } from '../orders/orders.module.js';
 import { PaymentsService } from './payments.service.js';
 import { PaymentsController } from './payments.controller.js';
@@ -13,7 +14,7 @@ import { PaymobHmacService } from './providers/paymob/paymob-hmac.service.js';
  * which keeps the dependency graph one-directional.
  */
 @Module({
-  imports: [OrdersModule],
+  imports: [OrdersModule, AuthModule],
   controllers: [PaymentsController],
   providers: [PaymentsService, PaymobClient, PaymobProvider, MockPaymentProvider, PaymobHmacService],
   exports: [PaymentsService],
