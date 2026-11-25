@@ -1,0 +1,48 @@
+import { Controller, Get, Param, Query } from '@nestjs/common';
+import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { Public } from '../../common/decorators/current-user.decorator.js';
+import { Lang } from '../../common/decorators/lang.decorator.js';
+import type { Lang as LangType } from '../../common/utils/i18n.util.js';
+import { ParseUuidOrSlugPipe } from '../../common/pipes/parse-uuid-or-slug.pipe.js';
+import { ProductsService } from './products.service.js';
+import { ListProductsQueryDto } from './dto/list-products-query.dto.js';
+
+@ApiTags('products')
+@Controller('products')
+export class ProductsController {
+  constructor(private readonly products: ProductsService) {}
+
+  @Public()
+  @Get()
+  @ApiOperation({ summary: 'List live products (filter/sort/search/paginate)' })
+  @ApiQuery({ name: 'lang', required: false, enum: ['ar', 'en'] })
+  list(@Query() query: ListProductsQueryDto, @Lang() lang: LangType) {
+    return this.products.list(query, lang);
+  }
+
+  @Public()
+  @Get('sync')
+  @ApiOperation({ summary: 'Lightweight catalog sync status for real-time storefront revalidation' })
+  sync() {
+    return this.products.getLatestCatalogSync();
+  }
+
+  @Public()
+  @Get(':idOrSlug')
+  @ApiOperation({ summary: 'Product detail by id (uuid) or slug' })
+  @ApiQuery({ name: 'lang', required: false, enum: ['ar', 'en'] })
+  detail(
+    @Param('idOrSlug', ParseUuidOrSlugPipe) ref: { id?: string; slug?: string },
+    @Lang() lang: LangType,
+  ) {
+    return this.products.getBySlugOrId(ref, lang);
+  }
+
+  @Public()
+  @Get(':id/recommendations')
+  @ApiOperation({ summary: 'Recommended products for a given product id' })
+  @ApiQuery({ name: 'lang', required: false, enum: ['ar', 'en'] })
+  recommendations(@Param('id') id: string, @Lang() lang: LangType) {
+    return this.products.recommendations(id, lang);
+  }
+}
