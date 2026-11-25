@@ -565,6 +565,7 @@ describe('InventoryService.adjust', () => {
       tx: fakeTx({
         product: {
           findUnique: jest.fn().mockResolvedValue(null),
+          findFirst: jest.fn().mockResolvedValue(null),
           findUniqueOrThrow: jest
             .fn()
             .mockResolvedValue(row({ availableStock: 14, totalStock: 14 })),
@@ -595,6 +596,7 @@ describe('InventoryService.adjust', () => {
       tx: fakeTx({
         product: {
           findUnique: jest.fn().mockResolvedValue(null),
+          findFirst: jest.fn().mockResolvedValue(null),
           findUniqueOrThrow: jest
             .fn()
             .mockResolvedValue(row({ availableStock: 4, totalStock: 4 })),
@@ -630,6 +632,9 @@ describe('InventoryService.adjust', () => {
         $executeRaw: jest.fn().mockResolvedValue(0),
         product: {
           findUnique: jest
+            .fn()
+            .mockResolvedValue(row({ availableStock: 2, totalStock: 2 })),
+          findFirst: jest
             .fn()
             .mockResolvedValue(row({ availableStock: 2, totalStock: 2 })),
           findUniqueOrThrow: jest.fn(),

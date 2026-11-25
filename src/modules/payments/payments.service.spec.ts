@@ -96,12 +96,14 @@ describe('PaymentsService', () => {
   let events: string[];
   let prisma: {
     order: { findUnique: jest.Mock; updateMany: jest.Mock };
+    webhookEvent: { create: jest.Mock };
     payment: {
       findUnique: jest.Mock;
       findFirst: jest.Mock;
       create: jest.Mock;
       update: jest.Mock;
       updateMany: jest.Mock;
+      findMany: jest.Mock;
     };
     $queryRaw: jest.Mock;
     tx: jest.Mock;

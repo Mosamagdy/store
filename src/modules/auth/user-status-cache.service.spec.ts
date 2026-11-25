@@ -9,7 +9,7 @@ describe('UserStatusCacheService', () => {
         findUnique: jest.fn().mockResolvedValue({ status: 'BLOCKED' }),
       },
     } as unknown as PrismaService;
-    const config = { get: () => '' } as ConfigService;
+    const config = { get: () => '' } as unknown as ConfigService;
     const cache = new UserStatusCacheService(config, prisma);
     await expect(cache.isActive('user-1')).resolves.toBe(false);
   });

@@ -83,7 +83,7 @@ describe('AdminProductsService.delete', () => {
   it('soft-deletes and cleans offer rules via requiredProductId (not productId)', async () => {
     const { service, tx, getOfferWhere } = setup();
     const result = await service.delete('p1', 'admin-1');
-    expect(result.softDeleted).toBe(true);
+    expect('softDeleted' in result && result.softDeleted).toBe(true);
     expect(tx.product.update).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -154,7 +154,7 @@ describe('AdminProductsService.delete', () => {
       moveCount: 0,
     });
     const result = await service.delete('p1', 'admin-1', { purge: true });
-    expect(result.purged).toBe(true);
+    expect('purged' in result && result.purged).toBe(true);
     expect(tx.product.delete).toHaveBeenCalledWith({ where: { id: 'p1' } });
   });
 });
