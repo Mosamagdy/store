@@ -222,15 +222,15 @@ export class StockReservationService {
   async availableMap(tx: Prisma.TransactionClient, productIds: string[]): Promise<Map<string, number>> {
     if (productIds.length === 0) return new Map();
     const rows = await tx.product.findMany({
-      where: { id: { in: productIds } },
+      where: { id: { in: productIds }, deletedAt: null },
       select: { id: true, availableStock: true },
     });
     return new Map(rows.map((r) => [r.id, r.availableStock]));
   }
 
   private async failOrThrow(tx: Prisma.TransactionClient, line: StockLine): Promise<never> {
-    const product = await tx.product.findUnique({
-      where: { id: line.productId },
+    const product = await tx.product.findFirst({
+      where: { id: line.productId, deletedAt: null },
       select: { nameEn: true, availableStock: true, status: true },
     });
     throw new InsufficientStockException(

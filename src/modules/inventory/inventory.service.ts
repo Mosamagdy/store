@@ -197,8 +197,8 @@ export class InventoryService {
    */
   async adjust(dto: AdjustStockDto, userId: string): Promise<InventoryRow> {
     if (dto.dryRun) {
-      const product = await this.prisma.product.findUnique({
-        where: { id: dto.productId },
+      const product = await this.prisma.product.findFirst({
+        where: { id: dto.productId, deletedAt: null },
         select: INVENTORY_SELECT,
       });
       if (!product) throw new NotFoundException('Product not found');
@@ -233,8 +233,8 @@ export class InventoryService {
           details: err instanceof Error ? err.message : undefined,
         });
       }
-      return tx.product.findUniqueOrThrow({
-        where: { id: dto.productId },
+      return tx.product.findFirstOrThrow({
+        where: { id: dto.productId, deletedAt: null },
         select: INVENTORY_SELECT,
       });
     });
@@ -284,8 +284,8 @@ export class InventoryService {
     productId: string,
     query: ListMovementsQueryDto,
   ): Promise<Paginated<unknown>> {
-    const exists = await this.prisma.product.findUnique({
-      where: { id: productId },
+    const exists = await this.prisma.product.findFirst({
+      where: { id: productId, deletedAt: null },
       select: { id: true },
     });
     if (!exists) throw new NotFoundException('Product not found');
