@@ -120,6 +120,7 @@ export class AdminStreamController {
     const heartbeat = setInterval(() => {
       res.write(`: heartbeat ${Date.now()}\n\n`);
     }, HEARTBEAT_MS);
+    heartbeat.unref?.();
 
     const cleanup = () => {
       clearInterval(heartbeat);

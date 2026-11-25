@@ -4,7 +4,7 @@ import { ProductStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CronLockService } from './cron-lock.service.js';
 import { DomainEventsService } from '../modules/realtime/domain-events.service.js';
-import { stockStatusFromAvailable } from '../modules/realtime/stock-status.util.js';
+import { toProductUpdatedPayload } from '../modules/products/product-updated.payload.js';
 
 /**
  * Every minute: publish products that were scheduled and have reached their
@@ -62,21 +62,11 @@ export class ActivateScheduledProductsJob {
       });
       if (claimed.count !== 1) continue;
       activated += 1;
-      const { stockStatus, stockLeft } = stockStatusFromAvailable(
-        product.availableStock,
-        product.lowStockThreshold,
-      );
       // QA-0036: same fan-out as admin publish (version bump + revalidate).
-      await this.events.publish('product.updated', {
-        id: product.id,
-        productId: product.id,
-        slug: product.slug,
-        basePriceCents: product.basePriceCents,
-        compareAtPriceCents: product.compareAtPriceCents ?? null,
-        status: ProductStatus.LIVE,
-        stockStatus,
-        stockLeft,
-      });
+      await this.events.publish(
+        'product.updated',
+        toProductUpdatedPayload({ ...product, status: ProductStatus.LIVE }),
+      );
     }
     if (activated > 0) {
       this.logger.log(`Activated ${activated} scheduled product(s)`);

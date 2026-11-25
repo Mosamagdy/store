@@ -87,6 +87,7 @@ interface FakeTx {
     findUnique: jest.Mock;
     findFirst: jest.Mock;
     findUniqueOrThrow: jest.Mock;
+    findFirstOrThrow: jest.Mock;
   };
 }
 
@@ -95,6 +96,7 @@ function fakeTx(overrides: Partial<FakeTx> = {}): FakeTx {
     findUnique: jest.fn().mockResolvedValue(null),
     findFirst: jest.fn().mockResolvedValue({ id: 'p1' }),
     findUniqueOrThrow: jest.fn().mockResolvedValue(row()),
+    findFirstOrThrow: jest.fn().mockResolvedValue(row()),
   };
   return {
     $executeRaw: jest.fn().mockResolvedValue(1),
@@ -159,7 +161,9 @@ function setup(options: Options = {}) {
       count,
       aggregate,
       findUnique: jest.fn(),
+      findFirst: jest.fn(),
       findUniqueOrThrow: jest.fn(),
+      findFirstOrThrow: jest.fn(),
     },
     stockMovement: { findMany: jest.fn(), count: jest.fn() },
     $queryRaw: queryRaw,
@@ -487,7 +491,7 @@ describe('InventoryService.adjust', () => {
 
   it('dryRun reads the product and answers without opening a transaction', async () => {
     const { service, prisma, ledger } = setup();
-    prisma.product.findUnique.mockResolvedValue(
+    prisma.product.findFirst.mockResolvedValue(
       row({ availableStock: 6, totalStock: 6 }),
     );
 
@@ -506,7 +510,7 @@ describe('InventoryService.adjust', () => {
 
   it('answers the columns the inventory table needs, category included', async () => {
     const { service, prisma } = setup();
-    prisma.product.findUnique.mockResolvedValue(row());
+    prisma.product.findFirst.mockResolvedValue(row());
 
     const result = await service.adjust(adjust({ delta: 1, dryRun: true }), 'a1');
 
@@ -519,7 +523,7 @@ describe('InventoryService.adjust', () => {
 
   it('refuses a dryRun that would empty the shelf past zero, before touching anything', async () => {
     const { service, prisma } = setup();
-    prisma.product.findUnique.mockResolvedValue(
+    prisma.product.findFirst.mockResolvedValue(
       row({ availableStock: 3, totalStock: 3 }),
     );
 
@@ -533,7 +537,7 @@ describe('InventoryService.adjust', () => {
 
   it('answers 404 when a dryRun names a product that does not exist', async () => {
     const { service, prisma } = setup();
-    prisma.product.findUnique.mockResolvedValue(null);
+    prisma.product.findFirst.mockResolvedValue(null);
 
     await expect(
       service.adjust(adjust({ delta: 4, dryRun: true }), 'admin-1'),
@@ -566,7 +570,8 @@ describe('InventoryService.adjust', () => {
         product: {
           findUnique: jest.fn().mockResolvedValue(null),
           findFirst: jest.fn().mockResolvedValue(null),
-          findUniqueOrThrow: jest
+          findUniqueOrThrow: jest.fn(),
+          findFirstOrThrow: jest
             .fn()
             .mockResolvedValue(row({ availableStock: 14, totalStock: 14 })),
         },
@@ -597,7 +602,8 @@ describe('InventoryService.adjust', () => {
         product: {
           findUnique: jest.fn().mockResolvedValue(null),
           findFirst: jest.fn().mockResolvedValue(null),
-          findUniqueOrThrow: jest
+          findUniqueOrThrow: jest.fn(),
+          findFirstOrThrow: jest
             .fn()
             .mockResolvedValue(row({ availableStock: 4, totalStock: 4 })),
         },
@@ -617,7 +623,7 @@ describe('InventoryService.adjust', () => {
 
   it('never alerts for a dry run, which changed nothing', async () => {
     const { service, prisma, notifications } = setup();
-    prisma.product.findUnique.mockResolvedValue(
+    prisma.product.findFirst.mockResolvedValue(
       row({ availableStock: 6, totalStock: 6 }),
     );
 
