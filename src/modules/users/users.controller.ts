@@ -1,9 +1,22 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Patch,
+  Post,
+  Res,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import type { Response } from 'express';
 import { changePasswordThrottleKey } from '../../common/throttling/throttle-keys.util.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import type { AuthenticatedUser } from '../../common/types/authenticated-user.type.js';
+import { clearRefreshCookie } from '../auth/refresh-cookie.util.js';
 import { UsersService } from './users.service.js';
 import { UpdateProfileDto } from './dto/update-profile.dto.js';
 import { ChangePasswordDto } from './dto/change-password.dto.js';
@@ -12,7 +25,10 @@ import { ChangePasswordDto } from './dto/change-password.dto.js';
 @ApiBearerAuth()
 @Controller('me')
 export class UsersController {
-  constructor(private readonly users: UsersService) {}
+  constructor(
+    private readonly users: UsersService,
+    private readonly config: ConfigService,
+  ) {}
 
   @Get()
   @ApiOperation({ summary: 'Current profile' })
@@ -37,9 +53,22 @@ export class UsersController {
   @Throttle({
     default: { limit: 3, ttl: 60_000, generateKey: changePasswordThrottleKey },
   })
-  @ApiOperation({ summary: 'Change password (requires the current one)' })
-  changePassword(@CurrentUser() user: AuthenticatedUser, @Body() dto: ChangePasswordDto) {
-    return this.users.changePassword(user, dto);
+  @ApiOperation({
+    summary: 'Change password (requires the current one; revokes all sessions)',
+  })
+  async changePassword(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: ChangePasswordDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    // QA-0077: service already revokes every refresh token; also clear the
+    // httpOnly cookie so bootstrapSession cannot silently restore.
+    const result = await this.users.changePassword(user, dto);
+    if (this.config.get<boolean>('auth.refreshCookieEnabled') === true) {
+      const days = this.config.get<number>('auth.refreshTtlDays') ?? 30;
+      clearRefreshCookie(res, this.config, days);
+    }
+    return result;
   }
 
   @Get('sessions')
