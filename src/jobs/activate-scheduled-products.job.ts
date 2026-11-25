@@ -3,6 +3,8 @@ import { Interval } from '@nestjs/schedule';
 import { ProductStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CronLockService } from './cron-lock.service.js';
+import { DomainEventsService } from '../modules/realtime/domain-events.service.js';
+import { stockStatusFromAvailable } from '../modules/realtime/stock-status.util.js';
 
 /**
  * Every minute: publish products that were scheduled and have reached their
@@ -16,6 +18,7 @@ export class ActivateScheduledProductsJob {
   constructor(
     private readonly prisma: PrismaService,
     private readonly cronLock: CronLockService,
+    private readonly events: DomainEventsService,
   ) {}
 
   @Interval(60_000)
@@ -33,7 +36,15 @@ export class ActivateScheduledProductsJob {
         scheduledAt: { lte: now },
         deletedAt: null,
       },
-      select: { id: true, nameEn: true },
+      select: {
+        id: true,
+        slug: true,
+        nameEn: true,
+        basePriceCents: true,
+        compareAtPriceCents: true,
+        availableStock: true,
+        lowStockThreshold: true,
+      },
       take: 200,
       orderBy: { scheduledAt: 'asc' },
     });
@@ -49,7 +60,23 @@ export class ActivateScheduledProductsJob {
           scheduledAt: null,
         },
       });
-      if (claimed.count === 1) activated += 1;
+      if (claimed.count !== 1) continue;
+      activated += 1;
+      const { stockStatus, stockLeft } = stockStatusFromAvailable(
+        product.availableStock,
+        product.lowStockThreshold,
+      );
+      // QA-0036: same fan-out as admin publish (version bump + revalidate).
+      await this.events.publish('product.updated', {
+        id: product.id,
+        productId: product.id,
+        slug: product.slug,
+        basePriceCents: product.basePriceCents,
+        compareAtPriceCents: product.compareAtPriceCents ?? null,
+        status: ProductStatus.LIVE,
+        stockStatus,
+        stockLeft,
+      });
     }
     if (activated > 0) {
       this.logger.log(`Activated ${activated} scheduled product(s)`);

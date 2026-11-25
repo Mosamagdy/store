@@ -26,6 +26,7 @@ import {
 import { PRODUCT_PUBLIC_INCLUDE } from './mappers/product-public.mapper.js';
 import { ProductImagesService } from './product-images.service.js';
 import { DomainEventsService } from '../realtime/domain-events.service.js';
+import { stockStatusFromAvailable } from '../realtime/stock-status.util.js';
 import { StockReservationService } from '../inventory/stock-reservation.service.js';
 import { ReasonCodes } from '../inventory/constants/reason-codes.js';
 import { whereActiveProduct } from './product-active.where.js';
@@ -298,6 +299,7 @@ export class AdminProductsService {
       after: dto,
       userId: adminId,
     });
+    await this.emitProductUpdated(created);
     return this.toAdmin(created);
   }
 
@@ -413,6 +415,7 @@ export class AdminProductsService {
       after: dto,
       userId: adminId,
     });
+    await this.emitProductUpdated(updated);
     return this.toAdmin(updated);
   }
 
@@ -449,6 +452,7 @@ export class AdminProductsService {
       action: `STATUS:${status}`,
       userId: adminId,
     });
+    await this.emitProductUpdated(product);
     return this.toAdmin(product);
   }
 
@@ -645,6 +649,7 @@ export class AdminProductsService {
       after: flags,
       userId: adminId,
     });
+    await this.emitProductUpdated(product);
     return this.toAdmin(product);
   }
 
@@ -697,6 +702,7 @@ export class AdminProductsService {
       before: { from: id },
       userId: adminId,
     });
+    await this.emitProductUpdated(copy);
     return this.toAdmin(copy);
   }
 
@@ -733,6 +739,23 @@ export class AdminProductsService {
       after: { ids, count: result.count },
       userId: adminId,
     });
+    if (result.count > 0) {
+      const rows = await this.prisma.product.findMany({
+        where: whereActiveProduct({ id: { in: ids } }),
+        select: {
+          id: true,
+          slug: true,
+          basePriceCents: true,
+          compareAtPriceCents: true,
+          status: true,
+          availableStock: true,
+          lowStockThreshold: true,
+        },
+      });
+      for (const row of rows) {
+        await this.emitProductUpdated(row);
+      }
+    }
     return { affected: result.count };
   }
 
@@ -845,6 +868,35 @@ export class AdminProductsService {
     return value === undefined || value === null
       ? Prisma.DbNull
       : (value as Prisma.InputJsonValue);
+  }
+
+  /**
+   * QA-0006/0027: fan out a minimal public product.updated payload after commit.
+   * DomainEventsService bumps catalogVersion and revalidates storefront tags.
+   */
+  private async emitProductUpdated(product: {
+    id: string;
+    slug: string;
+    basePriceCents: number;
+    compareAtPriceCents?: number | null;
+    status: ProductStatus;
+    availableStock: number;
+    lowStockThreshold: number;
+  }): Promise<void> {
+    const { stockStatus, stockLeft } = stockStatusFromAvailable(
+      product.availableStock,
+      product.lowStockThreshold,
+    );
+    await this.events.publish('product.updated', {
+      id: product.id,
+      productId: product.id,
+      slug: product.slug,
+      basePriceCents: product.basePriceCents,
+      compareAtPriceCents: product.compareAtPriceCents ?? null,
+      status: product.status,
+      stockStatus,
+      stockLeft,
+    });
   }
 }
 
