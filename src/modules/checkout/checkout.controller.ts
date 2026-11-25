@@ -9,6 +9,8 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiHeader, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import { placeOrderThrottleKey } from '../../common/throttling/throttle-keys.util.js';
 import { CurrentUser, Public } from '../../common/decorators/current-user.decorator.js';
 import { CartToken } from '../../common/decorators/cart-token.decorator.js';
 import { IdempotencyKey } from '../../common/decorators/idempotency-key.decorator.js';
@@ -46,6 +48,9 @@ export class CheckoutController {
   }
 
   @Post()
+  @Throttle({
+    default: { limit: 10, ttl: 60_000, generateKey: placeOrderThrottleKey },
+  })
   @ApiOperation({ summary: 'Place an order; totals are always recalculated server-side' })
   place(
     @Body() dto: PlaceOrderDto,

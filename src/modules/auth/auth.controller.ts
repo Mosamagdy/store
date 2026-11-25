@@ -8,6 +8,12 @@ import {
   Post,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import {
+  loginThrottleKey,
+  refreshThrottleKey,
+  registerThrottleKey,
+} from '../../common/throttling/throttle-keys.util.js';
 import { AuthService } from './auth.service.js';
 import { Public } from '../../common/decorators/current-user.decorator.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
@@ -24,6 +30,9 @@ export class AuthController {
 
   @Public()
   @Post('register')
+  @Throttle({
+    default: { limit: 3, ttl: 60_000, generateKey: registerThrottleKey },
+  })
   @ApiOperation({ summary: 'Create a customer account' })
   register(@Body() dto: RegisterDto) {
     return this.auth.register(dto);
@@ -32,6 +41,9 @@ export class AuthController {
   @Public()
   @Post('login')
   @HttpCode(HttpStatus.OK)
+  @Throttle({
+    default: { limit: 5, ttl: 60_000, generateKey: loginThrottleKey },
+  })
   @ApiOperation({ summary: 'Log in with email and password' })
   login(@Body() dto: LoginDto) {
     return this.auth.login(dto);
@@ -40,6 +52,9 @@ export class AuthController {
   @Public()
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
+  @Throttle({
+    default: { limit: 20, ttl: 60_000, generateKey: refreshThrottleKey },
+  })
   @ApiOperation({ summary: 'Rotate the refresh token and get a new access token' })
   refresh(@Body() dto: RefreshTokenDto) {
     return this.auth.refresh(dto.refreshToken);

@@ -6,9 +6,12 @@ import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
 import { TokenService } from './token.service.js';
 import { JwtStrategy } from './strategies/jwt.strategy.js';
+import { UserStatusCacheService } from './user-status-cache.service.js';
+import { PrismaModule } from '../../prisma/prisma.module.js';
 
 @Module({
   imports: [
+    PrismaModule,
     PassportModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
@@ -20,7 +23,7 @@ import { JwtStrategy } from './strategies/jwt.strategy.js';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, TokenService, JwtStrategy],
-  exports: [AuthService, TokenService],
+  providers: [AuthService, TokenService, JwtStrategy, UserStatusCacheService],
+  exports: [AuthService, TokenService, UserStatusCacheService],
 })
 export class AuthModule {}

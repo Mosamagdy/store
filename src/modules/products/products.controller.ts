@@ -28,6 +28,19 @@ export class ProductsController {
   }
 
   @Public()
+  @Get('slugs')
+  @ApiOperation({ summary: 'All LIVE product slugs (cursor-paginated, for sitemap)' })
+  @ApiQuery({ name: 'cursor', required: false, description: 'updatedAt ISO cursor' })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  slugs(
+    @Query('cursor') cursor?: string,
+    @Query('limit') limit?: string,
+  ) {
+    const n = limit ? Number.parseInt(limit, 10) : 200;
+    return this.products.listSlugs(cursor, Number.isFinite(n) ? n : 200);
+  }
+
+  @Public()
   @Get(':idOrSlug')
   @ApiOperation({ summary: 'Product detail by id (uuid) or slug' })
   @ApiQuery({ name: 'lang', required: false, enum: ['ar', 'en'] })

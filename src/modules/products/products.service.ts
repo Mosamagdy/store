@@ -26,7 +26,16 @@ export class ProductsService {
   ) {}
 
   async list(query: ListProductsQueryDto, lang: Lang): Promise<Paginated<PublicProduct>> {
-    const where = this.buildWhere(query);
+    let where = this.buildWhere(query);
+    const q = query.q?.trim();
+    if (q) {
+      const ids = await this.searchProductIdsTrgm(q);
+      if (ids.length === 0) {
+        return buildPaginated([], 0, query.page, query.limit);
+      }
+      const { OR: _drop, ...rest } = where;
+      where = { ...rest, id: { in: ids } };
+    }
     const [rows, total] = await this.prisma.$transaction([
       this.prisma.product.findMany({
         where,
@@ -133,17 +142,77 @@ export class ProductsService {
     if (query.featured === 'true') where.isFeatured = true;
     if (query.promo === 'true') where.isPromo = true;
     if (query.inStock === 'true') where.availableStock = { gt: 0 };
-    if (query.q?.trim()) {
-      const q = query.q.trim();
-      where.OR = [
-        { nameEn: { contains: q, mode: 'insensitive' } },
-        { nameAr: { contains: q } },
-        { brand: { contains: q, mode: 'insensitive' } },
-        { sku: { contains: q, mode: 'insensitive' } },
-        { descriptionEn: { contains: q, mode: 'insensitive' } },
-      ];
-    }
     return where;
+  }
+
+  /** Cursor-paginated LIVE slugs for sitemap / generateStaticParams. */
+  async listSlugs(cursor?: string, limit = 200): Promise<{
+    data: { slug: string; updatedAt: string }[];
+    meta: { nextCursor: string | null };
+  }> {
+    const take = Math.min(Math.max(limit, 1), 500);
+    const where = whereActiveProduct({ status: 'LIVE' });
+    if (cursor) {
+      const at = new Date(cursor);
+      if (!Number.isNaN(at.getTime())) where.updatedAt = { lt: at };
+    }
+    const rows = await this.prisma.product.findMany({
+      where,
+      select: { slug: true, updatedAt: true },
+      orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+      take: take + 1,
+    });
+    const hasMore = rows.length > take;
+    const page = hasMore ? rows.slice(0, take) : rows;
+    return {
+      data: page.map((r) => ({
+        slug: r.slug,
+        updatedAt: r.updatedAt.toISOString(),
+      })),
+      meta: {
+        nextCursor: hasMore ? page[page.length - 1]!.updatedAt.toISOString() : null,
+      },
+    };
+  }
+
+  private async searchProductIdsTrgm(q: string): Promise<string[]> {
+    try {
+      const rows = await this.prisma.$queryRaw<{ id: string }[]>`
+        SELECT "id"::text AS id
+        FROM "Product"
+        WHERE "deletedAt" IS NULL
+          AND "status" = 'LIVE'
+          AND (
+            "nameEn" % ${q}
+            OR "nameAr" % ${q}
+            OR COALESCE("brand", '') % ${q}
+            OR "sku" % ${q}
+          )
+        ORDER BY GREATEST(
+          similarity("nameEn", ${q}),
+          similarity("nameAr", ${q}),
+          similarity(COALESCE("brand", ''), ${q}),
+          similarity("sku", ${q})
+        ) DESC
+        LIMIT 200
+      `;
+      return rows.map((r) => r.id);
+    } catch {
+      const fallback = await this.prisma.product.findMany({
+        where: whereActiveProduct({
+          status: 'LIVE',
+          OR: [
+            { nameEn: { contains: q, mode: 'insensitive' } },
+            { nameAr: { contains: q } },
+            { brand: { contains: q, mode: 'insensitive' } },
+            { sku: { contains: q, mode: 'insensitive' } },
+          ],
+        }),
+        select: { id: true },
+        take: 200,
+      });
+      return fallback.map((r) => r.id);
+    }
   }
 
   private buildOrderBy(query: ListProductsQueryDto): Prisma.ProductOrderByWithRelationInput[] {

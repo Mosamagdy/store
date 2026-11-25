@@ -3,6 +3,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import compression from 'compression';
 import helmet from 'helmet';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
 import { ResponseEnvelopeInterceptor } from './common/interceptors/response-envelope.interceptor.js';
@@ -31,9 +32,20 @@ export function configureApp(app: NestExpressApplication): void {
   // Locally stored uploads (UPLOAD_DRIVER=local) are served read-only here.
   app.useStaticAssets(uploadDir, { prefix: '/uploads/' });
 
+  app.use(compression());
   app.use(
     helmet({
-      contentSecurityPolicy: isProd ? undefined : false,
+      contentSecurityPolicy: isProd
+        ? {
+            useDefaults: true,
+            directives: {
+              defaultSrc: ["'self'"],
+              imgSrc: ["'self'", 'data:', 'https:'],
+              scriptSrc: ["'self'"],
+              styleSrc: ["'self'", "'unsafe-inline'"],
+            },
+          }
+        : false,
       crossOriginResourcePolicy: { policy: 'cross-origin' },
     }),
   );

@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { AppConfigModule } from './config/config.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { SettingsModule } from './modules/settings/settings.module.js';
@@ -31,6 +31,8 @@ import { HealthModule } from './modules/health/health.module.js';
 import { RealtimeModule } from './modules/realtime/realtime.module.js';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard.js';
 import { RolesGuard } from './common/guards/roles.guard.js';
+import { ThrottlerBehindProxyGuard } from './common/guards/throttler-behind-proxy.guard.js';
+import { RedisThrottlerStorage } from './common/throttling/redis-throttler.storage.js';
 
 @Module({
   imports: [
@@ -41,7 +43,14 @@ import { RolesGuard } from './common/guards/roles.guard.js';
     AuditModule,
     NotificationsModule,
     ScheduleModule.forRoot(),
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
+    ThrottlerModule.forRootAsync({
+      imports: [AppConfigModule],
+      inject: [RedisThrottlerStorage],
+      useFactory: (storage: RedisThrottlerStorage) => ({
+        throttlers: [{ name: 'default', ttl: 60_000, limit: 100 }],
+        storage,
+      }),
+    }),
     AuthModule,
     UsersModule,
     InventoryModule,
@@ -65,8 +74,9 @@ import { RolesGuard } from './common/guards/roles.guard.js';
     HealthModule,
   ],
   providers: [
+    RedisThrottlerStorage,
     // Order matters: auth resolves the user, then role enforcement runs.
-    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: ThrottlerBehindProxyGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
   ],

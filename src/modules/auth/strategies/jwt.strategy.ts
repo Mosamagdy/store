@@ -4,6 +4,7 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import type { Role } from '@prisma/client';
 import type { AuthenticatedUser } from '../../../common/types/authenticated-user.type.js';
+import { UserStatusCacheService } from '../user-status-cache.service.js';
 
 export interface JwtPayload {
   sub: string;
@@ -14,7 +15,10 @@ export interface JwtPayload {
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
-  constructor(config: ConfigService) {
+  constructor(
+    config: ConfigService,
+    private readonly userStatus: UserStatusCacheService,
+  ) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
@@ -22,9 +26,12 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     });
   }
 
-  validate(payload: JwtPayload): AuthenticatedUser {
+  async validate(payload: JwtPayload): Promise<AuthenticatedUser> {
     if (!payload?.sub || !payload.role) {
       throw new UnauthorizedException();
+    }
+    if (!(await this.userStatus.isActive(payload.sub))) {
+      throw new UnauthorizedException('Account is not active');
     }
     return {
       id: payload.sub,
