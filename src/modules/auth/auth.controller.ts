@@ -15,6 +15,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import {
+  claimAccountThrottleKey,
   loginThrottleKey,
   refreshThrottleKey,
   registerThrottleKey,
@@ -120,6 +121,9 @@ export class AuthController {
 
   @Public()
   @Post('claim-account')
+  @Throttle({
+    default: { limit: 5, ttl: 60_000, generateKey: claimAccountThrottleKey },
+  })
   @ApiOperation({ summary: 'Guest converts an order claim token into an account' })
   async claim(@Body() dto: ClaimAccountDto, @Res({ passthrough: true }) res: Response) {
     return this.withRefreshCookie(res, await this.auth.claimAccount(dto));

@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { ExecutionContext } from '@nestjs/common';
 import type { ThrottlerGenerateKeyFunction } from '@nestjs/throttler';
+import { markFailClosedKey } from './fail-closed-throttle-key.js';
 
 function routeScopedKey(routeId: string, tracker: string, throttlerName: string): string {
   const prefix = `${routeId}-${throttlerName}`;
@@ -13,20 +14,26 @@ function bodyField(context: ExecutionContext, field: string): string {
   return typeof raw === 'string' ? raw.toLowerCase().trim() : '';
 }
 
-/** Login: 5/min per client IP + email (credential stuffing resistance). */
+/** Login: 5/min per client IP + email (credential stuffing resistance). Fail-closed. */
 export const loginThrottleKey: ThrottlerGenerateKeyFunction = (context, tracker, name) => {
   const email = bodyField(context, 'email');
-  return routeScopedKey(`AuthController-login-${email}`, tracker, name);
+  return markFailClosedKey(routeScopedKey(`AuthController-login-${email}`, tracker, name));
 };
 
 export const registerThrottleKey: ThrottlerGenerateKeyFunction = (context, tracker, name) =>
-  routeScopedKey('AuthController-register', tracker, name);
+  markFailClosedKey(routeScopedKey('AuthController-register', tracker, name));
 
 export const refreshThrottleKey: ThrottlerGenerateKeyFunction = (context, tracker, name) =>
-  routeScopedKey('AuthController-refresh', tracker, name);
+  markFailClosedKey(routeScopedKey('AuthController-refresh', tracker, name));
 
 export const changePasswordThrottleKey: ThrottlerGenerateKeyFunction = (context, tracker, name) =>
-  routeScopedKey('UsersController-changePassword', tracker, name);
+  markFailClosedKey(routeScopedKey('UsersController-changePassword', tracker, name));
+
+export const claimAccountThrottleKey: ThrottlerGenerateKeyFunction = (context, tracker, name) =>
+  markFailClosedKey(routeScopedKey('AuthController-claim', tracker, name));
+
+export const paymentCreateThrottleKey: ThrottlerGenerateKeyFunction = (context, tracker, name) =>
+  markFailClosedKey(routeScopedKey('PaymentsController-create', tracker, name));
 
 export const placeOrderThrottleKey: ThrottlerGenerateKeyFunction = (context, tracker, name) =>
   routeScopedKey('CheckoutController-place', tracker, name);

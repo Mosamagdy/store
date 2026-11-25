@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { TokenService } from '../auth/token.service.js';
+import { UserStatusCacheService } from '../auth/user-status-cache.service.js';
 import { verifyPassword } from '../../common/utils/hash.util.js';
 import { normalizePhoneEg } from '../../common/utils/phone.util.js';
 import type { AuthenticatedUser } from '../../common/types/authenticated-user.type.js';
@@ -17,6 +18,7 @@ export class UsersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly tokens: TokenService,
+    private readonly userStatus: UserStatusCacheService,
   ) {}
 
   async me(user: AuthenticatedUser) {
@@ -55,6 +57,7 @@ export class UsersService {
     // stolen earlier would keep yielding access tokens after the owner "fixed"
     // the breach. Every session is revoked and the client must log in again.
     await this.tokens.revokeAllForUser(user.id);
+    await this.userStatus.bust(user.id);
     return { updated: true };
   }
 

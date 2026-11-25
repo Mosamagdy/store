@@ -3,9 +3,12 @@ import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
-const TTL_SEC = 30;
+/** Cache TTL for user ACTIVE/BLOCKED. Documented 30s; callers must bust on status/password change. */
+export const USER_STATUS_CACHE_TTL_SEC = 30;
 
-/** Short-lived cache so JWT validation sees account blocks quickly. */
+const TTL_SEC = USER_STATUS_CACHE_TTL_SEC;
+
+/** Short-lived cache so JWT validation sees account blocks within {@link USER_STATUS_CACHE_TTL_SEC}. */
 @Injectable()
 export class UserStatusCacheService {
   private readonly logger = new Logger(UserStatusCacheService.name);

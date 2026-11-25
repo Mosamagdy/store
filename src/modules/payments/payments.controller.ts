@@ -20,6 +20,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { SkipThrottle, Throttle } from '@nestjs/throttler';
+import { paymentCreateThrottleKey } from '../../common/throttling/throttle-keys.util.js';
 import {
   CurrentUser,
   Public,
@@ -55,7 +56,13 @@ export class PaymentsController {
   @UseGuards(OptionalJwtAuthGuard)
   @ApiBearerAuth()
   // Guests + auth: keep this low so claim-token / email probing stays expensive.
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Throttle({
+    default: {
+      limit: 5,
+      ttl: 60_000,
+      generateKey: paymentCreateThrottleKey,
+    },
+  })
   @ApiOperation({
     summary:
       'Create a Paymob intention for a payable order (auth user, or guest claimToken / orderNumber+email|phone)',
