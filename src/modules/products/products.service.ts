@@ -1,6 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { HttpStatus, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { AppException } from '../../common/exceptions/app.exception.js';
+import { ErrorCodes } from '../../common/exceptions/error-codes.js';
 import { buildPaginated, type Paginated } from '../../common/dto/paginated-response.dto.js';
 import type { Lang } from '../../common/utils/i18n.util.js';
 import { ProductPricingResolver } from './product-pricing.resolver.js';
@@ -94,16 +96,34 @@ export class ProductsService {
     ref: { id?: string; slug?: string },
     lang: Lang,
   ): Promise<PublicProductDetails> {
+    const identity = ref.id ? { id: ref.id } : { slug: ref.slug as string };
     const row = await this.prisma.product.findFirst({
       where: whereActiveProduct({
-        ...(ref.id ? { id: ref.id } : { slug: ref.slug }),
+        ...identity,
         status: 'LIVE',
       }),
       include: PRODUCT_PUBLIC_INCLUDE,
     });
-    if (!row) throw new NotFoundException('Product not found');
-    const prices = await this.pricing.attach([row], new Date());
-    return toPublicProductDetails(row, prices.get(row.id), lang);
+    if (row) {
+      const prices = await this.pricing.attach([row], new Date());
+      return toPublicProductDetails(row, prices.get(row.id), lang);
+    }
+
+    // Soft-deleted SKUs stay reserved — surface 410 so storefront/SEO treat the URL as gone.
+    const removed = await this.prisma.product.findFirst({
+      where: { ...identity, deletedAt: { not: null } },
+      select: { id: true, slug: true },
+    });
+    if (removed) {
+      throw new AppException({
+        code: ErrorCodes.PRODUCT_GONE,
+        message: 'Product no longer available',
+        status: HttpStatus.GONE,
+        details: { id: removed.id, slug: removed.slug },
+      });
+    }
+
+    throw new NotFoundException('Product not found');
   }
 
   /** Same-category live products, bestsellers first; falls back to featured. */

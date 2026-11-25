@@ -45,6 +45,8 @@ export const ErrorCodes = {
   PRODUCT_HAS_OPEN_ORDERS: 'PRODUCT_HAS_OPEN_ORDERS',
   PRODUCT_HAS_RESERVED_STOCK: 'PRODUCT_HAS_RESERVED_STOCK',
   PRODUCT_PURGE_NOT_ALLOWED: 'PRODUCT_PURGE_NOT_ALLOWED',
+  /** Soft-deleted catalogue product — clients should treat the URL as gone. */
+  PRODUCT_GONE: 'PRODUCT_GONE',
 } as const;
 
 export type ErrorCode = (typeof ErrorCodes)[keyof typeof ErrorCodes];
