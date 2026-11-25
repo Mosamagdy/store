@@ -32,7 +32,16 @@ export function configureApp(app: NestExpressApplication): void {
   app.use(cookieParser());
 
   // Locally stored uploads (UPLOAD_DRIVER=local) are served read-only here.
-  app.useStaticAssets(uploadDir, { prefix: '/uploads/' });
+  // QA-0048: force attachment + nosniff so polyglot uploads cannot execute inline.
+  app.useStaticAssets(uploadDir, {
+    prefix: '/uploads/',
+    setHeaders: (res, filePath) => {
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      if (!/\.(webp|jpe?g|png|gif)$/i.test(filePath)) {
+        res.setHeader('Content-Disposition', 'attachment');
+      }
+    },
+  });
 
   app.use(compression());
   app.use(

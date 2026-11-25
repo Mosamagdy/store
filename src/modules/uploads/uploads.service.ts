@@ -112,14 +112,16 @@ export class UploadsService {
       };
     }
 
-    const extension = sanitiseExtension(file?.originalname);
-    if (!ALLOWED_FILE_EXTENSIONS.has(extension)) {
-      throw new UnprocessableEntityException(`File type ".${extension}" is not allowed`);
+    const claimed = sanitiseExtension(file?.originalname);
+    if (!ALLOWED_FILE_EXTENSIONS.has(claimed)) {
+      throw new UnprocessableEntityException(`File type ".${claimed}" is not allowed`);
     }
+    // QA-0048: sniff content; never trust client extension alone.
+    const sniffed = sniffGenericFile(buffer, claimed);
     return this.storage.save({
       buffer,
-      extension,
-      mimeType: SAFE_GENERIC_MIMES.has(file?.mimetype ?? '') ? (file?.mimetype as string) : 'application/octet-stream',
+      extension: sniffed.extension,
+      mimeType: sniffed.mimeType,
       kind,
     });
   }
@@ -130,4 +132,51 @@ const SAFE_GENERIC_MIMES = new Set(['application/pdf', 'text/csv', 'application/
 function sanitiseExtension(originalName?: string): string {
   const match = /\.([a-zA-Z0-9]{1,5})$/.exec(originalName ?? '');
   return match ? match[1].toLowerCase() : 'bin';
+}
+
+/** Content sniff for pdf/csv/json — reject HTML/polyglot payloads (QA-0048). */
+export function sniffGenericFile(
+  buffer: Buffer,
+  claimedExtension: string,
+): { extension: string; mimeType: string } {
+  const head = buffer.subarray(0, Math.min(buffer.length, 1024));
+  const asLatin = head.toString('latin1');
+  const asUtf8 = head.toString('utf8').trimStart().toLowerCase();
+
+  if (
+    asUtf8.startsWith('<!doctype html') ||
+    asUtf8.startsWith('<html') ||
+    asUtf8.includes('<script')
+  ) {
+    throw new UnprocessableEntityException('HTML content is not allowed in uploads');
+  }
+
+  if (claimedExtension === 'pdf') {
+    if (!asLatin.startsWith('%PDF-')) {
+      throw new UnprocessableEntityException('File does not look like a PDF');
+    }
+    return { extension: 'pdf', mimeType: 'application/pdf' };
+  }
+
+  if (claimedExtension === 'json') {
+    try {
+      JSON.parse(buffer.toString('utf8'));
+    } catch {
+      throw new UnprocessableEntityException('File does not look like JSON');
+    }
+    return { extension: 'json', mimeType: 'application/json' };
+  }
+
+  if (claimedExtension === 'csv') {
+    // Reject binary-looking CSV (NUL / high control density).
+    if (head.includes(0)) {
+      throw new UnprocessableEntityException('CSV must be text');
+    }
+    return { extension: 'csv', mimeType: 'text/csv' };
+  }
+
+  if (!SAFE_GENERIC_MIMES.has(`application/${claimedExtension}`) && claimedExtension !== 'csv') {
+    throw new UnprocessableEntityException(`File type ".${claimedExtension}" is not allowed`);
+  }
+  return { extension: claimedExtension, mimeType: 'application/octet-stream' };
 }

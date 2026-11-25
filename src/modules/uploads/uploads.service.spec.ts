@@ -96,8 +96,29 @@ describe('UploadsService', () => {
 
   it('never lets the client-supplied filename reach the storage key', async () => {
     const { service, driver } = setup();
-    await service.uploadFile({ buffer: Buffer.from('x'), originalname: 'weird name.pdf', mimetype: 'application/pdf' });
+    const pdf = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n');
+    await service.uploadFile({ buffer: pdf, originalname: 'weird name.pdf', mimetype: 'application/pdf' });
     expect(driver.saved[0].mimeType).toBe('application/pdf');
     expect(JSON.stringify(driver.saved[0])).not.toContain('weird name');
+  });
+
+  it('sniffs PDF magic and rejects HTML disguised as pdf (QA-0048)', async () => {
+    const { service, driver } = setup();
+    await expect(
+      service.uploadFile({
+        buffer: Buffer.from('<!DOCTYPE html><script>alert(1)</script>'),
+        originalname: 'x.pdf',
+        mimetype: 'application/pdf',
+      }),
+    ).rejects.toThrow(UnprocessableEntityException);
+    expect(driver.saved).toHaveLength(0);
+
+    await expect(
+      service.uploadFile({
+        buffer: Buffer.from('not-a-pdf'),
+        originalname: 'x.pdf',
+        mimetype: 'application/pdf',
+      }),
+    ).rejects.toThrow(/does not look like a PDF/);
   });
 });
