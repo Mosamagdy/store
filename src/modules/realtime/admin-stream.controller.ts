@@ -1,10 +1,23 @@
-import { Controller, Get, Post, Query, Req, Res } from '@nestjs/common';
+import {
+  Controller,
+  ForbiddenException,
+  Get,
+  Post,
+  Query,
+  Req,
+  Res,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Role } from '@prisma/client';
 import type { Request, Response } from 'express';
 import { Roles } from '../../common/decorators/roles.decorator.js';
 import { ADMIN_PANEL_ROLES } from '../../common/constants/admin-roles.js';
 import { CurrentUser, Public } from '../../common/decorators/current-user.decorator.js';
 import type { AuthenticatedUser } from '../../common/types/authenticated-user.type.js';
+import type { JwtPayload } from '../auth/strategies/jwt.strategy.js';
 import { DomainEventsService, type DomainEvent } from './domain-events.service.js';
 import { StreamTicketService } from './stream-ticket.service.js';
 
@@ -20,12 +33,16 @@ const ADMIN_TYPES = new Set([
   'catalog.version',
 ]);
 
+const PANEL_ROLES: readonly Role[] = ADMIN_PANEL_ROLES;
+
 @ApiTags('admin-stream')
 @Controller('admin/stream')
 export class AdminStreamController {
   constructor(
     private readonly events: DomainEventsService,
     private readonly tickets: StreamTicketService,
+    private readonly jwt: JwtService,
+    private readonly config: ConfigService,
   ) {}
 
   @Post('ticket')
@@ -38,19 +55,27 @@ export class AdminStreamController {
 
   @Public()
   @Get()
-  @ApiOperation({ summary: 'Admin SSE (ticket query or Authorization bearer)' })
-  stream(
+  @ApiOperation({
+    summary:
+      'Admin SSE — prefer ?ticket= (EventSource); Bearer JWT accepted when verified + panel role',
+  })
+  async stream(
     @Query('ticket') ticket: string | undefined,
     @Req() req: Request,
     @Res() res: Response,
-  ): void {
-    // Ticket path for EventSource; bearer is accepted when a fetch-based client is used
-    // (JwtAuthGuard is skipped via @Public — we validate ticket OR Authorization manually).
-    const auth = req.headers.authorization;
-    if (ticket) {
-      this.tickets.consume(ticket);
-    } else if (!auth?.startsWith('Bearer ')) {
-      res.status(401).json({ message: 'ticket or Authorization required' });
+  ): Promise<void> {
+    try {
+      await this.authenticateStream(ticket, req);
+    } catch (err) {
+      if (err instanceof ForbiddenException) {
+        res.status(403).json({ message: err.message || 'Insufficient role' });
+        return;
+      }
+      const message =
+        err instanceof UnauthorizedException
+          ? err.message || 'Unauthorized'
+          : 'ticket or Authorization required';
+      res.status(401).json({ message });
       return;
     }
 
@@ -76,5 +101,41 @@ export class AdminStreamController {
       clearInterval(heartbeat);
       unsub();
     });
+  }
+
+  private async authenticateStream(
+    ticket: string | undefined,
+    req: Request,
+  ): Promise<{ userId: string }> {
+    const trimmed = ticket?.trim();
+    if (trimmed) {
+      return this.tickets.consume(trimmed);
+    }
+
+    const auth = req.headers.authorization;
+    if (!auth?.startsWith('Bearer ')) {
+      throw new UnauthorizedException('ticket or Authorization required');
+    }
+    const token = auth.slice('Bearer '.length).trim();
+    if (!token) {
+      throw new UnauthorizedException('ticket or Authorization required');
+    }
+
+    let payload: JwtPayload;
+    try {
+      payload = await this.jwt.verifyAsync<JwtPayload>(token, {
+        secret: this.config.get<string>('auth.accessSecret'),
+      });
+    } catch {
+      throw new UnauthorizedException('Invalid or expired access token');
+    }
+
+    if (!payload?.sub || !payload.role) {
+      throw new UnauthorizedException('Invalid or expired access token');
+    }
+    if (!PANEL_ROLES.includes(payload.role)) {
+      throw new ForbiddenException('Insufficient role');
+    }
+    return { userId: payload.sub };
   }
 }
