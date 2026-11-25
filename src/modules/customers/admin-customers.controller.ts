@@ -1,14 +1,14 @@
 import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Role } from '@prisma/client';
 import { Roles } from '../../common/decorators/roles.decorator.js';
+import { ADMIN_PANEL_ROLES } from '../../common/constants/admin-roles.js';
 import { CustomersService } from './customers.service.js';
 import { ListCustomersQueryDto } from './dto/list-customers-query.dto.js';
 
 @ApiTags('customers')
 @ApiBearerAuth()
 @Controller('admin/customers')
-@Roles(Role.ADMIN)
+@Roles(...ADMIN_PANEL_ROLES)
 export class AdminCustomersController {
   constructor(private readonly customers: CustomersService) {}
 

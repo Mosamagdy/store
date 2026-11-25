@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Put } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Role } from '@prisma/client';
 import { Roles } from '../../common/decorators/roles.decorator.js';
+import { ADMIN_ONLY_ROLES, ADMIN_PANEL_ROLES } from '../../common/constants/admin-roles.js';
 import { SettingsService } from './settings.service.js';
 import { SETTING_DEFAULTS, type SettingKey } from './settings.keys.js';
 import { UpdateSettingsDto } from './dto/update-settings.dto.js';
@@ -9,7 +9,7 @@ import { UpdateSettingsDto } from './dto/update-settings.dto.js';
 @ApiTags('settings')
 @ApiBearerAuth()
 @Controller('admin/settings')
-@Roles(Role.ADMIN)
+@Roles(...ADMIN_PANEL_ROLES)
 export class AdminSettingsController {
   constructor(private readonly settings: SettingsService) {}
 
@@ -20,6 +20,7 @@ export class AdminSettingsController {
   }
 
   @Put()
+  @Roles(...ADMIN_ONLY_ROLES)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Upsert settings; unknown keys are rejected' })
   async update(@Body() dto: UpdateSettingsDto): Promise<{ updated: string[] }> {

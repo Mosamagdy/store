@@ -1,14 +1,14 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Role } from '@prisma/client';
 import { Roles } from '../../common/decorators/roles.decorator.js';
+import { ADMIN_PANEL_ROLES } from '../../common/constants/admin-roles.js';
 import { ShippingService } from './shipping.service.js';
 import { UpsertShippingZoneDto } from './dto/upsert-shipping-zone.dto.js';
 
 @ApiTags('shipping')
 @ApiBearerAuth()
 @Controller('admin/shipping/zones')
-@Roles(Role.ADMIN)
+@Roles(...ADMIN_PANEL_ROLES)
 export class AdminShippingController {
   constructor(private readonly shipping: ShippingService) {}
 

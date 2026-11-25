@@ -11,8 +11,8 @@ import {
   Post,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Role } from '@prisma/client';
 import { Roles } from '../../common/decorators/roles.decorator.js';
+import { ADMIN_PANEL_ROLES } from '../../common/constants/admin-roles.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import type { AuthenticatedUser } from '../../common/types/authenticated-user.type.js';
 import { CategoriesService } from './categories.service.js';
@@ -22,7 +22,7 @@ import { UpdateCategoryDto } from './dto/update-category.dto.js';
 @ApiTags('categories')
 @ApiBearerAuth()
 @Controller('admin/categories')
-@Roles(Role.ADMIN)
+@Roles(...ADMIN_PANEL_ROLES)
 export class AdminCategoriesController {
   constructor(private readonly categories: CategoriesService) {}
 

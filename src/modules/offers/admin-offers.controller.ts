@@ -11,8 +11,8 @@ import {
   Post,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Role } from '@prisma/client';
 import { Roles } from '../../common/decorators/roles.decorator.js';
+import { ADMIN_PANEL_ROLES } from '../../common/constants/admin-roles.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import type { AuthenticatedUser } from '../../common/types/authenticated-user.type.js';
 import { OffersService } from './offers.service.js';
@@ -22,7 +22,7 @@ import { UpdateOfferDto } from './dto/update-offer.dto.js';
 @ApiTags('offers')
 @ApiBearerAuth()
 @Controller('admin/offers')
-@Roles(Role.ADMIN)
+@Roles(...ADMIN_PANEL_ROLES)
 export class AdminOffersController {
   constructor(private readonly offers: OffersService) {}
 

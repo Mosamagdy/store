@@ -12,8 +12,8 @@ import {
   Put,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Role } from '@prisma/client';
 import { Roles } from '../../common/decorators/roles.decorator.js';
+import { ADMIN_PANEL_ROLES } from '../../common/constants/admin-roles.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import type { AuthenticatedUser } from '../../common/types/authenticated-user.type.js';
 import { DiscountsService } from './discounts.service.js';
@@ -24,7 +24,7 @@ import { SetDiscountProductsDto } from './dto/set-discount-products.dto.js';
 @ApiTags('discounts')
 @ApiBearerAuth()
 @Controller('admin/discounts')
-@Roles(Role.ADMIN)
+@Roles(...ADMIN_PANEL_ROLES)
 export class AdminDiscountsController {
   constructor(private readonly discounts: DiscountsService) {}
 

@@ -1,14 +1,14 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Role } from '@prisma/client';
 import { Roles } from '../../common/decorators/roles.decorator.js';
+import { ADMIN_PANEL_ROLES } from '../../common/constants/admin-roles.js';
 import { AuditQueryService } from './audit-query.service.js';
 import { ListAuditLogsQueryDto } from './dto/list-audit-logs-query.dto.js';
 
 @ApiTags('audit')
 @ApiBearerAuth()
 @Controller('admin/audit-logs')
-@Roles(Role.ADMIN)
+@Roles(...ADMIN_PANEL_ROLES)
 export class AdminAuditLogsController {
   constructor(private readonly audit: AuditQueryService) {}
 

@@ -8,8 +8,8 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import { Role } from '@prisma/client';
 import { Roles } from '../../common/decorators/roles.decorator.js';
+import { ADMIN_PANEL_ROLES } from '../../common/constants/admin-roles.js';
 import { UploadsService } from './uploads.service.js';
 import { UploadResultDto } from './dto/upload-result.dto.js';
 
@@ -22,7 +22,7 @@ const IMAGE_UPLOAD_BODY = {
 @ApiTags('uploads')
 @ApiBearerAuth()
 @Controller('admin/uploads')
-@Roles(Role.ADMIN)
+@Roles(...ADMIN_PANEL_ROLES)
 export class AdminUploadsController {
   constructor(private readonly uploads: UploadsService) {}
 

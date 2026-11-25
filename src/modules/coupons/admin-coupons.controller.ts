@@ -12,8 +12,8 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Role } from '@prisma/client';
 import { Roles } from '../../common/decorators/roles.decorator.js';
+import { ADMIN_PANEL_ROLES } from '../../common/constants/admin-roles.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { PaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
 import type { AuthenticatedUser } from '../../common/types/authenticated-user.type.js';
@@ -24,7 +24,7 @@ import { UpdateCouponDto } from './dto/update-coupon.dto.js';
 @ApiTags('coupons')
 @ApiBearerAuth()
 @Controller('admin/coupons')
-@Roles(Role.ADMIN)
+@Roles(...ADMIN_PANEL_ROLES)
 export class AdminCouponsController {
   constructor(private readonly coupons: CouponsService) {}
 
