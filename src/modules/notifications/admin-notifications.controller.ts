@@ -2,6 +2,7 @@ import { Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Patch, Pos
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { Roles } from '../../common/decorators/roles.decorator.js';
+import { ADMIN_PANEL_ROLES } from '../../common/constants/admin-roles.js';
 import { AdminNotificationsService } from './admin-notifications.service.js';
 import { LowStockAlertService } from './low-stock-alert.service.js';
 import { ListAdminNotificationsQueryDto } from './dto/list-admin-notifications-query.dto.js';
@@ -9,7 +10,7 @@ import { ListAdminNotificationsQueryDto } from './dto/list-admin-notifications-q
 @ApiTags('notifications')
 @ApiBearerAuth()
 @Controller('admin/notifications')
-@Roles(Role.ADMIN)
+@Roles(...ADMIN_PANEL_ROLES)
 export class AdminNotificationsController {
   constructor(
     private readonly notifications: AdminNotificationsService,

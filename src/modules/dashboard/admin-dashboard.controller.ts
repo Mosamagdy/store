@@ -2,6 +2,7 @@ import { Controller, Get, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { Roles } from '../../common/decorators/roles.decorator.js';
+import { ADMIN_PANEL_ROLES } from '../../common/constants/admin-roles.js';
 import { DashboardService } from './dashboard.service.js';
 import { DashboardTrendService } from './dashboard-trend.service.js';
 import { DashboardFinancialsService } from './dashboard-financials.service.js';
@@ -11,7 +12,7 @@ import { FinancialsQueryDto } from './dto/financials-query.dto.js';
 @ApiTags('dashboard')
 @ApiBearerAuth()
 @Controller('admin/dashboard')
-@Roles(Role.ADMIN)
+@Roles(...ADMIN_PANEL_ROLES)
 export class AdminDashboardController {
   constructor(
     private readonly dashboard: DashboardService,

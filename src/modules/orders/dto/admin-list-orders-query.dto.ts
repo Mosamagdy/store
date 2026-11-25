@@ -44,6 +44,15 @@ export class AdminListOrdersQueryDto extends PaginationQueryDto {
   @IsIn([true, false])
   unpaid?: boolean;
 
+  @ApiPropertyOptional({
+    description: 'Unpaid online orders whose payment deadline is within the next 24 hours',
+    enum: BOOL_STRINGS,
+  })
+  @IsOptional()
+  @Transform(toBoolean)
+  @IsIn([true, false])
+  paymentExpiringSoon?: boolean;
+
   @ApiPropertyOptional({ description: 'true → guest orders only, false → account orders only', enum: BOOL_STRINGS })
   @IsOptional()
   @Transform(toBoolean)

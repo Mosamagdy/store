@@ -15,6 +15,7 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { Roles } from '../../common/decorators/roles.decorator.js';
+import { ADMIN_ONLY_ROLES, ADMIN_PANEL_ROLES } from '../../common/constants/admin-roles.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import type { AuthenticatedUser } from '../../common/types/authenticated-user.type.js';
 import { AdminProductsService } from './admin-products.service.js';
@@ -29,7 +30,7 @@ import { ReorderImagesDto } from './dto/reorder-images.dto.js';
 @ApiTags('products')
 @ApiBearerAuth()
 @Controller('admin/products')
-@Roles(Role.ADMIN)
+@Roles(...ADMIN_PANEL_ROLES)
 export class AdminProductsController {
   constructor(private readonly products: AdminProductsService) {}
 
@@ -58,6 +59,7 @@ export class AdminProductsController {
   }
 
   @Patch(':id')
+  @Roles(...ADMIN_ONLY_ROLES)
   @ApiOperation({ summary: 'Update a product (sku immutable)' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
@@ -95,6 +97,7 @@ export class AdminProductsController {
   }
 
   @Post('bulk')
+  @Roles(...ADMIN_ONLY_ROLES)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Bulk status/feature actions' })
   bulk(@Body() dto: BulkProductsActionDto, @CurrentUser() user: AuthenticatedUser) {
@@ -121,6 +124,7 @@ export class AdminProductsController {
   }
 
   @Delete(':id')
+  @Roles(...ADMIN_ONLY_ROLES)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:

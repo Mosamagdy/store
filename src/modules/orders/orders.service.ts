@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma, OrderStatus, PaymentStatus } from '@prisma/client';
+import { Prisma, OrderStatus, PaymentStatus, Role } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { ErrorCodes } from '../../common/exceptions/error-codes.js';
 import { AppException } from '../../common/exceptions/app.exception.js';
@@ -255,7 +255,11 @@ export class OrdersService {
     dto: UpdateOrderStatusDto,
     adminId: string,
     lang: Lang,
+    actorRole?: Role,
   ) {
+    if (actorRole === Role.STAFF && dto.to === OrderStatus.REFUNDED) {
+      throw new ForbiddenException('Staff cannot refund orders');
+    }
     const order = await this.prisma.order.findUnique({
       where: { id: orderId },
       include: { items: true },
@@ -397,6 +401,12 @@ export class OrdersService {
     if (query.paymentStatus) where.paymentStatus = query.paymentStatus;
     else if (query.unpaid) where.paymentStatus = { not: PaymentStatus.PAID };
     if (query.paymentMethod) where.paymentMethod = query.paymentMethod;
+    if (query.paymentExpiringSoon) {
+      const deadline = new Date(Date.now() + 24 * 60 * 60 * 1000);
+      where.status = OrderStatus.AWAITING_PAYMENT;
+      where.paymentStatus = { not: PaymentStatus.PAID };
+      where.expiresAt = { lte: deadline, gt: new Date() };
+    }
     if (query.governorate) where.governorate = query.governorate;
     if (query.guest !== undefined) where.isGuest = query.guest;
     if (query.from || query.to) {
@@ -415,5 +425,69 @@ export class OrdersService {
       ];
     }
     return where;
+  }
+
+  async bulkUpdateStatus(
+    ids: string[],
+    to: string,
+    actor: AuthenticatedUser,
+    lang: Lang,
+    note?: string,
+  ): Promise<{ updated: number; failed: number }> {
+    let updated = 0;
+    let failed = 0;
+    for (const id of ids) {
+      try {
+        await this.updateStatus(
+          id,
+          { to: to as OrderStatus, note },
+          actor.id,
+          lang,
+          actor.role,
+        );
+        updated += 1;
+      } catch {
+        failed += 1;
+      }
+    }
+    return { updated, failed };
+  }
+
+  async streamAdminCsv(query: AdminListOrdersQueryDto, res: import('express').Response): Promise<void> {
+    const where = this.adminWhere(query);
+    const rows = await this.prisma.order.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      take: 5000,
+      select: {
+        orderNumber: true,
+        status: true,
+        paymentStatus: true,
+        totalCents: true,
+        currency: true,
+        receiverName: true,
+        receiverPhone: true,
+        createdAt: true,
+        expiresAt: true,
+      },
+    });
+    res.write('\uFEFForderNumber,status,paymentStatus,total,currency,receiver,phone,placedAt,expiresAt\n');
+    for (const row of rows) {
+      const line = [
+        row.orderNumber,
+        row.status,
+        row.paymentStatus,
+        (row.totalCents / 100).toFixed(2),
+        row.currency,
+        row.receiverName ?? '',
+        row.receiverPhone ?? '',
+        row.createdAt.toISOString(),
+        row.expiresAt?.toISOString() ?? '',
+      ]
+        .map((c) => `"${String(c).replace(/"/g, '""')}"`)
+        .join(',');
+      res.write(`${line}\n`);
+    }
+    res.end();
   }
 }

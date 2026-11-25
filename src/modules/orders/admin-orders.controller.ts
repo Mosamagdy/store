@@ -1,7 +1,20 @@
-import { Body, Controller, Get, Patch, Param, ParseUUIDPipe, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  Patch,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Res,
+} from '@nestjs/common';
+import type { Response } from 'express';
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { Roles } from '../../common/decorators/roles.decorator.js';
+import { ADMIN_PANEL_ROLES, ADMIN_ONLY_ROLES } from '../../common/constants/admin-roles.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { Lang } from '../../common/decorators/lang.decorator.js';
 import type { AuthenticatedUser } from '../../common/types/authenticated-user.type.js';
@@ -19,7 +32,7 @@ import { UpdateOrderAddressDto } from './dto/update-order-address.dto.js';
 @ApiTags('orders')
 @ApiBearerAuth()
 @Controller('admin/orders')
-@Roles(Role.ADMIN)
+@Roles(...ADMIN_PANEL_ROLES)
 export class AdminOrdersController {
   constructor(private readonly orders: OrdersService) {}
 
@@ -28,6 +41,24 @@ export class AdminOrdersController {
   @ApiQuery({ name: 'lang', required: false, enum: ['ar', 'en'] })
   list(@Query() query: AdminListOrdersQueryDto, @Lang() lang: LangType) {
     return this.orders.listForAdmin(query, lang);
+  }
+
+  @Get('export.csv')
+  @Header('Content-Type', 'text/csv; charset=utf-8')
+  @ApiOperation({ summary: 'Stream orders as CSV matching current filters' })
+  exportCsv(@Query() query: AdminListOrdersQueryDto, @Res() res: Response): void {
+    res.setHeader('Content-Disposition', 'attachment; filename="orders-export.csv"');
+    void this.orders.streamAdminCsv(query, res);
+  }
+
+  @Post('bulk/status')
+  @ApiOperation({ summary: 'Apply one status to many orders (best-effort)' })
+  bulkStatus(
+    @Body() body: { ids: string[]; to: string; note?: string },
+    @CurrentUser() user: AuthenticatedUser,
+    @Lang() lang: LangType,
+  ) {
+    return this.orders.bulkUpdateStatus(body.ids ?? [], body.to, user, lang, body.note);
   }
 
   @Get(':id')
@@ -46,7 +77,7 @@ export class AdminOrdersController {
     @CurrentUser() user: AuthenticatedUser,
     @Lang() lang: LangType,
   ) {
-    return this.orders.updateStatus(id, dto, user.id, lang);
+    return this.orders.updateStatus(id, dto, user.id, lang, user.role);
   }
 
   @Patch(':id/shipping')

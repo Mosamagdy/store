@@ -2,6 +2,7 @@ import { Body, Controller, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { Roles } from '../../common/decorators/roles.decorator.js';
+import { ADMIN_ONLY_ROLES, ADMIN_PANEL_ROLES } from '../../common/constants/admin-roles.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import type { AuthenticatedUser } from '../../common/types/authenticated-user.type.js';
 import { InventoryService } from './inventory.service.js';
@@ -13,7 +14,7 @@ import { PaginationQueryDto } from '../../common/dto/pagination-query.dto.js';
 @ApiTags('inventory')
 @ApiBearerAuth()
 @Controller('admin/inventory')
-@Roles(Role.ADMIN)
+@Roles(...ADMIN_PANEL_ROLES)
 export class AdminInventoryController {
   constructor(private readonly inventory: InventoryService) {}
 
@@ -30,6 +31,7 @@ export class AdminInventoryController {
   }
 
   @Post('adjust')
+  @Roles(...ADMIN_ONLY_ROLES)
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Adjust stock (atomic, ledgered). Supports dryRun.' })
   adjust(@Body() dto: AdjustStockDto, @CurrentUser() user: AuthenticatedUser) {
