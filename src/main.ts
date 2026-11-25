@@ -6,9 +6,11 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module.js';
 import { configureApp } from './app.setup.js';
 import { assertPaymentEnv } from './config/payment-env.js';
+import { initSentry } from './observability/sentry.js';
 
 async function bootstrap(): Promise<void> {
   const logger = new Logger('Bootstrap');
+  await initSentry(process.env.npm_package_version);
   // Fail before the first request instead of at the first customer payment.
   // Runs outside Nest because `abortOnError: false` below only logs boot errors.
   assertPaymentEnv();
