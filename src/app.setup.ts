@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import compression from 'compression';
+import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
 import { ResponseEnvelopeInterceptor } from './common/interceptors/response-envelope.interceptor.js';
@@ -28,6 +29,7 @@ export function configureApp(app: NestExpressApplication): void {
   const uploadDir = resolve(process.cwd(), config.get<string>('infra.uploadDir') ?? 'uploads');
 
   app.setGlobalPrefix(apiPrefix);
+  app.use(cookieParser());
 
   // Locally stored uploads (UPLOAD_DRIVER=local) are served read-only here.
   app.useStaticAssets(uploadDir, { prefix: '/uploads/' });
