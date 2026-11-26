@@ -17,7 +17,7 @@ export class CronLockService {
   async runExclusive(
     lockKey: string,
     ttlMs: number,
-    fn: () => Promise<void>,
+    fn: () => Promise<unknown>,
   ): Promise<void> {
     const url = this.config.get<string>('infra.redisUrl')?.trim();
     if (!url) {

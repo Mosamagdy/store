@@ -554,6 +554,7 @@ describe('InventoryService.adjust', () => {
           findUnique: jest.fn().mockResolvedValue(null),
           findFirst: jest.fn().mockResolvedValue(null),
           findUniqueOrThrow: jest.fn(),
+          findFirstOrThrow: jest.fn(),
         },
       }),
     });
@@ -644,6 +645,7 @@ describe('InventoryService.adjust', () => {
             .fn()
             .mockResolvedValue(row({ availableStock: 2, totalStock: 2 })),
           findUniqueOrThrow: jest.fn(),
+          findFirstOrThrow: jest.fn(),
         },
       }),
     });

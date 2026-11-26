@@ -84,13 +84,13 @@ export class DomainEventsService {
     }
   }
 
-  async publish<T extends Record<string, unknown>>(
+  async publish(
     type: DomainEventType,
-    payload: T,
+    payload: object,
   ): Promise<void> {
-    const event: DomainEvent<T> = {
+    const event: DomainEvent<Record<string, unknown>> = {
       type,
-      payload,
+      payload: payload as Record<string, unknown>,
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`,
       at: new Date().toISOString(),
     };
@@ -119,8 +119,8 @@ export class DomainEventsService {
           // ignore
         }
       }
-      const slug =
-        typeof payload.slug === 'string' ? (payload.slug as string) : undefined;
+      const slugValue = (payload as Record<string, unknown>).slug;
+      const slug = typeof slugValue === 'string' ? slugValue : undefined;
       void this.catalogueCache.bustAll();
       this.revalidate.enqueue({
         tags: ['products', 'categories', ...(slug ? [`product:${slug}`] : [])],
