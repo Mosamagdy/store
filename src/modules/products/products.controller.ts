@@ -1,4 +1,5 @@
 import { Controller, Get, Param, Query, UseInterceptors } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import { CatalogueHttpCacheInterceptor } from '../../common/interceptors/catalogue-http-cache.interceptor.js';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { Public } from '../../common/decorators/current-user.decorator.js';
@@ -10,6 +11,7 @@ import { ListProductsQueryDto } from './dto/list-products-query.dto.js';
 
 @ApiTags('products')
 @Controller('products')
+@SkipThrottle() // public catalogue reads must not 429 under SSR + SSE inject fan-out (RT)
 @UseInterceptors(CatalogueHttpCacheInterceptor)
 export class ProductsController {
   constructor(private readonly products: ProductsService) {}
