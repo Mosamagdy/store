@@ -81,6 +81,10 @@ export function configureApp(app: NestExpressApplication): void {
       'X-Cart-Token',
       'X-Request-Id',
       'Idempotency-Key',
+      // QA-0038 / SX-0001: browser cookie refresh/logout send these on cross-origin admin/storefront calls
+      'X-Requested-With',
+      'X-CSRF',
+      'X-CSRF-Token',
     ],
     exposedHeaders: ['X-Request-Id'],
   });
