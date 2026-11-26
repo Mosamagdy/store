@@ -42,8 +42,15 @@ function setup(rows: Record<string, unknown>[] = [customerRow('u1')]) {
     // $transaction([...]) resolves to the array of queued promises.
     $transaction: jest.fn(async (ops: Promise<unknown>[]) => Promise.all(ops)),
   };
-  const service = new CustomersService(prisma as never);
-  return { service, user, order, prisma };
+  const tokens = {
+    revokeAllForUser: jest.fn().mockResolvedValue(undefined),
+  };
+  const userStatus = {
+    bust: jest.fn().mockResolvedValue(undefined),
+    invalidateAccessTokens: jest.fn().mockResolvedValue(undefined),
+  };
+  const service = new CustomersService(prisma as never, tokens as never, userStatus as never);
+  return { service, user, order, prisma, tokens, userStatus };
 }
 
 describe('CustomersService', () => {
@@ -179,6 +186,33 @@ describe('CustomersService', () => {
       order.groupBy.mockResolvedValue([]);
       const detail = await service.getOne('u9');
       expect(detail).toMatchObject({ ordersCount: 0, totalSpentCents: 0 });
+    });
+  });
+
+  describe('updateStatus', () => {
+    it('busts status cache and revokes sessions when blocking', async () => {
+      const { service, user, tokens, userStatus } = setup();
+      user.findFirst.mockResolvedValue({ id: 'u1' });
+      user.update = jest.fn().mockResolvedValue(customerRow('u1'));
+
+      await expect(service.updateStatus('u1', UserStatus.BLOCKED)).resolves.toMatchObject({
+        id: 'u1',
+      });
+
+      expect(userStatus.bust).toHaveBeenCalledWith('u1');
+      expect(tokens.revokeAllForUser).toHaveBeenCalledWith('u1');
+      expect(userStatus.invalidateAccessTokens).toHaveBeenCalledWith('u1');
+    });
+
+    it('busts cache without revoking when unblocking', async () => {
+      const { service, user, tokens, userStatus } = setup();
+      user.findFirst.mockResolvedValue({ id: 'u1' });
+      user.update = jest.fn().mockResolvedValue(customerRow('u1'));
+
+      await service.updateStatus('u1', UserStatus.ACTIVE);
+
+      expect(userStatus.bust).toHaveBeenCalledWith('u1');
+      expect(tokens.revokeAllForUser).not.toHaveBeenCalled();
     });
   });
 });

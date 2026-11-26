@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, Role } from '@prisma/client';
+import { Prisma, Role, UserStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { TokenService } from '../auth/token.service.js';
+import { UserStatusCacheService } from '../auth/user-status-cache.service.js';
 import {
   buildPaginated,
   type Paginated,
@@ -31,7 +33,11 @@ const CUSTOMER_SELECT = {
  */
 @Injectable()
 export class CustomersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly tokens: TokenService,
+    private readonly userStatus: UserStatusCacheService,
+  ) {}
 
   async list(query: ListCustomersQueryDto): Promise<Paginated<unknown>> {
     const where: Prisma.UserWhereInput = {
@@ -118,6 +124,28 @@ export class CustomersService {
       ...(stats.get(customer.id) ?? EMPTY_STATS),
       recentOrders,
     };
+  }
+
+  async updateStatus(id: string, status: UserStatus) {
+    const existing = await this.prisma.user.findFirst({
+      where: { id, role: Role.CUSTOMER, isGuest: false },
+      select: { id: true },
+    });
+    if (!existing) throw new NotFoundException('Customer not found');
+
+    const updated = await this.prisma.user.update({
+      where: { id },
+      data: { status },
+      select: CUSTOMER_SELECT,
+    });
+
+    await this.userStatus.bust(id);
+    if (status === UserStatus.BLOCKED) {
+      await this.tokens.revokeAllForUser(id);
+      await this.userStatus.invalidateAccessTokens(id);
+    }
+
+    return updated;
   }
 
   /** Orders count + money spent per customer, one grouped query per page. */
