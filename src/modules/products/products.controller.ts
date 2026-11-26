@@ -8,13 +8,14 @@ import type { Lang as LangType } from '../../common/utils/i18n.util.js';
 import { ParseUuidOrSlugPipe } from '../../common/pipes/parse-uuid-or-slug.pipe.js';
 import { ProductsService } from './products.service.js';
 import { ListProductsQueryDto } from './dto/list-products-query.dto.js';
+import { PUBLIC_CATALOGUE_THROTTLE, PUBLIC_DETAIL_THROTTLE } from './catalogue-throttle.constants.js';
 
 /**
  * FIN-0003 / RT-0006: public catalogue is cached (s-maxage) but must not be unlimited.
  * Generous per-IP budget covers SSR + SSE inject fan-out without SkipThrottle.
+ * FIN-0005: search via `q` shares {@link PUBLIC_SEARCH_THROTTLE} on the list route;
+ * admin header search is throttled separately (moderate).
  */
-const PUBLIC_CATALOGUE_THROTTLE = { default: { limit: 600, ttl: 60_000 } } as const;
-const PUBLIC_DETAIL_THROTTLE = { default: { limit: 1200, ttl: 60_000 } } as const;
 
 @ApiTags('products')
 @Controller('products')
