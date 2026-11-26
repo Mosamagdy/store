@@ -14,7 +14,8 @@ describe('TokenService password reset', () => {
     const prisma = { authToken };
     const jwt = { sign: jest.fn() };
     const config = { get: jest.fn() };
-    const service = new TokenService(jwt as never, config as never, prisma as never);
+    const userStatus = { getSessionEpoch: jest.fn().mockResolvedValue(0) };
+    const service = new TokenService(jwt as never, config as never, prisma as never, userStatus as never);
     return { service, authToken };
   }
 

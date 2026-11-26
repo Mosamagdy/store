@@ -67,8 +67,8 @@ export class UserStatusCacheService {
     }
   }
 
-  private accessMinIatKey(userId: string): string {
-    return `user:accessMinIat:${userId}`;
+  private sessionEpochKey(userId: string): string {
+    return `user:sessionEpoch:${userId}`;
   }
 
   private get accessTtlSec(): number {
@@ -76,35 +76,48 @@ export class UserStatusCacheService {
     return Number.isFinite(ttl) && ttl >= 1 ? Math.trunc(ttl) : 900;
   }
 
-  /** After password reset, logout-all, or block — reject access JWTs issued before now. */
-  async invalidateAccessTokens(userId: string): Promise<void> {
-    if (!this.redis) return;
-    const nowSec = Math.floor(Date.now() / 1000);
+  async getSessionEpoch(userId: string): Promise<number> {
+    if (!this.redis) return 0;
     try {
-      await this.redis.set(
-        this.accessMinIatKey(userId),
-        String(nowSec),
-        'EX',
-        this.accessTtlSec + 60,
-      );
-    } catch {
-      // ignore cache write failures
+      const raw = await this.redis.get(this.sessionEpochKey(userId));
+      if (raw === null) return 0;
+      const n = Number(raw);
+      return Number.isFinite(n) ? n : 0;
+    } catch (err) {
+      this.logger.warn(`Redis session epoch read failed: ${String(err)}`);
+      return 0;
     }
   }
 
-  async isAccessTokenStillValid(userId: string, iat?: number): Promise<boolean> {
+  /** Bump session epoch after password reset, logout-all, or block — invalidates prior access JWTs. */
+  async bumpSessionEpoch(userId: string): Promise<number> {
+    if (!this.redis) return 0;
+    try {
+      const key = this.sessionEpochKey(userId);
+      const value = await this.redis.incr(key);
+      await this.redis.expire(key, this.accessTtlSec + 60);
+      return value;
+    } catch (err) {
+      this.logger.warn(`Redis session epoch bump failed: ${String(err)}`);
+      return 0;
+    }
+  }
+
+  /** After password reset, logout-all, or block — reject access JWTs from prior sessions. */
+  async invalidateAccessTokens(userId: string): Promise<void> {
+    await this.bumpSessionEpoch(userId);
+  }
+
+  async matchesSessionEpoch(userId: string, epoch?: number): Promise<boolean> {
     if (!this.redis) return true;
     try {
-      const raw = await this.redis.get(this.accessMinIatKey(userId));
+      const raw = await this.redis.get(this.sessionEpochKey(userId));
       if (raw === null) return true;
-      const minIat = Number(raw);
-      if (!Number.isFinite(minIat)) return true;
-      // JWT iat is second-granular: require strictly newer than the invalidate second
-      // so tokens minted in the same second as password change/reset are rejected.
-      if (iat === undefined) return false;
-      return iat > minIat;
+      const stored = Number(raw);
+      if (!Number.isFinite(stored)) return true;
+      return Number(epoch ?? 0) === stored;
     } catch (err) {
-      this.logger.warn(`Redis access minIat read failed: ${String(err)}`);
+      this.logger.warn(`Redis session epoch read failed: ${String(err)}`);
       return true;
     }
   }

@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { hashPassword, randomToken, sha256Hex } from '../../common/utils/hash.util.js';
 import type { JwtPayload } from './strategies/jwt.strategy.js';
+import { UserStatusCacheService } from './user-status-cache.service.js';
 
 export interface TokenUser {
   id: string;
@@ -34,6 +35,7 @@ export class TokenService {
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
     private readonly prisma: PrismaService,
+    private readonly userStatus: UserStatusCacheService,
   ) {
     // Hard floor kept here as well: jsonwebtoken reads a string `expiresIn` as
     // milliseconds, so a mis-coerced TTL would mint access tokens that are
@@ -49,12 +51,13 @@ export class TokenService {
     return this.accessTtl;
   }
 
-  signAccessToken(user: TokenUser): string {
+  async signAccessToken(user: TokenUser): Promise<string> {
     const payload: JwtPayload = {
       sub: user.id,
       email: user.email,
       role: user.role,
       isGuest: user.isGuest,
+      sev: await this.userStatus.getSessionEpoch(user.id),
     };
     return this.jwt.sign(payload, {
       secret: this.config.get<string>('auth.accessSecret'),
@@ -141,7 +144,7 @@ export class TokenService {
     return {
       user,
       tokens: {
-        accessToken: this.signAccessToken(user),
+        accessToken: await this.signAccessToken(user),
         refreshToken: successor,
         expiresIn: this.accessTtl,
       },

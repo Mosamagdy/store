@@ -14,8 +14,13 @@ describe('UserStatusCacheService', () => {
     await expect(cache.isActive('user-1')).resolves.toBe(false);
   });
 
-  describe('access token min iat', () => {
-    function withRedis(redis: { get: jest.Mock; set: jest.Mock }) {
+  describe('session epoch', () => {
+    function withRedis(redis: {
+      get: jest.Mock;
+      set?: jest.Mock;
+      incr?: jest.Mock;
+      expire?: jest.Mock;
+    }) {
       const prisma = { user: { findUnique: jest.fn() } } as unknown as PrismaService;
       const config = {
         get: (key: string) => (key === 'auth.accessTtl' ? 900 : ''),
@@ -25,40 +30,52 @@ describe('UserStatusCacheService', () => {
       return cache;
     }
 
-    it('invalidateAccessTokens sets min iat with access TTL + 60 EX', async () => {
-      const set = jest.fn().mockResolvedValue('OK');
-      const cache = withRedis({ get: jest.fn(), set });
-      const before = Math.floor(Date.now() / 1000);
+    it('invalidateAccessTokens bumps epoch with access TTL + 60 EX', async () => {
+      const incr = jest.fn().mockResolvedValue(2);
+      const expire = jest.fn().mockResolvedValue(1);
+      const cache = withRedis({ get: jest.fn(), incr, expire });
       await cache.invalidateAccessTokens('user-1');
-      expect(set).toHaveBeenCalledWith(
-        'user:accessMinIat:user-1',
-        expect.stringMatching(/^\d+$/),
-        'EX',
-        960,
-      );
-      const stored = Number(set.mock.calls[0][1]);
-      expect(stored).toBeGreaterThanOrEqual(before);
+      expect(incr).toHaveBeenCalledWith('user:sessionEpoch:user-1');
+      expect(expire).toHaveBeenCalledWith('user:sessionEpoch:user-1', 960);
     });
 
-    it('isAccessTokenStillValid rejects tokens below min iat', async () => {
-      const minIat = 1_700_000_000;
-      const get = jest.fn().mockResolvedValue(String(minIat));
-      const cache = withRedis({ get, set: jest.fn() });
-      await expect(cache.isAccessTokenStillValid('user-1', minIat - 1)).resolves.toBe(false);
-      await expect(cache.isAccessTokenStillValid('user-1', minIat)).resolves.toBe(false);
-      await expect(cache.isAccessTokenStillValid('user-1', minIat + 1)).resolves.toBe(true);
+    it('bumpSessionEpoch returns incremented value', async () => {
+      const incr = jest.fn().mockResolvedValue(3);
+      const expire = jest.fn().mockResolvedValue(1);
+      const cache = withRedis({ get: jest.fn(), incr, expire });
+      await expect(cache.bumpSessionEpoch('user-1')).resolves.toBe(3);
     });
 
-    it('isAccessTokenStillValid rejects when iat is missing but key exists', async () => {
-      const get = jest.fn().mockResolvedValue('1700000000');
-      const cache = withRedis({ get, set: jest.fn() });
-      await expect(cache.isAccessTokenStillValid('user-1')).resolves.toBe(false);
-    });
-
-    it('isAccessTokenStillValid allows any iat when key is absent', async () => {
+    it('getSessionEpoch returns 0 when key is absent', async () => {
       const get = jest.fn().mockResolvedValue(null);
-      const cache = withRedis({ get, set: jest.fn() });
-      await expect(cache.isAccessTokenStillValid('user-1', 1)).resolves.toBe(true);
+      const cache = withRedis({ get });
+      await expect(cache.getSessionEpoch('user-1')).resolves.toBe(0);
+    });
+
+    it('getSessionEpoch parses stored value', async () => {
+      const get = jest.fn().mockResolvedValue('5');
+      const cache = withRedis({ get });
+      await expect(cache.getSessionEpoch('user-1')).resolves.toBe(5);
+    });
+
+    it('matchesSessionEpoch rejects epoch mismatch when key exists', async () => {
+      const get = jest.fn().mockResolvedValue('2');
+      const cache = withRedis({ get });
+      await expect(cache.matchesSessionEpoch('user-1', 1)).resolves.toBe(false);
+      await expect(cache.matchesSessionEpoch('user-1', 2)).resolves.toBe(true);
+    });
+
+    it('matchesSessionEpoch allows any epoch when key is absent', async () => {
+      const get = jest.fn().mockResolvedValue(null);
+      const cache = withRedis({ get });
+      await expect(cache.matchesSessionEpoch('user-1', 0)).resolves.toBe(true);
+      await expect(cache.matchesSessionEpoch('user-1')).resolves.toBe(true);
+    });
+
+    it('matchesSessionEpoch rejects missing sev on token when epoch was bumped', async () => {
+      const get = jest.fn().mockResolvedValue('1');
+      const cache = withRedis({ get });
+      await expect(cache.matchesSessionEpoch('user-1')).resolves.toBe(false);
     });
   });
 });

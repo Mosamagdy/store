@@ -160,7 +160,7 @@ export class AuthService {
     return this.issueForUser(user);
   }
 
-  private issueForUser(
+  private async issueForUser(
     user: { id: string; email: string; role: Role; isGuest: boolean },
   ): Promise<AuthResult> {
     const tokenUser: TokenUser = {
@@ -169,13 +169,15 @@ export class AuthService {
       role: user.role,
       isGuest: user.isGuest,
     };
-    return this.tokens.issueRefreshToken(user.id).then((refreshToken) => ({
+    const refreshToken = await this.tokens.issueRefreshToken(user.id);
+    const accessToken = await this.tokens.signAccessToken(tokenUser);
+    return {
       user: tokenUser,
       tokens: {
-        accessToken: this.tokens.signAccessToken(tokenUser),
+        accessToken,
         refreshToken,
         expiresIn: this.tokens.accessTtlSeconds,
       },
-    }));
+    };
   }
 }
