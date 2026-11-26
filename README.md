@@ -32,7 +32,7 @@ Read this before trusting any green checkmark — it is the honest state of the 
 
 | Command                                                   | Result                                                                                |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `npx tsc -p tsconfig.json --noEmit`                       | ❌ exit 2 on `qa-fixes` (QA-0047, re-run 2026-11-26). `ProductUpdatedPayload` is not a `Record<string, unknown>` in `activate-scheduled-products.job.ts` and `admin-products.service.ts`; `reconcile-pending-payments.job.ts` returns a summary where `Promise<void>` is required; `inventory.service.spec.ts` mocks omit `findFirstOrThrow`. |
+| `npx tsc -p tsconfig.json --noEmit`                       | ✅ exit 0 on `qa-fixes` after `2ff9dd8` (QA-0017 / QA-0047, re-run 2026-11-26). |
 | `npm run lint` (`oxlint --type-aware src/ test/ prisma/`) | ✅ exit 0 — warnings only. Unused `Role` / `ADMIN_ONLY_ROLES` imports removed (QA-0019). Remaining warnings are outside that fix. |
 | `npm run build` (`nest build`)                            | ✅ exit 0                                                                             |
 | `npx prisma validate`                                     | ✅ exit 0 — "The schema is valid"                                                     |

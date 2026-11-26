@@ -25,7 +25,7 @@ order status only through `OrderStatusService`; pricing only through `PricingSer
 
 | Command                                  | Result                                                 |
 | ---------------------------------------- | ------------------------------------------------------ |
-| `tsc -p tsconfig.json --noEmit`          | historical exit 0 for that engagement. Current `qa-fixes` tree exits 2 — see README (QA-0047). |
+| `tsc -p tsconfig.json --noEmit`          | exit 0 on current `qa-fixes` (QA-0047, re-run 2026-11-26 after `2ff9dd8`). |
 | `oxlint --type-aware src/ test/ prisma/` | exit 0 — 0 errors, 3 pre-existing warnings (untouched) |
 | `nest build`                             | exit 0                                                 |
 | prettier `--check` (all touched files)   | "All matched files use Prettier code style"            |
@@ -206,7 +206,7 @@ auth → order → payment-key flow with the Intention API.
 
 | Command                                  | Result                                                              |
 | ---------------------------------------- | ------------------------------------------------------------------- |
-| `tsc -p tsconfig.json --noEmit`          | recorded exit 0 for that phase. Current `qa-fixes` tree exits 2 — see README (QA-0047). |
+| `tsc -p tsconfig.json --noEmit`          | exit 0 on current `qa-fixes` (QA-0047, re-run 2026-11-26 after `2ff9dd8`). |
 | `oxlint --type-aware src/ test/ prisma/` | exit 0 — 0 errors, the same 3 pre-existing warnings in untouched files |
 | `nest build`                             | exit 0                                                              |
 | `jest` (unit suites)                     | exit 0 — 24 suites / 270 cases passed, 0 failed                      |
