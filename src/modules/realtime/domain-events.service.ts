@@ -123,7 +123,14 @@ export class DomainEventsService {
       const slug = typeof slugValue === 'string' ? slugValue : undefined;
       void this.catalogueCache.bustAll();
       this.revalidate.enqueue({
-        tags: ['products', 'categories', ...(slug ? [`product:${slug}`] : [])],
+        // Storefront tags both `products` and `catalog` on list fetches.
+        tags: [
+          'products',
+          'catalog',
+          'categories',
+          'product-slugs',
+          ...(slug ? [`product:${slug}`] : []),
+        ],
       });
     }
   }

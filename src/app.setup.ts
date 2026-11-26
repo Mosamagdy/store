@@ -43,7 +43,17 @@ export function configureApp(app: NestExpressApplication): void {
     },
   });
 
-  app.use(compression());
+  // Never compress SSE — compression buffers chunks and defeats heartbeats/fan-out.
+  app.use(
+    compression({
+      filter: (req, res) => {
+        const type = String(res.getHeader('Content-Type') ?? '');
+        if (type.includes('text/event-stream')) return false;
+        if (req.headers['x-no-compression']) return false;
+        return compression.filter(req, res);
+      },
+    }),
+  );
   app.use(
     helmet({
       contentSecurityPolicy: isProd

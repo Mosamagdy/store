@@ -41,7 +41,12 @@ export class ProductsService {
     let where = this.buildWhere(query);
     const q = query.q?.trim();
     if (q) {
-      const ids = await this.searchProductIdsTrgm(q);
+      // Prefer pg_trgm; if the similarity threshold hides an exact/contains hit
+      // (common for unique SKU-like names), fall back to ILIKE contains.
+      let ids = await this.searchProductIdsTrgm(q);
+      if (ids.length === 0) {
+        ids = await this.searchProductIdsContains(q);
+      }
       if (ids.length === 0) {
         return buildPaginated([], 0, query.page, query.limit);
       }
@@ -214,6 +219,23 @@ export class ProductsService {
     };
   }
 
+  private async searchProductIdsContains(q: string): Promise<string[]> {
+    const fallback = await this.prisma.product.findMany({
+      where: whereActiveProduct({
+        status: 'LIVE',
+        OR: [
+          { nameEn: { contains: q, mode: 'insensitive' } },
+          { nameAr: { contains: q } },
+          { brand: { contains: q, mode: 'insensitive' } },
+          { sku: { contains: q, mode: 'insensitive' } },
+        ],
+      }),
+      select: { id: true },
+      take: 200,
+    });
+    return fallback.map((r) => r.id);
+  }
+
   private async searchProductIdsTrgm(q: string): Promise<string[]> {
     try {
       const rows = await this.prisma.$queryRaw<{ id: string }[]>`
@@ -237,20 +259,7 @@ export class ProductsService {
       `;
       return rows.map((r) => r.id);
     } catch {
-      const fallback = await this.prisma.product.findMany({
-        where: whereActiveProduct({
-          status: 'LIVE',
-          OR: [
-            { nameEn: { contains: q, mode: 'insensitive' } },
-            { nameAr: { contains: q } },
-            { brand: { contains: q, mode: 'insensitive' } },
-            { sku: { contains: q, mode: 'insensitive' } },
-          ],
-        }),
-        select: { id: true },
-        take: 200,
-      });
-      return fallback.map((r) => r.id);
+      return this.searchProductIdsContains(q);
     }
   }
 
