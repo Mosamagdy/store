@@ -1,6 +1,8 @@
 -- QA-0063: additive hot indexes for purge/catalogue paths.
--- For large production tables, prefer CREATE INDEX CONCURRENTLY outside a
--- Prisma transaction (see docs/MIGRATIONS.md). IF NOT EXISTS keeps re-runs safe.
+-- Small/dev databases: this transactional CREATE INDEX IF NOT EXISTS is enough.
+-- Large catalogues: run prisma/manual/hot_indexes_concurrent.sql FIRST (autocommit
+-- CREATE INDEX CONCURRENTLY). IF NOT EXISTS then no-ops and does not ShareLock.
+-- See docs/MIGRATIONS.md. Never DROP these indexes.
 
 CREATE INDEX IF NOT EXISTS "AuthToken_expiresAt_idx"
   ON "AuthToken" ("expiresAt");

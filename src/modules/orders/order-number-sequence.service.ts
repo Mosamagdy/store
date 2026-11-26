@@ -2,8 +2,10 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 
 /**
- * QA-0023: at boot, ensure `order_number_seq` is ahead of MAX(EX-#####).
- * Safe after restore/clone when CREATE SEQUENCE IF NOT EXISTS left a stale start.
+ * QA-0023: at boot, ensure the next `order_number_seq` value is strictly above
+ * MAX(EX-#####[-suffix]). `CREATE SEQUENCE IF NOT EXISTS` does not reseed, so a
+ * restore can leave `last_value` equal to the max with `is_called = false`
+ * (the next `nextval` would reuse that number).
  */
 @Injectable()
 export class OrderNumberSequenceService implements OnModuleInit {
@@ -21,7 +23,12 @@ export class OrderNumberSequenceService implements OnModuleInit {
     }
   }
 
-  async ensureAheadOfMax(): Promise<{ maxN: number; lastValue: number }> {
+  async ensureAheadOfMax(): Promise<{
+    maxN: number;
+    lastValue: number;
+    nextValue: number;
+    corrected: boolean;
+  }> {
     const rows = await this.prisma.$queryRaw<{ max_n: bigint | number | null }[]>`
       SELECT COALESCE(
                MAX(CASE WHEN "orderNumber" ~ '^EX-[0-9]+'
@@ -33,21 +40,33 @@ export class OrderNumberSequenceService implements OnModuleInit {
     `;
     const maxN = Number(rows[0]?.max_n ?? 0);
 
-    const seqRows = await this.prisma.$queryRaw<{ last_value: bigint | number }[]>`
-      SELECT last_value FROM order_number_seq
+    const seqRows = await this.prisma.$queryRaw<{ last_value: bigint | number; is_called: boolean }[]>`
+      SELECT last_value, is_called FROM order_number_seq
     `;
     const lastValue = Number(seqRows[0]?.last_value ?? 0);
+    const isCalled = readIsCalled(seqRows[0]?.is_called);
+    const nextValue = isCalled ? lastValue + 1 : lastValue;
 
-    if (maxN > lastValue) {
-      await this.prisma.$executeRawUnsafe(
-        `SELECT setval('order_number_seq', ${Math.trunc(maxN)}, true)`,
-      );
-      this.logger.warn(
-        `order_number_seq was behind MAX order number (${lastValue} < ${maxN}); setval applied`,
-      );
-      return { maxN, lastValue: maxN };
+    if (!sequenceIsBehind(maxN, nextValue)) {
+      return { maxN, lastValue, nextValue, corrected: false };
     }
 
-    return { maxN, lastValue };
+    const target = Math.trunc(maxN);
+    await this.prisma.$executeRawUnsafe(
+      `SELECT setval('order_number_seq', ${target}, true)`,
+    );
+    this.logger.warn(
+      `order_number_seq next value ${nextValue} was not above MAX order number ${maxN}; setval applied`,
+    );
+    return { maxN, lastValue: target, nextValue: target + 1, corrected: true };
   }
+}
+
+/** Next issued value must be strictly greater than the highest existing number. */
+export function sequenceIsBehind(maxN: number, nextValue: number): boolean {
+  return Number.isSafeInteger(maxN) && maxN >= 1 && nextValue <= maxN;
+}
+
+function readIsCalled(value: unknown): boolean {
+  return value === true || value === 't' || value === 'true' || value === 1;
 }

@@ -1,15 +1,8 @@
--- Trigram indexes for catalogue search (additive).
+-- Trigram search extension (additive).
+-- QA-0060: GIN indexes are NOT built here. Prisma wraps this file in a
+-- transaction, and CREATE INDEX (without CONCURRENTLY) takes a ShareLock that
+-- blocks writes on a large Product table.
+-- After migrate, apply prisma/manual/product_search_trgm_concurrent.sql with
+-- psql autocommit (see docs/MIGRATIONS.md). Do not wrap that file in BEGIN.
 
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
-
-CREATE INDEX IF NOT EXISTS "Product_nameEn_trgm_idx"
-  ON "Product" USING gin ("nameEn" gin_trgm_ops);
-
-CREATE INDEX IF NOT EXISTS "Product_nameAr_trgm_idx"
-  ON "Product" USING gin ("nameAr" gin_trgm_ops);
-
-CREATE INDEX IF NOT EXISTS "Product_brand_trgm_idx"
-  ON "Product" USING gin ("brand" gin_trgm_ops);
-
-CREATE INDEX IF NOT EXISTS "Product_sku_trgm_idx"
-  ON "Product" USING gin ("sku" gin_trgm_ops);
