@@ -132,6 +132,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
         statusCode: status,
       },
     };
+    // R4-0002: clients (storefront placeOrder) honour Retry-After on SERVICE_BUSY.
+    if (status === HttpStatus.SERVICE_UNAVAILABLE || code === ErrorCodes.SERVICE_BUSY) {
+      if (!response.getHeader('Retry-After')) {
+        response.setHeader('Retry-After', '1');
+      }
+    }
     response.status(status).json(body);
   }
 }

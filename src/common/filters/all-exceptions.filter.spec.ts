@@ -14,13 +14,18 @@ import { ErrorCodes } from '../exceptions/error-codes.js';
 interface Captured {
   status?: number;
   body?: { error?: { code?: string; message?: string; details?: unknown } };
+  headers: Record<string, string>;
   /** Everything the filter wrote to its logger, so leaks can be asserted on. */
   logs: string[];
 }
 
 function run(exception: unknown, url = '/x'): Captured {
-  const captured: Captured = { logs: [] };
+  const captured: Captured = { logs: [], headers: {} };
   const response = {
+    getHeader: (name: string) => captured.headers[name.toLowerCase()],
+    setHeader: (name: string, value: string) => {
+      captured.headers[name.toLowerCase()] = value;
+    },
     status: (s: number) => {
       captured.status = s;
       return { json: (b: Captured['body']) => (captured.body = b) };
@@ -136,6 +141,19 @@ describe('AllExceptionsFilter', () => {
     const c = run(err);
     expect(c.status).toBe(503);
     expect(c.body?.error?.code).toBe('SERVICE_BUSY');
+  });
+
+  // R4-0002: SERVICE_BUSY responses must advertise Retry-After for clients.
+  it('sets Retry-After on SERVICE_BUSY / 503', () => {
+    const err = Object.assign(new Error('deadlock detected'), {
+      name: 'PrismaClientKnownRequestError',
+      code: 'P2010',
+      meta: { code: '40P01' },
+    });
+    const c = run(err);
+    expect(c.status).toBe(503);
+    expect(c.body?.error?.code).toBe('SERVICE_BUSY');
+    expect(c.headers['retry-after']).toBe('1');
   });
 
   // The Paymob callback authenticates itself with a signature in the QUERY
