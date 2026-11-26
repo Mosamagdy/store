@@ -83,7 +83,16 @@ export function missingPaymentEnv(env: PaymentEnvSource = process.env): string[]
  * test environment, where no external call is ever made.
  */
 export function assertPaymentEnv(env: PaymentEnvSource = process.env): void {
-  if (env.PAYMENT_PROVIDER === 'mock') return;
+  const prod =
+    env.NODE_ENV === 'production' || env.IS_PROD === 'true' || env.IS_PROD === '1';
+  if (env.PAYMENT_PROVIDER === 'mock') {
+    if (prod) {
+      throw new Error(
+        'PAYMENT_PROVIDER=mock is forbidden in production. Configure Paymob live credentials.',
+      );
+    }
+    return;
+  }
   if (env.NODE_ENV === 'test') return;
   const missing = missingPaymentEnv(env);
   if (missing.length === 0) return;

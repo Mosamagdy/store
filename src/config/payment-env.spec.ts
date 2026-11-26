@@ -83,6 +83,14 @@ describe('payment env guard', () => {
     const empty = { NODE_ENV: 'development' } as PaymentEnvSource;
     expect(() => assertPaymentEnv(empty)).toThrow();
     expect(() => assertPaymentEnv({ ...empty, PAYMENT_PROVIDER: 'mock' })).not.toThrow();
+    expect(() =>
+      assertPaymentEnv({
+        ...empty,
+        PAYMENT_PROVIDER: 'mock',
+        NODE_ENV: 'production',
+        IS_PROD: 'true',
+      }),
+    ).toThrow(/mock is forbidden/);
     expect(() => assertPaymentEnv({ ...empty, NODE_ENV: 'test' })).not.toThrow();
   });
 

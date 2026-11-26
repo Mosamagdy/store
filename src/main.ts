@@ -6,6 +6,7 @@ import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module.js';
 import { configureApp } from './app.setup.js';
 import { assertPaymentEnv } from './config/payment-env.js';
+import { assertProductionGuards } from './config/production-guards.js';
 import { initSentry } from './observability/sentry.js';
 
 async function bootstrap(): Promise<void> {
@@ -13,6 +14,7 @@ async function bootstrap(): Promise<void> {
   await initSentry(process.env.npm_package_version);
   // Fail before the first request instead of at the first customer payment.
   // Runs outside Nest because `abortOnError: false` below only logs boot errors.
+  assertProductionGuards();
   assertPaymentEnv();
   // rawBody is retained as a diagnostic affordance (a provider that signed the exact
   // payload bytes could be reconciled against it), but it authenticates nothing here:
