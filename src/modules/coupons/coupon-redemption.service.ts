@@ -22,6 +22,19 @@ export interface RedeemInput {
  */
 @Injectable()
 export class CouponRedemptionService {
+  /**
+   * Acquire the coupon row lock early in a checkout transaction (before stock)
+   * so concurrent redemptions share a stable lock order with Product updates.
+   */
+  async lock(tx: Prisma.TransactionClient, couponId: string): Promise<void> {
+    const locked = await tx.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "Coupon" WHERE "id" = ${couponId}::uuid FOR UPDATE
+    `;
+    if (locked.length === 0) {
+      throw new CouponInvalidException(ErrorCodes.COUPON_INVALID, 'Coupon is not valid');
+    }
+  }
+
   async redeem(tx: Prisma.TransactionClient, input: RedeemInput): Promise<void> {
     const locked = await tx.$queryRaw<
       { id: string; usageLimit: number | null; perUserLimit: number | null }[]

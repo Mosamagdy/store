@@ -218,13 +218,21 @@ export class CheckoutService {
               expiresAt,
             });
 
-            // 3) Atomic stock reservation (incl. gift units) — the only stock write.
+            // 3) Lock coupon (if any) BEFORE stock so concurrent same-coupon
+            //    checkouts share one lock order: Coupon → Product(s). Taking
+            //    product locks first then Coupon caused PG 40P01 deadlocks
+            //    under usageLimit races (R3-0003).
+            if (pricing.coupon) {
+              await this.coupons.lock(tx, pricing.coupon.couponId);
+            }
+
+            // 4) Atomic stock reservation (incl. gift units) — the only stock write.
             await this.stock.reserve(tx, this.reserveLines(pricing), {
               orderId: order.id,
               userId: customer.userId ?? undefined,
             });
 
-            // 4) Coupon redemption, if one contributed to the price (locked limits).
+            // 5) Coupon redemption, if one contributed to the price (locked limits).
             if (pricing.coupon) {
               await this.coupons.redeem(tx, {
                 couponId: pricing.coupon.couponId,
@@ -238,7 +246,7 @@ export class CheckoutService {
               });
             }
 
-            // 5) Offer maxUses CAS consume for every applied offer.
+            // 6) Offer maxUses CAS consume for every applied offer.
             if (pricing.appliedOffers.length > 0) {
               await this.offerUsage.consume(tx, {
                 orderId: order.id,
@@ -246,11 +254,11 @@ export class CheckoutService {
               });
             }
 
-            // 6) Empty the source cart inside the same tx.
+            // 7) Empty the source cart inside the same tx.
             if (resolved.cartId)
               await this.cart.clearCheckedOutLines(tx, resolved.cartId);
 
-            // 7) Guest claim token (order id exists by now; same tx keeps it linked).
+            // 8) Guest claim token (order id exists by now; same tx keeps it linked).
             //    The raw value exists only here — it is returned once and never stored.
             let claimTokenRaw: string | null = null;
             if (customer.isGuest) {
@@ -311,6 +319,24 @@ export class CheckoutService {
         // Nothing was written, so asking the client to retry is both honest and
         // safe — and it beats an INTERNAL that blames the server for load.
         if (err.code === 'P2028') {
+          throw new AppException({
+            code: ErrorCodes.SERVICE_BUSY,
+            message: 'Order placement is busy, please retry',
+            status: HttpStatus.SERVICE_UNAVAILABLE,
+          });
+        }
+
+        // PG 40P01 arrives as Prisma P2010 (raw query failed). Retry briefly
+        // inside the same place-order loop; otherwise surface SERVICE_BUSY —
+        // never INTERNAL (R3-0003).
+        if (isPostgresDeadlock(err)) {
+          if (
+            attempt < ORDER_NUMBER_MAX_ATTEMPTS &&
+            Date.now() - allocationStartedAt < ORDER_NUMBER_RETRY_BUDGET_MS
+          ) {
+            await sleep(backoffMs(attempt));
+            continue;
+          }
           throw new AppException({
             code: ErrorCodes.SERVICE_BUSY,
             message: 'Order placement is busy, please retry',
@@ -479,6 +505,14 @@ function uniqueTarget(err: Prisma.PrismaClientKnownRequestError): string {
   const target = (err.meta as { target?: string[] | string } | undefined)
     ?.target;
   return Array.isArray(target) ? target.join(',') : String(target ?? '');
+}
+
+/** PG deadlock (40P01) often arrives as Prisma P2010 on `$queryRaw`. */
+function isPostgresDeadlock(err: Prisma.PrismaClientKnownRequestError): boolean {
+  const meta = err.meta as { code?: string; message?: string } | undefined;
+  if (meta?.code === '40P01') return true;
+  if (err.code === 'P2034') return true; // write conflict / serialization
+  return /deadlock detected/i.test(err.message);
 }
 
 /**

@@ -121,6 +121,23 @@ describe('AllExceptionsFilter', () => {
     expect(c.body?.error?.message).toBe('Internal server error');
   });
 
+  // R3-0003: PG deadlock (40P01) must not surface as INTERNAL during checkout races.
+  it('maps a Prisma raw-query deadlock (40P01) to SERVICE_BUSY', () => {
+    const err = Object.assign(
+      new Error(
+        'Raw query failed. Code: `40P01`. Message: `ERROR: deadlock detected`',
+      ),
+      {
+        name: 'PrismaClientKnownRequestError',
+        code: 'P2010',
+        meta: { code: '40P01' },
+      },
+    );
+    const c = run(err);
+    expect(c.status).toBe(503);
+    expect(c.body?.error?.code).toBe('SERVICE_BUSY');
+  });
+
   // The Paymob callback authenticates itself with a signature in the QUERY
   // string, so a log line built from `request.url` would archive that signature.
   it('strips the query string from every log line', () => {

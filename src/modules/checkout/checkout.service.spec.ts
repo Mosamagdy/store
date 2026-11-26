@@ -139,7 +139,10 @@ function setup(options: Options = {}) {
       ? jest.fn().mockRejectedValue(options.reserveError)
       : jest.fn().mockResolvedValue(undefined),
   };
-  const coupons = { redeem: jest.fn().mockResolvedValue(undefined) };
+  const coupons = {
+    lock: jest.fn().mockResolvedValue(undefined),
+    redeem: jest.fn().mockResolvedValue(undefined),
+  };
   const offerUsage = { consume: jest.fn().mockResolvedValue(undefined) };
   const cart = { clearCheckedOutLines: jest.fn().mockResolvedValue(undefined) };
   const settings = { number: jest.fn().mockResolvedValue(30) };

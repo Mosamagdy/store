@@ -39,6 +39,13 @@ function setup(options: Options = {}) {
 }
 
 describe('CouponRedemptionService.redeem (atomic)', () => {
+  it('exposes lock() for early FOR UPDATE before stock (R3-0003)', async () => {
+    const { service, tx, queries } = setup();
+    await service.lock(tx as never, 'coupon-1');
+    expect(queries[0]).toContain('FOR UPDATE');
+    expect(tx.couponRedemption.create).not.toHaveBeenCalled();
+  });
+
   it('locks the coupon row FOR UPDATE before counting and inserting', async () => {
     const { service, tx, queries } = setup({ usageLimit: 1, globalUsed: 0 });
 

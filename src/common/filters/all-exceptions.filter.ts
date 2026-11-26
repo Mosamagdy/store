@@ -142,11 +142,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
  * They arrive on `err.code`, and the human-readable message does not contain
  * the code, so the message alone is not enough to recognise them.
  */
-const CAPACITY_CODES = new Set(['P1001', 'P1008', 'P2024']);
+const CAPACITY_CODES = new Set(['P1001', 'P1008', 'P2024', 'P2034']);
 
 /** Server-side connection failures that only appear in the message text. */
 const CAPACITY_PATTERNS =
-  /max clients reached|too many clients|remaining_connection_slots|connection limit reached|can'?t reach database server|unable to establish a connection|server closed the connection unexpectedly|connection terminated/i;
+  /max clients reached|too many clients|remaining_connection_slots|connection limit reached|can'?t reach database server|unable to establish a connection|server closed the connection unexpectedly|connection terminated|deadlock detected/i;
 
 function isDatabaseCapacityError(exception: unknown): boolean {
   if (!(exception instanceof Error)) return false;
@@ -155,6 +155,9 @@ function isDatabaseCapacityError(exception: unknown): boolean {
   if (!/^PrismaClient\w*Error$/.test(exception.name)) return false;
   const code = (exception as { code?: unknown }).code;
   if (typeof code === 'string' && CAPACITY_CODES.has(code)) return true;
+  // PG 40P01 (deadlock) arrives as Prisma P2010 on raw queries — meta.code.
+  const meta = (exception as { meta?: { code?: unknown } }).meta;
+  if (meta && typeof meta.code === 'string' && meta.code === '40P01') return true;
   return CAPACITY_PATTERNS.test(exception.message);
 }
 
