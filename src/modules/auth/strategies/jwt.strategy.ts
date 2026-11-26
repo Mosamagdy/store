@@ -11,6 +11,7 @@ export interface JwtPayload {
   email: string;
   role: Role;
   isGuest: boolean;
+  iat?: number;
 }
 
 @Injectable()
@@ -32,6 +33,9 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     }
     if (!(await this.userStatus.isActive(payload.sub))) {
       throw new UnauthorizedException('Account is not active');
+    }
+    if (!(await this.userStatus.isAccessTokenStillValid(payload.sub, payload.iat))) {
+      throw new UnauthorizedException('Session revoked');
     }
     return {
       id: payload.sub,

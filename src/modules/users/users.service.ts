@@ -57,6 +57,7 @@ export class UsersService {
     // stolen earlier would keep yielding access tokens after the owner "fixed"
     // the breach. Every session is revoked and the client must log in again.
     await this.tokens.revokeAllForUser(user.id);
+    await this.userStatus.invalidateAccessTokens(user.id);
     await this.userStatus.bust(user.id);
     return { updated: true };
   }
@@ -92,6 +93,7 @@ export class UsersService {
 
   async logoutAllSessions(user: AuthenticatedUser) {
     await this.tokens.revokeAllForUser(user.id);
+    await this.userStatus.invalidateAccessTokens(user.id);
     return { revoked: true };
   }
 }

@@ -16,6 +16,7 @@ describe('UsersService.changePassword (QA-0077)', () => {
     };
     const userStatus = {
       bust: jest.fn().mockResolvedValue(undefined),
+      invalidateAccessTokens: jest.fn().mockResolvedValue(undefined),
     };
     const service = new UsersService(
       prisma as never,
@@ -37,6 +38,7 @@ describe('UsersService.changePassword (QA-0077)', () => {
 
     expect(tokens.setPassword).toHaveBeenCalledWith('user-1', 'new-pass-ok');
     expect(tokens.revokeAllForUser).toHaveBeenCalledWith('user-1');
+    expect(userStatus.invalidateAccessTokens).toHaveBeenCalledWith('user-1');
     expect(userStatus.bust).toHaveBeenCalledWith('user-1');
   });
 

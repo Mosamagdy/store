@@ -66,4 +66,46 @@ export class UserStatusCacheService {
       // ignore
     }
   }
+
+  private accessMinIatKey(userId: string): string {
+    return `user:accessMinIat:${userId}`;
+  }
+
+  private get accessTtlSec(): number {
+    const ttl = Number(this.config.get<number>('auth.accessTtl'));
+    return Number.isFinite(ttl) && ttl >= 1 ? Math.trunc(ttl) : 900;
+  }
+
+  /** After password reset, logout-all, or block — reject access JWTs issued before now. */
+  async invalidateAccessTokens(userId: string): Promise<void> {
+    if (!this.redis) return;
+    const nowSec = Math.floor(Date.now() / 1000);
+    try {
+      await this.redis.set(
+        this.accessMinIatKey(userId),
+        String(nowSec),
+        'EX',
+        this.accessTtlSec + 60,
+      );
+    } catch {
+      // ignore cache write failures
+    }
+  }
+
+  async isAccessTokenStillValid(userId: string, iat?: number): Promise<boolean> {
+    if (!this.redis) return true;
+    try {
+      const raw = await this.redis.get(this.accessMinIatKey(userId));
+      if (raw === null) return true;
+      const minIat = Number(raw);
+      if (!Number.isFinite(minIat)) return true;
+      // JWT iat is second-granular: require strictly newer than the invalidate second
+      // so tokens minted in the same second as password change/reset are rejected.
+      if (iat === undefined) return false;
+      return iat > minIat;
+    } catch (err) {
+      this.logger.warn(`Redis access minIat read failed: ${String(err)}`);
+      return true;
+    }
+  }
 }
