@@ -81,18 +81,25 @@ export class UploadsService {
     if (kind === 'images') {
       const match = IMAGE_SIGNATURES.find((sig) => sig.test(buffer));
       if (!match) throw new UnprocessableEntityException('File content is not a supported image');
-      const [encoded, thumb] = await Promise.all([
-        sharp(buffer, { failOn: 'error' })
-          .rotate()
-          .resize({ width: 2000, height: 2000, fit: 'inside', withoutEnlargement: true })
-          .webp({ quality: 80 })
-          .toBuffer(),
-        sharp(buffer, { failOn: 'error' })
-          .rotate()
-          .resize(400, 400, { fit: 'inside', withoutEnlargement: true })
-          .webp({ quality: 75 })
-          .toBuffer(),
-      ]);
+      // SX-0006: polyglot / truncated magic can pass the sniff then throw inside sharp → must be 422, never 500.
+      let encoded: Buffer;
+      let thumb: Buffer;
+      try {
+        [encoded, thumb] = await Promise.all([
+          sharp(buffer, { failOn: 'error' })
+            .rotate()
+            .resize({ width: 2000, height: 2000, fit: 'inside', withoutEnlargement: true })
+            .webp({ quality: 80 })
+            .toBuffer(),
+          sharp(buffer, { failOn: 'error' })
+            .rotate()
+            .resize(400, 400, { fit: 'inside', withoutEnlargement: true })
+            .webp({ quality: 75 })
+            .toBuffer(),
+        ]);
+      } catch {
+        throw new UnprocessableEntityException('Image could not be decoded safely');
+      }
       const main = await this.storage.save({
         buffer: encoded,
         extension: 'webp',
