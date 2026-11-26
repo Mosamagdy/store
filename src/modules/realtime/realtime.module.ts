@@ -8,6 +8,8 @@ import { StorefrontRevalidateClient } from './storefront-revalidate.client.js';
 import { StreamTicketService } from './stream-ticket.service.js';
 import { CatalogStreamController } from './catalog-stream.controller.js';
 import { AdminStreamController } from './admin-stream.controller.js';
+import { StreamMetricsController } from './stream-metrics.controller.js';
+import { SseConnectionRegistryService } from './sse-connection-registry.service.js';
 
 @Global()
 @Module({
@@ -22,12 +24,13 @@ import { AdminStreamController } from './admin-stream.controller.js';
       }),
     }),
   ],
-  controllers: [CatalogStreamController, AdminStreamController],
+  controllers: [CatalogStreamController, AdminStreamController, StreamMetricsController],
   providers: [
     CatalogVersionService,
     StorefrontRevalidateClient,
     StreamTicketService,
     DomainEventsService,
+    SseConnectionRegistryService,
   ],
   exports: [DomainEventsService, CatalogVersionService, StorefrontRevalidateClient],
 })

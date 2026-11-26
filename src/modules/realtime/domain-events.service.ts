@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
 import { EventEmitter } from 'node:events';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
@@ -38,7 +38,7 @@ const CATALOGUE_BUMP: ReadonlySet<DomainEventType> = new Set([
  * in-process EventEmitter (dev / unit tests). SSE subscribers attach via onEvent.
  */
 @Injectable()
-export class DomainEventsService {
+export class DomainEventsService implements OnModuleDestroy {
   private readonly logger = new Logger(DomainEventsService.name);
   private readonly local = new EventEmitter();
   private publisher: Redis | null = null;
@@ -50,6 +50,8 @@ export class DomainEventsService {
     private readonly revalidate: StorefrontRevalidateClient,
     private readonly catalogueCache: CatalogueCacheService,
   ) {
+    // SSE fan-out registers one listener per connection; avoid spurious warnings.
+    this.local.setMaxListeners(0);
     const url = config.get<string>('infra.redisUrl')?.trim() ?? '';
     if (url) {
       try {
@@ -149,5 +151,21 @@ export class DomainEventsService {
   private emitLocal(event: DomainEvent): void {
     this.local.emit('event', event);
     this.local.emit(event.type, event);
+  }
+
+  async onModuleDestroy(): Promise<void> {
+    this.local.removeAllListeners();
+    const quit = async (client: Redis | null) => {
+      if (!client) return;
+      try {
+        await client.quit();
+      } catch {
+        client.disconnect();
+      }
+    };
+    await quit(this.subscriber);
+    await quit(this.publisher);
+    this.subscriber = null;
+    this.publisher = null;
   }
 }

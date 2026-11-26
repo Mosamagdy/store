@@ -2,6 +2,7 @@ import { Role } from '@prisma/client';
 import { JwtService } from '@nestjs/jwt';
 import { UnauthorizedException, ForbiddenException } from '@nestjs/common';
 import { AdminStreamController } from './admin-stream.controller.js';
+import { SseConnectionRegistryService } from './sse-connection-registry.service.js';
 
 describe('AdminStreamController (QA-0001)', () => {
   const events = { onEvent: jest.fn(() => () => undefined) };
@@ -15,16 +16,19 @@ describe('AdminStreamController (QA-0001)', () => {
   const config = {
     get: (key: string) => (key === 'auth.accessSecret' ? 'test-access-secret' : undefined),
   };
+  let connections: SseConnectionRegistryService;
 
   let controller: AdminStreamController;
 
   beforeEach(() => {
     jest.clearAllMocks();
+    connections = new SseConnectionRegistryService();
     controller = new AdminStreamController(
       events as never,
       tickets as never,
       jwt as unknown as JwtService,
       config as never,
+      connections,
     );
   });
 
@@ -35,6 +39,8 @@ describe('AdminStreamController (QA-0001)', () => {
       setHeader: jest.fn(),
       flushHeaders: jest.fn(),
       write: jest.fn(),
+      on: jest.fn(),
+      off: jest.fn(),
     };
     return res;
   }
@@ -42,7 +48,9 @@ describe('AdminStreamController (QA-0001)', () => {
   function mockReq(auth?: string) {
     return {
       headers: { authorization: auth },
+      ip: '127.0.0.1',
       on: jest.fn(),
+      off: jest.fn(),
     };
   }
 
