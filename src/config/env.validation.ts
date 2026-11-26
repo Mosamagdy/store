@@ -90,11 +90,6 @@ export const envDefaults = {
   PAYMOB_HMAC_SECRET: '',
   /** Egypt gateway host; test vs live is decided by the keys, not the host. */
   PAYMOB_BASE_URL: 'https://accept.paymob.com',
-  /**
-   * QA-0009: reconcile job dry-run by default. Set to `false` to apply
-   * authenticated intention settlements (still amount-checked).
-   */
-  PAYMOB_RECONCILE_DRY_RUN: 'true' as const,
   /** Public origin of THIS api, as reachable by Paymob's callback. */
   APP_URL: '',
   PAYMENT_PROVIDER: 'paymob',
@@ -173,10 +168,9 @@ export const envSchema = z
     PAYMOB_INTEGRATION_ID: z.string().default(envDefaults.PAYMOB_INTEGRATION_ID),
     PAYMOB_HMAC_SECRET: z.string().default(envDefaults.PAYMOB_HMAC_SECRET),
     PAYMOB_BASE_URL: z.string().default(envDefaults.PAYMOB_BASE_URL),
-    PAYMOB_RECONCILE_DRY_RUN: z
-      .enum(['true', 'false', '1', '0'])
-      .default(envDefaults.PAYMOB_RECONCILE_DRY_RUN)
-      .transform((v) => v === 'true' || v === '1'),
+    RECONCILE_DRY_RUN: z.enum(['true', 'false', '1', '0']).optional(),
+    /** Alias of RECONCILE_DRY_RUN kept so older env files still validate. */
+    PAYMOB_RECONCILE_DRY_RUN: z.enum(['true', 'false', '1', '0']).optional(),
     APP_URL: z.string().default(envDefaults.APP_URL),
     /**
      * Payment provider selection. `mock` is a local test double only; the

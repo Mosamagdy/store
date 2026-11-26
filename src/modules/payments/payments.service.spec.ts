@@ -1176,70 +1176,148 @@ describe('PaymentsService', () => {
     });
   });
 
-  describe('reconcileStaleOnlinePayments (QA-0009 / QA-0010)', () => {
-    const prevDry = process.env.PAYMOB_RECONCILE_DRY_RUN;
+  describe('reconcileStaleOnlinePayments (QA-0009 / QA-0010 / QA-0029)', () => {
+    const prevDry = process.env.RECONCILE_DRY_RUN;
+    const prevAlias = process.env.PAYMOB_RECONCILE_DRY_RUN;
+    const prevNode = process.env.NODE_ENV;
+
+    const attempt = {
+      id: PAYMENT_ID,
+      providerRef: 'int_1',
+      orderId: ORDER_ID,
+      amountCents: 25000,
+      currency: 'EGP',
+    };
 
     afterEach(() => {
-      if (prevDry === undefined) delete process.env.PAYMOB_RECONCILE_DRY_RUN;
-      else process.env.PAYMOB_RECONCILE_DRY_RUN = prevDry;
+      if (prevDry === undefined) delete process.env.RECONCILE_DRY_RUN;
+      else process.env.RECONCILE_DRY_RUN = prevDry;
+      if (prevAlias === undefined) delete process.env.PAYMOB_RECONCILE_DRY_RUN;
+      else process.env.PAYMOB_RECONCILE_DRY_RUN = prevAlias;
+      if (prevNode === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevNode;
     });
 
-    it('defaults to dry-run and does not apply callbacks', async () => {
+    it('defaults to dry-run outside production and does not call HMAC or confirm', async () => {
+      process.env.NODE_ENV = 'development';
+      delete process.env.RECONCILE_DRY_RUN;
       delete process.env.PAYMOB_RECONCILE_DRY_RUN;
-      prisma.payment.findMany.mockResolvedValue([
-        {
-          id: PAYMENT_ID,
-          providerRef: 'int_1',
-          orderId: ORDER_ID,
-          amountCents: 25000,
-          currency: 'EGP',
-        },
-      ]);
+      prisma.payment.findMany.mockResolvedValue([attempt]);
       paymobClient.fetchIntention.mockResolvedValue({
         transactions: [transaction()],
       });
-      const apply = jest.spyOn(service as any, 'applyVerifiedCallback');
 
       const result = await service.reconcileStaleOnlinePayments();
+
       expect(result.wouldApply).toBe(1);
       expect(result.applied).toBe(0);
-      expect(apply).not.toHaveBeenCalled();
+      expect(hmac.verify).not.toHaveBeenCalled();
+      expect(prisma.tx).not.toHaveBeenCalled();
+      expect(prisma.payment.findMany.mock.calls[0][0].take).toBe(30);
     });
 
-    it('extracts settled txn when transactions[] is missing (QA-0010)', async () => {
-      const { extractSettledTransaction } = await import('./payments.service.js');
-      const settled = extractSettledTransaction({
-        id: 'int-9',
-        success: true,
-        amount_cents: 25000,
-        currency: 'EGP',
-        extras: { paymentId: PAYMENT_ID, orderId: ORDER_ID },
-      });
-      expect(settled).toBeTruthy();
-      expect(settled?.success === true || settled?.success === 'true').toBe(true);
-    });
-
-    it('applies when dry-run is explicitly disabled', async () => {
-      process.env.PAYMOB_RECONCILE_DRY_RUN = 'false';
-      prisma.payment.findMany.mockResolvedValue([
-        {
-          id: PAYMENT_ID,
-          providerRef: 'int_1',
-          orderId: ORDER_ID,
-          amountCents: 25000,
-          currency: 'EGP',
-        },
-      ]);
+    it('applies in production from the authenticated intention, not an unsigned callback', async () => {
+      process.env.NODE_ENV = 'production';
+      delete process.env.RECONCILE_DRY_RUN;
+      delete process.env.PAYMOB_RECONCILE_DRY_RUN;
+      prisma.payment.findMany.mockResolvedValue([attempt]);
       paymobClient.fetchIntention.mockResolvedValue({
+        special_reference: PAYMENT_ID,
         transactions: [transaction()],
       });
-      const apply = jest
-        .spyOn(service as any, 'applyVerifiedCallback')
-        .mockResolvedValue({ handled: true, reason: 'PAID' });
+
+      const result = await service.reconcileStaleOnlinePayments();
+
+      expect(result.applied).toBe(1);
+      expect(hmac.verify).not.toHaveBeenCalled();
+      expect(status.transition).toHaveBeenCalled();
+      expect(paymobClient.fetchIntention).toHaveBeenCalledWith('int_1');
+    });
+
+    it('tolerates a missing transactions[] when the intention is confirmed (QA-0010)', async () => {
+      const { extractSettledTransaction } = await import('./payments.service.js');
+      const settled = extractSettledTransaction({
+        id: 'pi_live_9',
+        confirmed: true,
+        status: 'processed',
+        special_reference: PAYMENT_ID,
+        intention_detail: { amount: 25000, currency: 'EGP' },
+        extras: { creation_extras: { paymentId: PAYMENT_ID, orderId: ORDER_ID } },
+      });
+      expect(settled).toBeTruthy();
+      expect(settled?.id).toBeUndefined();
+      expect(settled?.amount_cents).toBe(25000);
+      expect(settled?.success).toBe(true);
+
+      prisma.payment.findMany.mockResolvedValue([attempt]);
+      paymobClient.fetchIntention.mockResolvedValue({
+        id: 'pi_live_9',
+        confirmed: true,
+        status: 'processed',
+        special_reference: PAYMENT_ID,
+        intention_detail: { amount: 25000, currency: 'EGP' },
+        extras: { creation_extras: { paymentId: PAYMENT_ID, orderId: ORDER_ID } },
+      });
 
       const result = await service.reconcileStaleOnlinePayments({ dryRun: false });
       expect(result.applied).toBe(1);
-      expect(apply).toHaveBeenCalled();
+      expect(hmac.verify).not.toHaveBeenCalled();
+    });
+
+    it('does not throw when transactions is null or the intention is still open', async () => {
+      const { extractSettledTransaction } = await import('./payments.service.js');
+      expect(extractSettledTransaction({ id: 'pi_1', transactions: null, status: 'intended' })).toBeNull();
+      expect(extractSettledTransaction({ id: 'pi_2', status: 'intended', confirmed: false })).toBeNull();
+
+      prisma.payment.findMany.mockResolvedValue([attempt]);
+      paymobClient.fetchIntention.mockResolvedValue({ id: 'pi_2', status: 'intended', confirmed: false });
+
+      const result = await service.reconcileStaleOnlinePayments({ dryRun: false });
+      expect(result.applied).toBe(0);
+      expect(result.skipped).toBe(1);
+      expect(prisma.tx).not.toHaveBeenCalled();
+    });
+
+    it('refuses a settled intention bound to a different payment', async () => {
+      prisma.payment.findMany.mockResolvedValue([attempt]);
+      paymobClient.fetchIntention.mockResolvedValue({
+        special_reference: '00000000-0000-4000-8000-000000000099',
+        transactions: [transaction({ order: { id: 1, merchant_order_id: '00000000-0000-4000-8000-000000000099' } })],
+      });
+
+      const result = await service.reconcileStaleOnlinePayments({ dryRun: false });
+      expect(result.applied).toBe(0);
+      expect(result.skipped).toBe(1);
+      expect(prisma.tx).not.toHaveBeenCalled();
+    });
+
+    it('refuses an amount that does not match the attempt', async () => {
+      prisma.payment.findMany.mockResolvedValue([attempt]);
+      paymobClient.fetchIntention.mockResolvedValue({
+        transactions: [transaction({ amount_cents: '1' })],
+      });
+
+      const result = await service.reconcileStaleOnlinePayments({ dryRun: false });
+      expect(result.applied).toBe(0);
+      expect(result.skipped).toBe(1);
+      expect(status.transition).not.toHaveBeenCalled();
+    });
+
+    it('stops issuing provider calls once the deadline passes (QA-0029)', async () => {
+      prisma.payment.findMany.mockResolvedValue([attempt, { ...attempt, providerRef: 'int_2' }]);
+      paymobClient.fetchIntention.mockResolvedValue({ transactions: [transaction()] });
+
+      const result = await service.reconcileStaleOnlinePayments({ dryRun: true, deadlineMs: -1 });
+
+      expect(paymobClient.fetchIntention).not.toHaveBeenCalled();
+      expect(result.wouldApply).toBe(0);
+      expect(result.scanned).toBe(2);
+    });
+
+    it('caps the batch even if a larger limit is requested', async () => {
+      prisma.payment.findMany.mockResolvedValue([]);
+      await service.reconcileStaleOnlinePayments({ limit: 1000 });
+      expect(prisma.payment.findMany.mock.calls[0][0].take).toBe(50);
     });
   });
 });

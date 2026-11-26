@@ -29,6 +29,12 @@ import {
   type PaymobTransactionObject,
 } from './providers/paymob/paymob.types.js';
 import { DomainEventsService } from '../realtime/domain-events.service.js';
+import {
+  RECONCILE_BATCH_LIMIT,
+  RECONCILE_MAX_BATCH,
+  RECONCILE_MAX_RUN_MS,
+  isReconcileDryRun,
+} from './reconcile-policy.js';
 
 export type CreatePaymentOutcome =
   | ({ status: 'STARTED' } & StartPaymentResult & { paymentId: string })
@@ -128,20 +134,19 @@ export class PaymentsService {
    * Polls stale PENDING Paymob attempts (webhook may have been missed).
    * Invoked by a cron with a Redis lock — safe to skip when the provider is down.
    *
-   * QA-0009: defaults to dry-run (`PAYMOB_RECONCILE_DRY_RUN` unset/true) so staging
-   * can rehearse without applying. Set `PAYMOB_RECONCILE_DRY_RUN=false` to apply.
-   * Provider GET is secret-key authenticated; amount/currency still re-checked inside
-   * `applyVerifiedCallback`. QA-0010: multiple intention shapes for transactions[].
+   * QA-0009: `RECONCILE_DRY_RUN` defaults to true outside production and false in
+   * production. Settlement comes only from the secret-key intention GET
+   * (`fetchIntention`), never from an unsigned webhook body, and is applied by
+   * `applyAuthenticatedSettlement` (amount, currency, and order binding).
+   * QA-0010: a missing `transactions[]` is tolerated. QA-0029: the batch and
+   * the deadline are capped so the cron lock outlives the run.
    */
   async reconcileStaleOnlinePayments(
     opts: { dryRun?: boolean; limit?: number; deadlineMs?: number } = {},
   ): Promise<{ scanned: number; applied: number; wouldApply: number; skipped: number }> {
-    const dryRun =
-      opts.dryRun ??
-      (process.env.PAYMOB_RECONCILE_DRY_RUN !== 'false' &&
-        process.env.PAYMOB_RECONCILE_DRY_RUN !== '0');
-    const limit = Math.min(Math.max(opts.limit ?? 30, 1), 50);
-    const deadlineMs = opts.deadlineMs ?? 8 * 60_000;
+    const dryRun = opts.dryRun ?? isReconcileDryRun();
+    const limit = Math.min(Math.max(opts.limit ?? RECONCILE_BATCH_LIMIT, 1), RECONCILE_MAX_BATCH);
+    const deadlineMs = opts.deadlineMs ?? RECONCILE_MAX_RUN_MS;
     const startedAt = Date.now();
 
     const cutoff = new Date(Date.now() - 10 * 60_000);
@@ -186,7 +191,8 @@ export class PaymentsService {
         skipped += 1;
         continue;
       }
-      // Authenticated provider API (Authorization: Token secret) — never HMAC.
+      // Authenticated provider API (Authorization: Token secret) — never HMAC
+      // and never an unsigned callback body.
       const intention = await this.paymobClient.fetchIntention(ref);
       if (!intention) {
         skipped += 1;
@@ -204,6 +210,29 @@ export class PaymentsService {
         continue;
       }
 
+      if (!settlementBindsToAttempt(intention, settled, attempt)) {
+        skipped += 1;
+        this.logger.warn(
+          `Reconcile: intention ${ref} does not bind to payment ${attempt.id} / order ${attempt.orderId}`,
+        );
+        continue;
+      }
+
+      const paidCents = intFromUnknown(settled.amount_cents);
+      const currency = currencyCode(settled.currency);
+      const expectedCurrency = attempt.currency.trim().toUpperCase();
+      if (
+        paidCents === null ||
+        paidCents !== attempt.amountCents ||
+        (currency !== null && currency !== expectedCurrency)
+      ) {
+        skipped += 1;
+        this.logger.warn(
+          `Reconcile: amount/currency mismatch for payment ${attempt.id} (paid=${String(settled.amount_cents)} ${String(settled.currency)})`,
+        );
+        continue;
+      }
+
       if (dryRun) {
         wouldApply += 1;
         this.logger.log(
@@ -213,8 +242,9 @@ export class PaymentsService {
       }
 
       try {
-        await this.applyVerifiedCallback(settled, { obj: settled });
-        applied += 1;
+        const outcome = await this.applyAuthenticatedSettlement(attempt, settled, paidCents);
+        if (outcome === 'applied') applied += 1;
+        else skipped += 1;
       } catch (err) {
         skipped += 1;
         this.logger.warn(
@@ -227,6 +257,35 @@ export class PaymentsService {
       `Reconcile done dryRun=${dryRun} scanned=${attempts.length} applied=${applied} wouldApply=${wouldApply} skipped=${skipped}`,
     );
     return { scanned: attempts.length, applied, wouldApply, skipped };
+  }
+
+  /**
+   * Applies a settlement that was read from the authenticated intention GET.
+   * The payment row is the one we polled — ids inside the payload cannot
+   * redirect the update onto a different attempt.
+   */
+  private async applyAuthenticatedSettlement(
+    attempt: { id: string; orderId: string; amountCents: number; currency: string },
+    settled: PaymobTransactionObject,
+    paidCents: number,
+  ): Promise<'applied' | 'skipped'> {
+    const resolved = await this.attachOrder({ id: attempt.id });
+    if (!resolved || resolved.order.id !== attempt.orderId) return 'skipped';
+    if (resolved.payment.amountCents !== attempt.amountCents) return 'skipped';
+    if (resolved.order.totalCents !== paidCents) return 'skipped';
+    if (resolved.order.paymentMethod !== PaymentMethod.ONLINE) return 'skipped';
+
+    const result = await this.confirmPayment(
+      resolved.order,
+      resolved.payment,
+      idToString(settled.id),
+      paidCents,
+      {
+        source: 'paymob-intention-reconcile',
+        transaction: settled,
+      },
+    );
+    return result.reason === 'PAID' ? 'applied' : 'skipped';
   }
 
   /**
@@ -1306,8 +1365,11 @@ function isTrue(value: unknown): boolean {
 }
 
 /**
- * QA-0010: Paymob intention GET may expose settled txns under several shapes.
- * Prefer `transactions[]`, then singular `transaction`, then intention-level success.
+ * QA-0010: Paymob intention GET may omit `transactions[]`.
+ * Prefer that array, then a singular `transaction`, then an explicit paid
+ * intention (`confirmed` / paid status) with amount taken from `intention_detail`.
+ * The intention id is never used as a transaction id — a later webhook carries
+ * the real txn id and must still be able to match.
  */
 export function extractSettledTransaction(
   intention: Record<string, unknown>,
@@ -1315,44 +1377,95 @@ export function extractSettledTransaction(
   const list = Array.isArray(intention.transactions)
     ? (intention.transactions as PaymobTransactionObject[])
     : [];
-  const fromList = list.find((t) => t && typeof t === 'object' && isTrue(t.success));
+  const fromList = list.find(
+    (t) => t && typeof t === 'object' && isTrue(t.success) && !isTrue(t.pending),
+  );
   if (fromList) return fromList;
 
-  const singular = intention.transaction;
-  if (singular && typeof singular === 'object' && isTrue((singular as PaymobTransactionObject).success)) {
-    return singular as PaymobTransactionObject;
-  }
+  const singular = firstSuccessfulTxn(intention.transaction);
+  if (singular) return singular;
+
+  const detail = asRecord(intention.intention_detail);
+  const nested = firstSuccessfulTxn(detail?.transaction);
+  if (nested) return nested;
 
   const statusText = coerceString(
     intention.payment_status ?? intention.status ?? intention.intention_status,
   )
     .trim()
     .toLowerCase();
+  // `confirmed` is Paymob's paid flag on the intention. `processed` alone is not.
   const paidish =
     isTrue(intention.success) ||
+    isTrue(intention.confirmed) ||
     statusText === 'paid' ||
     statusText === 'successful' ||
     statusText === 'success';
   if (!paidish) return null;
 
-  // Synthesize a callback-shaped object so amount/currency checks still run.
-  const extras =
-    intention.extras && typeof intention.extras === 'object'
-      ? (intention.extras as Record<string, unknown>)
-      : {};
+  const extras = flattenExtras(intention.extras);
+  const txnId = intention.transaction_id ?? detail?.transaction_id ?? extras.transaction_id;
   return {
-    id: intention.id ?? intention.transaction_id ?? extras.paymentId,
+    id: txnId,
     success: true,
-    amount_cents: intention.amount_cents ?? intention.amount ?? extras.amount_cents,
-    currency: intention.currency ?? 'EGP',
-    order: intention.order,
+    pending: false,
+    amount_cents: intention.amount_cents ?? intention.amount ?? detail?.amount ?? extras.amount_cents,
+    currency: intention.currency ?? detail?.currency ?? extras.currency ?? 'EGP',
+    order: {
+      merchant_order_id: intention.special_reference ?? extras.paymentId,
+    },
     payment_key_claims: {
       extra: {
-        paymentId: extras.paymentId,
+        paymentId: extras.paymentId ?? intention.special_reference,
         orderId: extras.orderId,
       },
     },
   } as PaymobTransactionObject;
+}
+
+/**
+ * Ids echoed by Paymob must agree with the payment row whose `providerRef`
+ * we fetched. Missing ids are fine (the authenticated GET is the binding).
+ * A present id that points somewhere else is refused.
+ */
+export function settlementBindsToAttempt(
+  intention: Record<string, unknown>,
+  settled: PaymobTransactionObject,
+  attempt: { id: string; orderId: string },
+): boolean {
+  const extras = flattenExtras(intention.extras);
+  const claims = asRecord(settled.payment_key_claims?.extra);
+  const paymentIds = [
+    idToString(intention.special_reference),
+    idToString(extras.paymentId),
+    idToString(settled.order?.merchant_order_id),
+    idToString(claims?.paymentId),
+  ];
+  const orderIds = [idToString(extras.orderId), idToString(claims?.orderId)];
+  return idsAgree(paymentIds, attempt.id) && idsAgree(orderIds, attempt.orderId);
+}
+
+function idsAgree(values: Array<string | null>, expected: string): boolean {
+  return values.every((value) => value === null || value === expected);
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+}
+
+function firstSuccessfulTxn(value: unknown): PaymobTransactionObject | null {
+  const record = asRecord(value);
+  if (!record || !isTrue(record.success) || isTrue(record.pending)) return null;
+  return record as PaymobTransactionObject;
+}
+
+/** Paymob echoes creation extras either flat or under `creation_extras`. */
+function flattenExtras(value: unknown): Record<string, unknown> {
+  const extras = asRecord(value) ?? {};
+  const creation = asRecord(extras.creation_extras) ?? {};
+  return { ...creation, ...extras };
 }
 
 /**
