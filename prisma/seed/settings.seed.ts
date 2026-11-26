@@ -8,7 +8,7 @@ import { createIfMissing, seedLog } from './seed-utils.js';
  * Keys mirror src/modules/settings/settings.keys.ts — keep both in sync.
  */
 const DEFAULTS: Array<{ key: string; value: unknown }> = [
-  { key: 'store.name', value: 'Exir Labs' },
+  { key: 'store.name', value: 'Elixir Labs' },
   { key: 'store.currency', value: 'EGP' },
   { key: 'pricing.vatPercent', value: 0 },
   { key: 'shipping.freeShippingThresholdCents', value: 0 },

@@ -14,7 +14,7 @@ ts-node is deliberately not used: its ESM loader hits
 | 1    | `categories.seed.ts`       | 5 categories                                          |
 | 2    | `products.seed.ts`         | 5 products (one per category)                         |
 | 3    | `discounts-offers.seed.ts` | 1 discount, 1 GIFT offer, 1 BUNDLE_PRICE offer        |
-| 4    | `coupons.seed.ts`          | `WELCOME10`, `EXIR50`, `FREESHIP`                     |
+| 4    | `coupons.seed.ts`          | `WELCOME10`, `ELIXIR50`, `FREESHIP`                   |
 | 5    | `shipping-zones.seed.ts`   | the 27 Egyptian governorates                          |
 | 6    | `settings.seed.ts`         | default settings (keys mirror `settings.keys.ts`)     |
 | 7    | `admin.seed.ts`            | one admin, only from `ADMIN_EMAIL` / `ADMIN_PASSWORD` |

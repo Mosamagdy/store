@@ -11,7 +11,7 @@ export const SettingKeys = {
 export type SettingKey = (typeof SettingKeys)[keyof typeof SettingKeys];
 
 export const SETTING_DEFAULTS: Record<SettingKey, unknown> = {
-  [SettingKeys.STORE_NAME]: 'Exir Labs',
+  [SettingKeys.STORE_NAME]: 'Elixir Labs',
   [SettingKeys.STORE_CURRENCY]: 'EGP',
   [SettingKeys.VAT_PERCENT]: 0,
   [SettingKeys.FREE_SHIPPING_THRESHOLD_CENTS]: 0,

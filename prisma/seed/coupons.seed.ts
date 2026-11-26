@@ -14,7 +14,7 @@ const COUPONS: Array<{
   firstOrderOnly: boolean;
 }> = [
   { code: 'WELCOME10', type: 'PERCENT', value: 10, maxDiscountCents: 50_000, minSubtotalCents: null, firstOrderOnly: false },
-  { code: 'EXIR50', type: 'FIXED', value: 5_000, maxDiscountCents: null, minSubtotalCents: 20_000, firstOrderOnly: false },
+  { code: 'ELIXIR50', type: 'FIXED', value: 5_000, maxDiscountCents: null, minSubtotalCents: 20_000, firstOrderOnly: false },
   { code: 'FREESHIP', type: 'FREE_SHIPPING', value: 0, maxDiscountCents: null, minSubtotalCents: 30_000, firstOrderOnly: true },
 ];
 

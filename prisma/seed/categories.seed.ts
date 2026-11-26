@@ -2,7 +2,7 @@ import type { SeedClient } from './seed-utils.js';
 import { createIfMissing, seedLog } from './seed-utils.js';
 
 /**
- * Exir Labs Category Tree.
+ * Elixir Labs category tree.
  */
 const CATEGORIES: Array<{ slug: string; nameAr: string; nameEn: string; sortOrder: number; image?: string; isActive: boolean }> = [
   { slug: 'skincare', nameAr: 'العناية بالبشرة والنضارة', nameEn: 'Skincare & Glow', sortOrder: 1, image: '/luxury_beauty_and_wellness_botanic.webp', isActive: true },

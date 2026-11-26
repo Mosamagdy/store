@@ -92,8 +92,8 @@ export function configureApp(app: NestExpressApplication): void {
   app.enableShutdownHooks();
 
   const swaggerConfig = new DocumentBuilder()
-    .setTitle('Exir Labs Backend')
-    .setDescription('Exir Labs e-commerce API')
+    .setTitle('Elixir Labs Backend')
+    .setDescription('Elixir Labs e-commerce API')
     .setVersion('1.0')
     .addBearerAuth()
     .addApiKey({ type: 'apiKey', name: 'X-Cart-Token', in: 'header' }, 'cart-token')

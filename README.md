@@ -1,6 +1,6 @@
-# Exir Labs — Backend
+# Elixir Labs — Backend (إكسير)
 
-NestJS 12 REST API for the Exir Labs e-commerce store: catalog, pricing, cart, checkout, orders,
+NestJS 12 REST API for the Elixir / إكسير store: catalog, pricing, cart, checkout, orders,
 Paymob payments, admin back office, and scheduled jobs, on Supabase Postgres through Prisma.
 
 - **Runtime:** Node.js ≥ 22.12 (`nodenext` module resolution), TypeScript 6, NestJS 12, Prisma 6
@@ -32,8 +32,8 @@ Read this before trusting any green checkmark — it is the honest state of the 
 
 | Command                                                   | Result                                                                                |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `npx tsc -p tsconfig.json --noEmit`                       | ✅ exit 0 (covers `src/`, `test/`, `prisma/seed/`)                                    |
-| `npm run lint` (`oxlint --type-aware src/ test/ prisma/`) | ✅ exit 0 — 0 errors, 3 pre-existing warnings                                         |
+| `npx tsc -p tsconfig.json --noEmit`                       | ❌ exit 2 on `qa-fixes` (QA-0047, re-run 2026-11-26). `ProductUpdatedPayload` is not a `Record<string, unknown>` in `activate-scheduled-products.job.ts` and `admin-products.service.ts`; `reconcile-pending-payments.job.ts` returns a summary where `Promise<void>` is required; `inventory.service.spec.ts` mocks omit `findFirstOrThrow`. |
+| `npm run lint` (`oxlint --type-aware src/ test/ prisma/`) | ✅ exit 0 — warnings only. Unused `Role` / `ADMIN_ONLY_ROLES` imports removed (QA-0019). Remaining warnings are outside that fix. |
 | `npm run build` (`nest build`)                            | ✅ exit 0                                                                             |
 | `npx prisma validate`                                     | ✅ exit 0 — "The schema is valid"                                                     |
 | `npx prisma generate`                                     | ✅ exit 0 — client generated (v6.1.0)                                                 |

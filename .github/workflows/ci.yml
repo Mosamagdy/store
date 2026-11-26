@@ -17,6 +17,7 @@ jobs:
       - run: npm ci
       - run: npx prisma generate
       - run: npm run lint
+      - run: npm run check:brand
       - run: npm test -- --ci --no-coverage
       - run: npm run build
       - name: npm audit (warn)

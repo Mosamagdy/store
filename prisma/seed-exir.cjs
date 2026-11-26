@@ -239,7 +239,7 @@ const PRODUCTS = [
 ];
 
 async function main() {
-  console.log('Seeding Exir Labs real data into database...');
+  console.log('Seeding Elixir Labs real data into database...');
 
   // 1. Deactivate old placeholder categories (toys)
   await prisma.category.updateMany({
@@ -383,7 +383,7 @@ async function main() {
     }
   }
 
-  console.log('Successfully seeded Exir Labs categories and products!');
+  console.log('Successfully seeded Elixir Labs categories and products!');
 }
 
 main()

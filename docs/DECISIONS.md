@@ -1,6 +1,6 @@
 # Decisions & assumptions
 
-This is the running record of the choices made while building the Exir Labs backend,
+This is the running record of the choices made while building the Elixir Labs backend,
 including every place where the specification was silent and I had to pick a behaviour.
 Each entry states the decision, the reason, and what was rejected — so a reviewer can
 disagree with a specific point instead of re-deriving the whole design.

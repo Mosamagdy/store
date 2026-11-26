@@ -1,4 +1,4 @@
-// Exir Labs backend — Prisma schema
+// Elixir Labs backend — Prisma schema
 // Datasource: Supabase PostgreSQL. DIRECT_URL is used for migrations when set.
 
 generator client {
