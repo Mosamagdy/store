@@ -34,10 +34,12 @@ import { JwtAuthGuard } from './common/guards/jwt-auth.guard.js';
 import { RolesGuard } from './common/guards/roles.guard.js';
 import { ThrottlerBehindProxyGuard } from './common/guards/throttler-behind-proxy.guard.js';
 import { RedisThrottlerStorage } from './common/throttling/redis-throttler.storage.js';
+import { ThrottlingModule } from './common/throttling/throttling.module.js';
 
 @Module({
   imports: [
     AppConfigModule,
+    ThrottlingModule,
     PrismaModule,
     CatalogueModule,
     RealtimeModule,
@@ -46,7 +48,7 @@ import { RedisThrottlerStorage } from './common/throttling/redis-throttler.stora
     NotificationsModule,
     ScheduleModule.forRoot(),
     ThrottlerModule.forRootAsync({
-      imports: [AppConfigModule],
+      imports: [ThrottlingModule],
       inject: [RedisThrottlerStorage],
       useFactory: (storage: RedisThrottlerStorage) => ({
         throttlers: [{ name: 'default', ttl: 60_000, limit: 100 }],
@@ -76,7 +78,6 @@ import { RedisThrottlerStorage } from './common/throttling/redis-throttler.stora
     HealthModule,
   ],
   providers: [
-    RedisThrottlerStorage,
     // Order matters: auth resolves the user, then role enforcement runs.
     { provide: APP_GUARD, useClass: ThrottlerBehindProxyGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
