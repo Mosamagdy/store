@@ -50,10 +50,17 @@ export class CatalogStreamController {
     const version = await this.catalogVersion.get();
     this.writeEvent(res, 'catalog.version', { version }, `v-${version}`);
 
+    // Always hint clients to reconcile after connect (covers PF-0002 deferral gap
+    // and Last-Event-ID reconnects — EventSource may omit the header on first open).
     const lastId = req.headers['last-event-id'];
-    if (typeof lastId === 'string' && lastId.length > 0) {
-      this.writeEvent(res, 'resync', { reason: 'last-event-id', lastId, version }, `resync-${Date.now()}`);
-    }
+    const reason =
+      typeof lastId === 'string' && lastId.length > 0 ? 'last-event-id' : 'connect';
+    this.writeEvent(
+      res,
+      'resync',
+      { reason, lastId: typeof lastId === 'string' ? lastId : null, version },
+      `resync-${Date.now()}`,
+    );
 
     let buffer: DomainEvent[] = [];
     let flushTimer: ReturnType<typeof setTimeout> | null = null;

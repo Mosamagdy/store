@@ -1,5 +1,5 @@
 import { Controller, Get, Param, Query, UseInterceptors } from '@nestjs/common';
-import { SkipThrottle } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
 import { CatalogueHttpCacheInterceptor } from '../../common/interceptors/catalogue-http-cache.interceptor.js';
 import { ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { Public } from '../../common/decorators/current-user.decorator.js';
@@ -9,15 +9,22 @@ import { ParseUuidOrSlugPipe } from '../../common/pipes/parse-uuid-or-slug.pipe.
 import { ProductsService } from './products.service.js';
 import { ListProductsQueryDto } from './dto/list-products-query.dto.js';
 
+/**
+ * FIN-0003 / RT-0006: public catalogue is cached (s-maxage) but must not be unlimited.
+ * Generous per-IP budget covers SSR + SSE inject fan-out without SkipThrottle.
+ */
+const PUBLIC_CATALOGUE_THROTTLE = { default: { limit: 600, ttl: 60_000 } } as const;
+const PUBLIC_DETAIL_THROTTLE = { default: { limit: 1200, ttl: 60_000 } } as const;
+
 @ApiTags('products')
 @Controller('products')
-@SkipThrottle() // public catalogue reads must not 429 under SSR + SSE inject fan-out (RT)
 @UseInterceptors(CatalogueHttpCacheInterceptor)
 export class ProductsController {
   constructor(private readonly products: ProductsService) {}
 
   @Public()
   @Get()
+  @Throttle(PUBLIC_CATALOGUE_THROTTLE)
   @ApiOperation({ summary: 'List live products (filter/sort/search/paginate)' })
   @ApiQuery({ name: 'lang', required: false, enum: ['ar', 'en'] })
   list(@Query() query: ListProductsQueryDto, @Lang() lang: LangType) {
@@ -26,6 +33,7 @@ export class ProductsController {
 
   @Public()
   @Get('sync')
+  @Throttle(PUBLIC_CATALOGUE_THROTTLE)
   @ApiOperation({ summary: 'Lightweight catalog sync status for real-time storefront revalidation' })
   sync() {
     return this.products.getLatestCatalogSync();
@@ -33,6 +41,7 @@ export class ProductsController {
 
   @Public()
   @Get('slugs')
+  @Throttle(PUBLIC_CATALOGUE_THROTTLE)
   @ApiOperation({ summary: 'All LIVE product slugs (cursor-paginated, for sitemap)' })
   @ApiQuery({ name: 'cursor', required: false, description: 'updatedAt ISO cursor' })
   @ApiQuery({ name: 'limit', required: false, type: Number })
@@ -46,6 +55,7 @@ export class ProductsController {
 
   @Public()
   @Get(':idOrSlug')
+  @Throttle(PUBLIC_DETAIL_THROTTLE)
   @ApiOperation({ summary: 'Product detail by id (uuid) or slug' })
   @ApiQuery({ name: 'lang', required: false, enum: ['ar', 'en'] })
   detail(
@@ -57,6 +67,7 @@ export class ProductsController {
 
   @Public()
   @Get(':id/recommendations')
+  @Throttle(PUBLIC_CATALOGUE_THROTTLE)
   @ApiOperation({ summary: 'Recommended products for a given product id' })
   @ApiQuery({ name: 'lang', required: false, enum: ['ar', 'en'] })
   recommendations(@Param('id') id: string, @Lang() lang: LangType) {
