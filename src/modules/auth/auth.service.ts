@@ -3,10 +3,12 @@ import {
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Role, UserStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { hashPassword, verifyPassword } from '../../common/utils/hash.util.js';
 import { TokenService, type AuthTokens, type TokenUser } from './token.service.js';
+import { UserStatusCacheService } from './user-status-cache.service.js';
 import type { RegisterDto } from './dto/register.dto.js';
 import type { LoginDto } from './dto/login.dto.js';
 import type { ClaimAccountDto } from './dto/claim-account.dto.js';
@@ -27,6 +29,8 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly tokens: TokenService,
+    private readonly config: ConfigService,
+    private readonly userStatus: UserStatusCacheService,
   ) {}
 
   async register(dto: RegisterDto): Promise<AuthResult> {
@@ -78,6 +82,37 @@ export class AuthService {
 
   async logoutAll(userId: string): Promise<void> {
     await this.tokens.revokeAllForUser(userId);
+    await this.userStatus.invalidateAccessTokens(userId);
+  }
+
+  /** Always returns ok; reset token is only echoed in non-production for local QA. */
+  async forgotPassword(email: string): Promise<{ ok: true; resetToken?: string }> {
+    const user = await this.prisma.user.findFirst({
+      where: {
+        email: email.toLowerCase(),
+        isGuest: false,
+        status: UserStatus.ACTIVE,
+      },
+      select: { id: true },
+    });
+    let resetToken: string | undefined;
+    if (user) {
+      resetToken = await this.tokens.createPasswordResetToken(user.id);
+    }
+    const isProd = this.config.get<boolean>('app.isProd') === true;
+    if (!isProd && resetToken) {
+      return { ok: true, resetToken };
+    }
+    return { ok: true };
+  }
+
+  async resetPassword(token: string, newPassword: string): Promise<{ ok: true }> {
+    const userId = await this.tokens.consumePasswordResetToken(token);
+    await this.tokens.setPassword(userId, newPassword);
+    await this.tokens.revokeAllForUser(userId);
+    await this.userStatus.invalidateAccessTokens(userId);
+    await this.userStatus.bust(userId);
+    return { ok: true };
   }
 
   /**

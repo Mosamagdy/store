@@ -212,6 +212,45 @@ export class TokenService {
     });
   }
 
+  /** Issue a one-time password-reset token (prior unrevoked resets for the user are cleared). */
+  async createPasswordResetToken(userId: string): Promise<string> {
+    await this.prisma.authToken.updateMany({
+      where: { userId, type: TokenType.PASSWORD_RESET, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    const raw = randomToken(48);
+    await this.prisma.authToken.create({
+      data: {
+        userId,
+        type: TokenType.PASSWORD_RESET,
+        tokenHash: sha256Hex(raw),
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      },
+    });
+    return raw;
+  }
+
+  /** Validate and consume a password-reset token; returns the user id once. */
+  async consumePasswordResetToken(raw: string): Promise<string> {
+    const stored = await this.prisma.authToken.findUnique({
+      where: { tokenHash: sha256Hex(raw) },
+    });
+    if (
+      !stored ||
+      stored.type !== TokenType.PASSWORD_RESET ||
+      stored.revokedAt ||
+      stored.expiresAt < new Date() ||
+      !stored.userId
+    ) {
+      throw new UnauthorizedException('Invalid or expired reset token');
+    }
+    await this.prisma.authToken.update({
+      where: { id: stored.id },
+      data: { revokedAt: new Date() },
+    });
+    return stored.userId;
+  }
+
   /** Persist a password hash for a (guest) user upgrading their account. */
   async setPassword(userId: string, plain: string): Promise<void> {
     await this.prisma.user.update({

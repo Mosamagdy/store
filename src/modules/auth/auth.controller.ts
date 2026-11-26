@@ -17,9 +17,11 @@ import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import {
   claimAccountThrottleKey,
+  forgotPasswordThrottleKey,
   loginThrottleKey,
   refreshThrottleKey,
   registerThrottleKey,
+  resetPasswordThrottleKey,
 } from '../../common/throttling/throttle-keys.util.js';
 import { AuthService, type AuthResult } from './auth.service.js';
 import { Public } from '../../common/decorators/current-user.decorator.js';
@@ -29,6 +31,8 @@ import { RegisterDto } from './dto/register.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RefreshTokenDto } from './dto/refresh-token.dto.js';
 import { ClaimAccountDto } from './dto/claim-account.dto.js';
+import { ForgotPasswordDto } from './dto/forgot-password.dto.js';
+import { ResetPasswordDto } from './dto/reset-password.dto.js';
 import {
   clearRefreshCookie,
   readRefreshCookie,
@@ -157,6 +161,28 @@ export class AuthController {
   @ApiOperation({ summary: 'Guest converts an order claim token into an account' })
   async claim(@Body() dto: ClaimAccountDto, @Res({ passthrough: true }) res: Response) {
     return this.withRefreshCookie(res, await this.auth.claimAccount(dto));
+  }
+
+  @Public()
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({
+    default: { limit: 3, ttl: 60_000, generateKey: forgotPasswordThrottleKey },
+  })
+  @ApiOperation({ summary: 'Request a password reset email (always returns ok)' })
+  forgotPassword(@Body() dto: ForgotPasswordDto) {
+    return this.auth.forgotPassword(dto.email);
+  }
+
+  @Public()
+  @Post('reset-password')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({
+    default: { limit: 3, ttl: 60_000, generateKey: resetPasswordThrottleKey },
+  })
+  @ApiOperation({ summary: 'Set a new password using a one-time reset token' })
+  resetPassword(@Body() dto: ResetPasswordDto) {
+    return this.auth.resetPassword(dto.token, dto.newPassword);
   }
 
   @ApiBearerAuth()

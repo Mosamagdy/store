@@ -32,6 +32,16 @@ export const changePasswordThrottleKey: ThrottlerGenerateKeyFunction = (context,
 export const claimAccountThrottleKey: ThrottlerGenerateKeyFunction = (context, tracker, name) =>
   markFailClosedKey(routeScopedKey('AuthController-claim', tracker, name));
 
+export const forgotPasswordThrottleKey: ThrottlerGenerateKeyFunction = (context, tracker, name) => {
+  const email = bodyField(context, 'email');
+  return markFailClosedKey(
+    routeScopedKey(`AuthController-forgotPassword-${email}`, tracker, name),
+  );
+};
+
+export const resetPasswordThrottleKey: ThrottlerGenerateKeyFunction = (context, tracker, name) =>
+  markFailClosedKey(routeScopedKey('AuthController-resetPassword', tracker, name));
+
 /** Per-IP + per-orderId, fail-closed — guest contact/token probing stays expensive (QA-0031). */
 export const paymentCreateThrottleKey: ThrottlerGenerateKeyFunction = (context, tracker, name) => {
   const orderId = bodyField(context, 'orderId');
