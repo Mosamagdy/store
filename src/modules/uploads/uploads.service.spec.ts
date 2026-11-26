@@ -115,10 +115,74 @@ describe('UploadsService', () => {
 
     await expect(
       service.uploadFile({
+        buffer: Buffer.from('%PDF-1.4\n<script>alert(1)</script>\n%%EOF\n'),
+        originalname: 'polyglot.pdf',
+        mimetype: 'application/pdf',
+      }),
+    ).rejects.toThrow(/HTML content is not allowed/);
+
+    await expect(
+      service.uploadFile({
         buffer: Buffer.from('not-a-pdf'),
         originalname: 'x.pdf',
         mimetype: 'application/pdf',
       }),
     ).rejects.toThrow(/does not look like a PDF/);
+
+    const pdf = Buffer.from('%PDF-1.7\n1 0 obj<<>>endobj\n%%EOF\n');
+    await service.uploadFile({ buffer: pdf, originalname: 'ok.pdf', mimetype: 'application/octet-stream' });
+    expect(driver.saved[0]).toMatchObject({ extension: 'pdf', mimeType: 'application/pdf' });
+  });
+
+  it('sniffs CSV text and rejects HTML or binary disguised as csv (QA-0048)', async () => {
+    const { service, driver } = setup();
+    await service.uploadFile({
+      buffer: Buffer.from('sku,qty\nEXR-1,2\n'),
+      originalname: 'stock.csv',
+      mimetype: 'application/octet-stream',
+    });
+    expect(driver.saved[0]).toMatchObject({ extension: 'csv', mimeType: 'text/csv' });
+
+    await expect(
+      service.uploadFile({
+        buffer: Buffer.from('<html><script>alert(1)</script></html>'),
+        originalname: 'evil.csv',
+        mimetype: 'text/csv',
+      }),
+    ).rejects.toThrow(/HTML content is not allowed/);
+
+    await expect(
+      service.uploadFile({
+        buffer: Buffer.from('sku,qty\n\0binary'),
+        originalname: 'evil.csv',
+        mimetype: 'text/csv',
+      }),
+    ).rejects.toThrow(/CSV must be text/);
+  });
+
+  it('sniffs JSON and rejects HTML or invalid JSON (QA-0048)', async () => {
+    const { service, driver } = setup();
+    await service.uploadFile({
+      buffer: Buffer.from('{"sku":"EXR-1","qty":2}\n'),
+      originalname: 'feed.json',
+      mimetype: 'text/plain',
+    });
+    expect(driver.saved[0]).toMatchObject({ extension: 'json', mimeType: 'application/json' });
+
+    await expect(
+      service.uploadFile({
+        buffer: Buffer.from('<!DOCTYPE html><html></html>'),
+        originalname: 'page.json',
+        mimetype: 'application/json',
+      }),
+    ).rejects.toThrow(/HTML content is not allowed/);
+
+    await expect(
+      service.uploadFile({
+        buffer: Buffer.from('{not json'),
+        originalname: 'broken.json',
+        mimetype: 'application/json',
+      }),
+    ).rejects.toThrow(/does not look like JSON/);
   });
 });

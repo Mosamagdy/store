@@ -10,6 +10,7 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
 import { ResponseEnvelopeInterceptor } from './common/interceptors/response-envelope.interceptor.js';
 import { RequestIdInterceptor } from './common/interceptors/request-id.interceptor.js';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor.js';
+import { uploadStaticHeaders } from './modules/uploads/upload-static-headers.js';
 
 /**
  * Every HTTP-level concern the server exposes: prefix, static uploads, security
@@ -36,9 +37,8 @@ export function configureApp(app: NestExpressApplication): void {
   app.useStaticAssets(uploadDir, {
     prefix: '/uploads/',
     setHeaders: (res, filePath) => {
-      res.setHeader('X-Content-Type-Options', 'nosniff');
-      if (!/\.(webp|jpe?g|png|gif)$/i.test(filePath)) {
-        res.setHeader('Content-Disposition', 'attachment');
+      for (const [name, value] of Object.entries(uploadStaticHeaders(filePath))) {
+        res.setHeader(name, value);
       }
     },
   });
