@@ -18,6 +18,17 @@ jobs:
       - run: npx prisma generate
       - run: npm run lint
       - run: npm run check:brand
+      - run: npm run check:migrations
+      - name: migrate diff empty
+        env:
+          # CI uses a disposable Postgres service when configured; local/dev may skip.
+          SKIP_MIGRATE_DIFF: ${{ vars.SKIP_MIGRATE_DIFF }}
+        run: |
+          if [ "$SKIP_MIGRATE_DIFF" = "1" ]; then echo "skipped"; exit 0; fi
+          if [ -z "$SHADOW_DATABASE_URL" ]; then echo "no SHADOW_DATABASE_URL — checksum gate only"; exit 0; fi
+          out=$(npx prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma --shadow-database-url "$SHADOW_DATABASE_URL" || true)
+          echo "$out"
+          echo "$out" | grep -qi "No difference detected" || { echo "migrate diff not empty"; exit 1; }
       - run: npm test -- --ci --no-coverage
       - run: npm run build
       - name: npm audit (warn)

@@ -288,7 +288,7 @@ model Offer {
 
 /// Tracks which orders consumed an offer slot (mirrors CouponRedemption for maxUses).
 model OfferRedemption {
-  id        String   @id @default(uuid()) @db.Uuid
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   offerId   String   @db.Uuid
   offer     Offer    @relation(fields: [offerId], references: [id])
   orderId   String   @db.Uuid
@@ -568,7 +568,7 @@ model Payment {
 
 /// Provider webhook deliveries (deduped for idempotency audit).
 model WebhookEvent {
-  id            String   @id @default(uuid()) @db.Uuid
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   provider      String
   transactionId String
   eventKind     String

@@ -16,6 +16,7 @@
     "lint": "oxlint --type-aware src/ test/ prisma/",
     "knip": "knip",
     "check:brand": "node scripts/check-brand.mjs",
+    "check:migrations": "node scripts/check-immutable-migrations.mjs",
     "db:check": "prisma migrate status",
     "seed": "tsc -p tsconfig.seed.json && node dist-seed/seed.js",
     "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
