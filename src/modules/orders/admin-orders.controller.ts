@@ -12,9 +12,8 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { Role } from '@prisma/client';
 import { Roles } from '../../common/decorators/roles.decorator.js';
-import { ADMIN_PANEL_ROLES, ADMIN_ONLY_ROLES } from '../../common/constants/admin-roles.js';
+import { ADMIN_PANEL_ROLES } from '../../common/constants/admin-roles.js';
 import { CurrentUser } from '../../common/decorators/current-user.decorator.js';
 import { Lang } from '../../common/decorators/lang.decorator.js';
 import type { AuthenticatedUser } from '../../common/types/authenticated-user.type.js';

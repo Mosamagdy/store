@@ -1,0 +1,22 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    "src/main.ts",
+    "src/**/*.module.ts",
+    "src/**/*.controller.ts",
+    "src/common/decorators/**/*.ts",
+    "src/common/guards/**/*.ts",
+    "src/common/filters/**/*.ts",
+    "src/common/interceptors/**/*.ts",
+    "src/jobs/**/*.ts",
+    "prisma/seed/seed.ts",
+    "test/**/*.e2e-spec.ts",
+    "test/setup/**/*.ts"
+  ],
+  "project": ["src/**/*.ts", "test/**/*.ts", "prisma/seed/**/*.ts"],
+  "ignore": ["prisma/seed-exir.cjs", "db-diagnostic.cjs"],
+  "ignoreIssues": {
+    "src/common/decorators/public.decorator.ts": ["files", "exports", "types"],
+    "src/common/decorators/optional-auth.decorator.ts": ["files", "exports", "types"]
+  }
+}
