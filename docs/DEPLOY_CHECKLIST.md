@@ -19,6 +19,15 @@
 | `PAYMOB_*` | backend | **Live** keys (no `test_`). Integration IDs, HMAC. |
 | `ADMIN_API_URL` | admin build | HTTPS API `/api/v1`. Never set `ADMIN_ALLOW_LOOPBACK_API` in real prod. |
 | `UPLOAD_DRIVER` | backend | Prefer `s3`. `local` refused unless `ALLOW_LOCAL_UPLOADS_IN_PROD=true` (emergency only). |
+| `SSE_MAX_PER_IP` | backend | Max concurrent **catalogue** EventSource connections per client IP. **Default `40`** (carrier NAT / office friendly). Exceeded → HTTP **429**; storefront falls back to `/products/sync` polling. |
+| `SSE_MAX_GLOBAL` | backend | Max concurrent catalogue SSE connections process-wide. **Default `2000`**. Exceeded → HTTP **503**. |
+| `SSE_ADMIN_MAX_PER_IP` / `SSE_ADMIN_MAX_GLOBAL` | backend | Optional admin-stream caps (defaults 20 / min(500, SSE_MAX_GLOBAL)). |
+| `trust proxy` | backend | Nest sets Express `trust proxy = 1` in `app.setup.ts` so `req.ip` and `ThrottlerBehindProxyGuard` use the **leftmost** `X-Forwarded-For` hop. Put exactly one trusted reverse proxy (nginx / Supabase edge) in front; do not leave the API directly on the public internet with spoofable `X-Forwarded-For`. |
+
+### Rate limits & 429 behaviour (storefront)
+
+- Public catalogue: list **600/min**, detail **1200/min** per real client IP (same trust-proxy rules).
+- A catalogue **429** must not brick pages: list APIs return empty/cached fallback; PDP retries once then shows an Arabic “server busy — retry” screen (not 404). SSE **429/503** → storefront switches to 30s polling (paused when the tab is hidden).
 
 Paymob dashboard: webhook URL = `{APP_URL}/{API_PREFIX}/payments/paymob/webhook` (exact path from backend), return/callback URLs = storefront checkout success/fail pages. HMAC must match `PAYMOB_HMAC_SECRET`.
 

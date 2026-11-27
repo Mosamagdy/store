@@ -23,16 +23,27 @@ export class SseConnectionRegistryService {
     admin: { global: 0, perIp: new Map() },
   };
 
-  tryAcquire(
+  /** Peek without acquiring — used by capacity probes so clients can fall back to polling. */
+  wouldAllow(
     kind: SseStreamKind,
     ip: string,
     maxGlobal: number,
     maxPerIp: number,
   ): boolean {
     const slot = this.slots[kind];
-    if (slot.global >= maxGlobal || (slot.perIp.get(ip) ?? 0) >= maxPerIp) {
+    return slot.global < maxGlobal && (slot.perIp.get(ip) ?? 0) < maxPerIp;
+  }
+
+  tryAcquire(
+    kind: SseStreamKind,
+    ip: string,
+    maxGlobal: number,
+    maxPerIp: number,
+  ): boolean {
+    if (!this.wouldAllow(kind, ip, maxGlobal, maxPerIp)) {
       return false;
     }
+    const slot = this.slots[kind];
     slot.global += 1;
     slot.perIp.set(ip, (slot.perIp.get(ip) ?? 0) + 1);
     return true;

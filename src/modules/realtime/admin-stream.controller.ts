@@ -23,10 +23,9 @@ import { DomainEventsService, type DomainEvent } from './domain-events.service.j
 import { StreamTicketService } from './stream-ticket.service.js';
 import { SseConnectionRegistryService } from './sse-connection-registry.service.js';
 import { bindSseLifecycle, sseWrite } from './sse-session.util.js';
+import { adminSseCaps } from './sse-caps.js';
 
 const HEARTBEAT_MS = 25_000;
-const MAX_PER_IP = 5;
-const MAX_GLOBAL = 200;
 
 const ADMIN_TYPES = new Set([
   'order.created',
@@ -94,8 +93,14 @@ export class AdminStreamController {
     }
 
     const ip = req.ip || 'unknown';
-    if (!this.connections.tryAcquire('admin', ip, MAX_GLOBAL, MAX_PER_IP)) {
-      res.status(429).json({ message: 'Too many SSE connections' });
+    const { maxPerIp, maxGlobal } = adminSseCaps();
+    if (!this.connections.tryAcquire('admin', ip, maxGlobal, maxPerIp)) {
+      const snap = this.connections.snapshot('admin');
+      const status = snap.global >= maxGlobal ? 503 : 429;
+      res.status(status).json({
+        message: 'Too many SSE connections',
+        code: status === 503 ? 'SSE_GLOBAL_CAP' : 'SSE_PER_IP_CAP',
+      });
       return;
     }
 

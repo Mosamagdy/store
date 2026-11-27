@@ -7,12 +7,11 @@ import { DomainEventsService, type DomainEvent } from './domain-events.service.j
 import { CatalogVersionService } from './catalog-version.service.js';
 import { SseConnectionRegistryService } from './sse-connection-registry.service.js';
 import { bindSseLifecycle, sseWrite } from './sse-session.util.js';
+import { catalogSseCaps } from './sse-caps.js';
 
 const HEARTBEAT_MS = 25_000;
 const COALESCE_MS = 350;
 const MAX_COALESCE_BUFFER = 256;
-const MAX_PER_IP = 3;
-const MAX_GLOBAL = 500;
 
 const PUBLIC_TYPES = new Set([
   'product.updated',
@@ -37,12 +36,35 @@ export class CatalogStreamController {
 
   @Public()
   @SkipThrottle()
+  @Get('catalog/capacity')
+  @ApiOperation({ summary: 'Whether this client IP may open another catalogue SSE' })
+  catalogCapacity(@Req() req: Request) {
+    const ip = req.ip || 'unknown';
+    const { maxPerIp, maxGlobal } = catalogSseCaps();
+    const available = this.connections.wouldAllow('catalog', ip, maxGlobal, maxPerIp);
+    return {
+      available,
+      maxPerIp,
+      maxGlobal,
+      status: available ? 200 : 503,
+    };
+  }
+
+  @Public()
+  @SkipThrottle()
   @Get('catalog')
   @ApiOperation({ summary: 'Public catalogue SSE (coalesced + heartbeat)' })
   async catalog(@Req() req: Request, @Res() res: Response): Promise<void> {
     const ip = req.ip || 'unknown';
-    if (!this.connections.tryAcquire('catalog', ip, MAX_GLOBAL, MAX_PER_IP)) {
-      res.status(429).json({ message: 'Too many SSE connections' });
+    const { maxPerIp, maxGlobal } = catalogSseCaps();
+    if (!this.connections.tryAcquire('catalog', ip, maxGlobal, maxPerIp)) {
+      // 429 = per-IP / soft refusal; 503 when global saturated (ops signal).
+      const snap = this.connections.snapshot('catalog');
+      const status = snap.global >= maxGlobal ? 503 : 429;
+      res.status(status).json({
+        message: 'Too many SSE connections',
+        code: status === 503 ? 'SSE_GLOBAL_CAP' : 'SSE_PER_IP_CAP',
+      });
       return;
     }
 
