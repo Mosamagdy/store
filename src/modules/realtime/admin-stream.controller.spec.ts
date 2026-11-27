@@ -1,8 +1,17 @@
+/**
+ * QA-0001: admin SSE auth (Bearer + ticket). Mocks @nestjs/throttler so the
+ * controller can load under Jest's ESM vm (throttler pulls Nest CJS/ESM edges).
+ */
 import { Role } from '@prisma/client';
-import { JwtService } from '@nestjs/jwt';
 import { UnauthorizedException, ForbiddenException } from '@nestjs/common';
-import { AdminStreamController } from './admin-stream.controller.js';
 import { SseConnectionRegistryService } from './sse-connection-registry.service.js';
+
+await jest.unstable_mockModule('@nestjs/throttler', () => ({
+  SkipThrottle: () => () => undefined,
+  Throttle: () => () => undefined,
+}));
+
+const { AdminStreamController } = await import('./admin-stream.controller.js');
 
 describe('AdminStreamController (QA-0001)', () => {
   const events = { onEvent: jest.fn(() => () => undefined) };
@@ -18,7 +27,7 @@ describe('AdminStreamController (QA-0001)', () => {
   };
   let connections: SseConnectionRegistryService;
 
-  let controller: AdminStreamController;
+  let controller: InstanceType<typeof AdminStreamController>;
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -26,7 +35,7 @@ describe('AdminStreamController (QA-0001)', () => {
     controller = new AdminStreamController(
       events as never,
       tickets as never,
-      jwt as unknown as JwtService,
+      jwt as never,
       config as never,
       connections,
     );
