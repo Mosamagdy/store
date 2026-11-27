@@ -652,7 +652,12 @@ export class PaymentsService {
     if (!isNewEvent) {
       // QA-0053: prior delivery may have flipped PAID then died before PREPARING.
       // Resume the incomplete transition instead of no-oping forever.
-      return this.resumeIncompleteConfirmation(order, payment, txnId);
+      const paidCents = intFromUnknown(obj.amount_cents);
+      return this.resumeIncompleteConfirmation(order, payment, txnId, {
+        success,
+        paidCents,
+        raw,
+      });
     }
 
     if (pending && !success) {
@@ -734,7 +739,10 @@ export class PaymentsService {
           where: { paymobTransactionId: txnId },
           select: { id: true },
         });
-        if (seen) return { kind: 'DUPLICATE' as const };
+        // Same provider txn on a different attempt is a true duplicate delivery.
+        if (seen && seen.id !== payment.id) {
+          return { kind: 'DUPLICATE' as const };
+        }
       }
 
       // Only an order that is still unpaid AND still waiting for payment may be
@@ -1125,6 +1133,11 @@ export class PaymentsService {
     order: PayableOrder,
     payment: ResolvedDelivery['payment'],
     txnId: string | null,
+    resume?: {
+      success: boolean;
+      paidCents: number | null;
+      raw: Record<string, unknown>;
+    },
   ): Promise<WebhookResult> {
     const fresh = await this.prisma.order.findUnique({
       where: { id: order.id },
@@ -1184,6 +1197,17 @@ export class PaymentsService {
         `Resumed incomplete Paymob confirmation for ${order.orderNumber} (txn ${txnId ?? 'n/a'})`,
       );
       return { handled: true, reason: 'RESUMED' };
+    }
+    if (
+      resume?.success &&
+      resume.paidCents !== null &&
+      resume.paidCents === order.totalCents &&
+      resume.paidCents === payment.amountCents &&
+      fresh?.paymentMethod === PaymentMethod.ONLINE &&
+      fresh.paymentStatus === PaymentStatus.PENDING &&
+      fresh.status === OrderStatus.AWAITING_PAYMENT
+    ) {
+      return this.confirmPayment(order, payment, txnId, resume.paidCents, resume.raw);
     }
     return { handled: true, reason: 'DUPLICATE' };
   }
