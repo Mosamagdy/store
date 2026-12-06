@@ -1,0 +1,680 @@
+// Elixir Labs backend — Prisma schema
+// Datasource: Supabase PostgreSQL. DIRECT_URL is used for migrations when set.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ─────────────────────────── Enums (source of truth) ───────────────────────────
+
+enum Role {
+  ADMIN
+  STAFF
+  CUSTOMER
+}
+
+enum UserStatus {
+  ACTIVE
+  BLOCKED
+}
+
+enum TokenType {
+  REFRESH
+  CLAIM
+  PASSWORD_RESET
+}
+
+enum ProductStatus {
+  DRAFT
+  LIVE
+  SCHEDULED
+  ARCHIVED
+}
+
+enum DiscountType {
+  PERCENT
+  FIXED
+}
+
+enum OfferType {
+  GIFT
+  BUNDLE_PRICE
+}
+
+enum CouponType {
+  PERCENT
+  FIXED
+  FREE_SHIPPING
+}
+
+enum PaymentMethod {
+  COD
+  ONLINE
+}
+
+enum OrderStatus {
+  AWAITING_PAYMENT
+  PREPARING
+  SHIPPING
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
+enum StockChangeType {
+  RESERVE
+  RELEASE
+  DISPATCH
+  RETURN
+  ADJUST
+}
+
+// ─────────────────────────── Users & auth ───────────────────────────
+
+model User {
+  id           String          @id @default(uuid()) @db.Uuid
+  email        String          @unique
+  phone        String?
+  passwordHash String
+  name         String?
+  role         Role            @default(CUSTOMER)
+  status       UserStatus      @default(ACTIVE)
+  isGuest      Boolean         @default(false)
+  addresses    Address[]
+  tokens       AuthToken[]
+  carts        Cart[]
+  orders       Order[]
+  reviews      Review[]
+  wishlist     WishlistItem[]
+  auditLogs    AuditLog[]      @relation("AuditActor")
+  stockMoves   StockMovement[]
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@index([isGuest])
+}
+
+model Address {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @db.Uuid
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label        String?
+  receiverName String
+  phone        String
+  governorate  String
+  city         String?
+  street       String
+  building     String?
+  isDefault    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([userId])
+}
+
+/// Refresh / claim / password-reset tokens. Only the sha256 hash is stored.
+model AuthToken {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String?   @db.Uuid // null for CLAIM tokens (guest order, no account yet)
+  user       User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type       TokenType
+  tokenHash  String    @unique
+  familyId   String?   @db.Uuid // refresh-token family for rotation reuse detection
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  replacedBy String? // tokenHash of the successor (rotation chain)
+  orderId    String?   @db.Uuid // for CLAIM tokens
+  meta       Json?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, type])
+  @@index([familyId])
+  @@index([orderId])
+  @@index([expiresAt])
+}
+
+// ─────────────────────────── Catalog ───────────────────────────
+
+model Category {
+  id        String    @id @default(uuid()) @db.Uuid
+  slug      String    @unique
+  nameAr    String
+  nameEn    String
+  image     String?
+  sortOrder Int       @default(0)
+  isActive  Boolean   @default(true)
+  products  Product[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([isActive, sortOrder])
+}
+
+model Product {
+  id                  String        @id @default(uuid()) @db.Uuid
+  sku                 String        @unique
+  slug                String        @unique
+  nameAr              String
+  nameEn              String
+  descriptionAr       String?
+  descriptionEn       String?
+  categoryId          String        @db.Uuid
+  category            Category      @relation(fields: [categoryId], references: [id])
+  brand               String?
+  basePriceCents      Int // integer piastres
+  compareAtPriceCents Int? // "was" price for UI strikethrough
+  currency            String        @default("EGP")
+  status              ProductStatus @default(DRAFT)
+  scheduledAt         DateTime?
+  publishedAt         DateTime?
+
+  // inventory (invariants enforced by SQL CHECK constraints + StockReservationService only)
+  totalStock        Int  @default(0)
+  availableStock    Int  @default(0)
+  reservedStock     Int  @default(0)
+  lowStockThreshold Int  @default(5)
+  perOrderLimit     Int?
+
+  weightGrams Int?
+  ageRange    String?
+  ingredients Json? // [{name, note}]
+  usageSteps  Json? // [{title, body}]
+  faqs        Json? // [{q, a}]
+  specs       Json? // {key: value}
+
+  isFeatured  Boolean @default(false)
+  isPromo     Boolean @default(false)
+  soldCount   Int     @default(0)
+  ratingAvg   Float   @default(0)
+  ratingCount Int     @default(0)
+
+  images       ProductImage[]
+  discounts    DiscountProduct[]
+  reviews      Review[]
+  wishlist     WishlistItem[]
+  cartItems    CartItem[]
+  orderItems   OrderItem[]
+  offerRules   OfferRule[]
+  giftForRules OfferRule[]       @relation("OfferGiftProduct")
+  stockMoves   StockMovement[]
+
+  /** Soft-delete timestamp. Null = active. SKU/slug stay reserved (unique indexes unchanged). */
+  deletedAt DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, categoryId])
+  @@index([status, isFeatured])
+  @@index([status, isPromo])
+  @@index([status, deletedAt])
+  @@index([basePriceCents])
+  @@index([deletedAt])
+  @@index([soldCount])
+  @@index([updatedAt])
+}
+
+model ProductImage {
+  id        String  @id @default(uuid()) @db.Uuid
+  productId String  @db.Uuid
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  alt       String?
+  sortOrder Int     @default(0)
+  isPrimary Boolean @default(false)
+
+  @@index([productId, sortOrder])
+}
+
+// ─────────────────────────── Discounts / Offers / Coupons ───────────────────────────
+
+/// Campaign-level discount applied to a set of products.
+model Discount {
+  id        String            @id @default(uuid()) @db.Uuid
+  name      String
+  type      DiscountType
+  value     Int // PERCENT: 0-100; FIXED: piastres
+  startsAt  DateTime
+  endsAt    DateTime?
+  isActive  Boolean           @default(true)
+  products  DiscountProduct[]
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+
+  @@index([isActive, startsAt, endsAt])
+}
+
+model DiscountProduct {
+  discountId String   @db.Uuid
+  productId  String   @db.Uuid
+  discount   Discount @relation(fields: [discountId], references: [id], onDelete: Cascade)
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@id([discountId, productId])
+  @@index([productId])
+}
+
+/// Offer: GIFT (free product with qualifying items) or BUNDLE_PRICE (fixed bundle total).
+model Offer {
+  id          String           @id @default(uuid()) @db.Uuid
+  name        String
+  type        OfferType
+  startsAt    DateTime
+  endsAt      DateTime?
+  isActive    Boolean          @default(true)
+  priority    Int              @default(0) // higher wins when multiple offers apply
+  maxUses     Int? // global cap on orders using this offer
+  usedCount   Int              @default(0)
+  rules       OfferRule[]
+  redemptions OfferRedemption[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([isActive, type, startsAt, endsAt])
+}
+
+/// Tracks which orders consumed an offer slot (mirrors CouponRedemption for maxUses).
+model OfferRedemption {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  offerId   String   @db.Uuid
+  offer     Offer    @relation(fields: [offerId], references: [id])
+  orderId   String   @db.Uuid
+  released  Boolean  @default(false) // set true when the order is cancelled/expired
+  createdAt DateTime @default(now())
+
+  @@unique([offerId, orderId])
+  @@index([orderId])
+  @@index([offerId, released])
+}
+
+/// A single offer configuration: required items/quantity (+ gift product or bundle price).
+model OfferRule {
+  id                String   @id @default(uuid()) @db.Uuid
+  offerId           String   @db.Uuid
+  offer             Offer    @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  requiredProductId String?  @db.Uuid
+  requiredProduct   Product? @relation(fields: [requiredProductId], references: [id])
+  requiredQuantity  Int      @default(1)
+  giftProductId     String?  @db.Uuid
+  giftProduct       Product? @relation("OfferGiftProduct", fields: [giftProductId], references: [id])
+  giftQuantity      Int      @default(1)
+  bundlePriceCents  Int? // BUNDLE_PRICE only
+
+  @@index([offerId])
+}
+
+model Coupon {
+  id               String             @id @default(uuid()) @db.Uuid
+  code             String             @unique
+  type             CouponType
+  value            Int // PERCENT: 0-100; FIXED: piastres; FREE_SHIPPING: ignored
+  maxDiscountCents Int? // cap for PERCENT coupons
+  startsAt         DateTime
+  endsAt           DateTime?
+  isActive         Boolean            @default(true)
+  usageLimit       Int? // total redemptions
+  perUserLimit     Int?               @default(1)
+  minSubtotalCents Int?
+  firstOrderOnly   Boolean            @default(false)
+  categoryIds      Json? // string[] of category ids; null = all
+  productIds       Json? // string[] of product ids; null = all (eligibility scope)
+  redemptions      CouponRedemption[]
+  carts            Cart[]
+  orders           Order[]
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  @@index([isActive, startsAt, endsAt])
+}
+
+model CouponRedemption {
+  id          String   @id @default(uuid()) @db.Uuid
+  couponId    String   @db.Uuid
+  coupon      Coupon   @relation(fields: [couponId], references: [id])
+  userId      String?  @db.Uuid
+  /// Normalized guest email fingerprint when userId is null (QA-0044).
+  guestEmail  String?
+  /// Normalized guest phone fingerprint when userId is null (QA-0044).
+  guestPhone  String?
+  // weak reference to Order (avoids a circular FK with Order.coupon)
+  orderId     String?  @unique @db.Uuid
+  amountCents Int
+  released    Boolean  @default(false) // set true when the order is cancelled
+  createdAt   DateTime @default(now())
+
+  @@index([couponId])
+  @@index([couponId, userId])
+  @@index([couponId, guestEmail])
+  @@index([couponId, guestPhone])
+}
+
+// ─────────────────────────── Shipping & settings ───────────────────────────
+
+model ShippingZone {
+  id                String   @id @default(uuid()) @db.Uuid
+  code              String   @unique // governorate code
+  nameAr            String
+  nameEn            String
+  shippingCostCents Int
+  freeOverCents     Int? // free shipping threshold for this zone
+  etaMinDays        Int      @default(2)
+  etaMaxDays        Int      @default(5)
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([isActive])
+}
+
+model Setting {
+  id        String   @id @default(uuid()) @db.Uuid
+  key       String   @unique
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  entity    String // "Product" | "Order" | ...
+  entityId  String
+  action    String // "CREATE" | "UPDATE" | "STATUS_CHANGE" | ...
+  before    Json?
+  after     Json?
+  userId    String?  @db.Uuid
+  user      User?    @relation("AuditActor", fields: [userId], references: [id], onDelete: SetNull)
+  actorType String   @default("ADMIN") // ADMIN | SYSTEM | JOB
+  requestId String?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([userId, createdAt])
+}
+
+// ─────────────────────────── Cart ───────────────────────────
+
+model Cart {
+  id        String     @id @default(uuid()) @db.Uuid
+  userId    String?    @db.Uuid
+  user      User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String?    @unique // hashed X-Cart-Token for guest carts
+  couponId  String?    @db.Uuid
+  coupon    Coupon?    @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  items     CartItem[]
+  expiresAt DateTime? // stale guest carts are purged by a job
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@index([updatedAt])
+}
+
+model CartItem {
+  id            String   @id @default(uuid()) @db.Uuid
+  cartId        String   @db.Uuid
+  cart          Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  productId     String   @db.Uuid
+  product       Product  @relation(fields: [productId], references: [id])
+  quantity      Int      @default(1)
+  savedForLater Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([cartId, productId])
+}
+
+// ─────────────────────────── Orders ───────────────────────────
+
+model Order {
+  id           String  @id @default(uuid()) @db.Uuid
+  orderNumber  String  @unique // EX-00001-A7K3 (seq + public suffix; legacy EX-00001 still valid)
+  userId       String? @db.Uuid
+  user         User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  isGuest      Boolean @default(false)
+  guestEmail   String?
+  guestPhone   String?
+  claimTokenId String? @db.Uuid // AuthToken of type CLAIM issued to guest
+
+  status        OrderStatus   @default(AWAITING_PAYMENT)
+  paymentMethod PaymentMethod
+  paymentStatus PaymentStatus @default(PENDING)
+
+  // financial snapshot (integer piastres) — never recomputed after creation
+  subtotalCents      Int // sum of basePrice × qty
+  discountTotalCents Int // product discounts + offers + coupon combined
+  shippingCents      Int
+  totalCents         Int
+  currency           String @default("EGP")
+
+  couponId          String? @db.Uuid
+  coupon            Coupon? @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  couponCode        String? // snapshot for display
+  appliedOffers     Json? // [{offerId, name, type, discountCents}] breakdown
+  discountBreakdown Json? // per-line discount detail
+
+  // customer/address snapshot
+  receiverName    String
+  receiverPhone   String?
+  addressSnapshot Json // {governorate, city, street, building, ...} at time of order
+  governorate     String // denormalized for filtering
+  notes           String?
+
+  shippingCarrier        String?
+  shippingTrackingNumber String?
+  shippedAt              DateTime?
+  deliveredAt            DateTime?
+  cancelledAt            DateTime?
+  cancelReason           String?
+  expiresAt              DateTime? // AWAITING_PAYMENT deadline for online orders
+
+  idempotencyKey       String? @unique
+  /// sha256 of `user:<id>` or `cart:<token>` — required to replay the key.
+  idempotencyActorHash String?
+  items                OrderItem[]
+  payments       Payment[]
+  history        OrderStatusHistory[]
+  stockMoves     StockMovement[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, status])
+  @@index([status, expiresAt])
+  @@index([paymentStatus])
+  @@index([governorate])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id                  String   @id @default(uuid()) @db.Uuid
+  orderId             String   @db.Uuid
+  order               Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId           String?  @db.Uuid
+  product             Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  // snapshot fields
+  nameAr              String
+  nameEn              String
+  sku                 String
+  unitPriceCents      Int // base price at purchase time
+  lineDiscountCents   Int      @default(0) // product-discount + offer contribution for this line
+  finalUnitPriceCents Int // unit price after discounts (for display)
+  quantity            Int
+  isGift              Boolean  @default(false) // offer gifts are zero-price lines
+  totalCents          Int // finalUnitPriceCents × quantity (0 for gifts)
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+/// Append-only status history (also used by the tracking mapper).
+model OrderStatusHistory {
+  id        String       @id @default(uuid()) @db.Uuid
+  orderId   String       @db.Uuid
+  order     Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  from      OrderStatus? // null on creation
+  to        OrderStatus
+  actorType String       @default("ADMIN") // ADMIN | CUSTOMER | SYSTEM | JOB
+  actorId   String?
+  note      String?
+  createdAt DateTime     @default(now())
+
+  @@index([orderId, createdAt])
+}
+
+// ─────────────────────────── Payments ───────────────────────────
+
+model Payment {
+  id            String        @id @default(uuid()) @db.Uuid
+  orderId       String        @db.Uuid
+  order         Order         @relation(fields: [orderId], references: [id])
+  provider      String        @default("paymob")
+  /// Our Payment id is what is sent to Paymob as `special_reference`; this column
+  /// holds the INTENTION id the gateway returned for the attempt (`pi_test_…` /
+  /// `pi_live_…`). Nullable because the row is inserted as PENDING before the
+  /// gateway has answered, and stays null if the call fails.
+  providerRef   String?       @unique
+  /// Paymob's own order id for the intention (`io_test_…`), received as
+  /// `obj.order.id` on the callback. Second correlation channel when
+  /// `special_reference` comes back empty for a given payment method.
+  paymobOrderId String?
+  /// Paymob TRANSACTION id (`obj.id`) — one per captured payment, and the
+  /// idempotency anchor that stops a redelivered callback from confirming twice.
+  paymobTransactionId String? @unique
+  amountCents   Int
+  currency      String        @default("EGP")
+  status        PaymentStatus @default(PENDING)
+  paidAt        DateTime?
+  failureReason String?
+  rawWebhook    Json? // last processed webhook payload (sanitized)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  @@index([orderId])
+  @@index([paymobOrderId])
+}
+
+/// Provider webhook deliveries (deduped for idempotency audit).
+model WebhookEvent {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  provider      String
+  transactionId String
+  eventKind     String
+  payload       Json?
+  createdAt     DateTime @default(now())
+
+  @@unique([provider, transactionId, eventKind])
+  @@index([createdAt])
+}
+
+// ─────────────────────────── Inventory ───────────────────────────
+
+/// Append-only stock ledger. Only StockLedgerService writes here.
+model StockMovement {
+  id            String          @id @default(uuid()) @db.Uuid
+  productId     String          @db.Uuid
+  product       Product         @relation(fields: [productId], references: [id])
+  type          StockChangeType
+  quantityDelta Int // +in / -out on availableStock (see service semantics)
+  reasonCode    String // CHECKOUT_RESERVE | CHECKOUT_RELEASE | ORDER_DISPATCH | ORDER_RETURN | ADMIN_ADJUST | ...
+  refType       String? // "Order" | "Admin"
+  refId         String?
+  orderId       String?         @db.Uuid
+  order         Order?          @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  userId        String?         @db.Uuid
+  user          User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  stockAfter    Int // availableStock after the movement (audit anchor)
+  meta          Json?
+  createdAt     DateTime        @default(now())
+
+  @@index([productId, createdAt])
+  @@index([orderId])
+}
+
+// ─────────────────────────── Phase 10 (optional surfaces) ───────────────────────────
+
+model Review {
+  id          String   @id @default(uuid()) @db.Uuid
+  productId   String   @db.Uuid
+  product     Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  userId      String   @db.Uuid
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rating      Int // 1..5
+  comment     String?
+  isPublished Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@unique([productId, userId])
+  @@index([productId, isPublished])
+}
+
+model WishlistItem {
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId String   @db.Uuid
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, productId])
+}
+
+model NewsletterSubscriber {
+  id        String   @id @default(uuid()) @db.Uuid
+  email     String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model NotifyMeItem {
+  id        String   @id @default(uuid()) @db.Uuid
+  productId String   @db.Uuid
+  email     String
+  phone     String?
+  createdAt DateTime @default(now())
+
+  @@unique([productId, email])
+}
+
+// ─────────────────────────── Admin notification inbox ───────────────────────────
+
+enum NotificationSeverity {
+  INFO
+  WARNING
+  CRITICAL
+}
+
+/// Server-written admin inbox feeding the dashboard bell. Rows are created only
+/// by notification drivers (domain events) and by the stock ledger when a
+/// product crosses its own low-stock threshold — the client never posts to it.
+/// `readAt IS NULL` is the single source of truth for the unread badge.
+model AdminNotification {
+  id        String               @id @default(uuid()) @db.Uuid
+  /// Stable event name mirroring notifications/events.ts, e.g. ORDER_PLACED, LOW_STOCK.
+  event     String
+  title     String
+  body      String?
+  severity  NotificationSeverity @default(INFO)
+  /// SPA route the bell navigates to, e.g. "/orders". Null renders a plain row.
+  link      String?
+  refType   String? // "Order" | "Product"
+  refId     String?
+  meta      Json?
+  readAt    DateTime?
+  createdAt DateTime             @default(now())
+
+  @@index([createdAt])
+  @@index([readAt, createdAt])
+  @@index([event, refId])
+}
