@@ -1,0 +1,9 @@
+{
+  "fakeBearer": 401,
+  "catalogFanout": {
+    "ok": true,
+    "ms": 767,
+    "snippet": "id: v-297\nevent: catalog.version\ndata: {\"version\":297}\n\nid: resync-1795721172091\nevent: resync\ndata: {\"reason\":\"connect\",\"lastId\":null,\"version\":297}\n\nid: 1795721172508-skgprc2x\nevent: product.updated\ndata: {\"id\":\"8cc1f142-c17c-4187-97af-f965f79666a7\",\"productId\":\"8cc1f142-c17c-4187-97af-f965f79666a7\",\"slug\":\"rt-sse-1795721172489\",\"basePriceCents\":1100,\"compareAtPriceCents\":null,\"status\":\"LIVE\",\"stockStatus\":\"low_stock\",\"stockLeft\":2}\n\nid: 1795721172508-skgprc2x\nevent: product.updated\ndata: {\"id"
+  },
+  "pass": true
+}

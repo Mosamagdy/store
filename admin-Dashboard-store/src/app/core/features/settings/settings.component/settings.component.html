@@ -1,0 +1,222 @@
+<section class="settings-page" dir="rtl">
+  <header class="page-header">
+    <div class="page-header__info">
+      <h1 class="page-header__title">إعدادات النظام، المتجر ونطاقات الشحن</h1>
+      <p class="page-header__sub">تكوين بيانات المتجر، سياسات الضرائب والشحن المعملي لجميع محافظات مصر</p>
+    </div>
+  </header>
+
+  <!-- The settings document is a database read: when it fails, say so and refuse to write over it. -->
+  @if (settingsError()) {
+    <div class="error-banner" role="alert">
+      <span>{{ settingsError() }} لا يمكن حفظ التغييرات حتى تُقرأ القيم الحالية.</span>
+      <button type="button" class="link-btn" (click)="retry()">إعادة المحاولة</button>
+    </div>
+  }
+
+  <!-- Tabs Navigation -->
+  <div class="tabs-header">
+    <button
+      class="tab-item"
+      [class.tab-item--active]="activeTab() === 'general'"
+      (click)="activeTab.set('general')"
+    >
+      إعدادات المتجر العامة والضرائب
+    </button>
+    <button
+      class="tab-item"
+      [class.tab-item--active]="activeTab() === 'shipping'"
+      (click)="activeTab.set('shipping')"
+    >
+      نطاقات ومصاريف الشحن المعملي ({{ zones().length }})
+    </button>
+  </div>
+
+  <!-- TAB 1: GENERAL SETTINGS -->
+  @if (activeTab() === 'general') {
+    <div class="card settings-card">
+      <h3 class="card-title">معلومات المعمل والمتجر الأساسية</h3>
+      <div class="form-grid">
+        <div class="form-group full-width">
+          <label>اسم المتجر / المعمل (store.name)</label>
+          <input type="text" [(ngModel)]="storeName" placeholder="القيمة المحفوظة في قاعدة البيانات" />
+        </div>
+
+        <div class="form-group">
+          <label>عملة المتجر (store.currency)</label>
+          <input type="text" [(ngModel)]="storeCurrency" dir="ltr" maxlength="3" placeholder="EGP" />
+          <span class="hint">رمز العملة الذي تُعرض به الأسعار والفواتير</span>
+        </div>
+
+        <div class="form-group">
+          <label>نسبة ضريبة القيمة المضافة (VAT %)</label>
+          <input type="number" min="0" max="100" [(ngModel)]="vatPercent" />
+          <span class="hint">تطبق تلقائياً على فواتير الطلبات</span>
+        </div>
+
+        <div class="form-group">
+          <label>الحد الأدنى للشحن المجاني (ج.م)</label>
+          <input type="number" min="0" [(ngModel)]="freeShippingThreshold" />
+          <span class="hint">الطلبات التي تتجاوز هذا المبلغ تحصل على شحن مجاني</span>
+        </div>
+
+        <div class="form-group">
+          <label>مهلة انتهاء الطلب غير المدفوع (دقيقة)</label>
+          <input type="number" min="1" [(ngModel)]="orderExpiryMinutes" />
+          <span class="hint">بعدها يُلغى الطلب تلقائيًا ويعود مخزنه</span>
+        </div>
+
+        <div class="form-group">
+          <label>وضع الصيانة (store.maintenanceMode)</label>
+          <label class="switch-row">
+            <input type="checkbox" [(ngModel)]="maintenanceMode" id="maintenanceMode" />
+            <span>إغلاق المتجر أمام العملاء</span>
+          </label>
+          <span class="hint">لوحة الإدارة تبقى تعمل؛ المتجر العام يعرض رسالة الصيانة فقط</span>
+        </div>
+      </div>
+
+      <div class="card-actions">
+        <button
+          class="btn btn--primary"
+          [disabled]="isSavingSettings() || !canSaveGeneral()"
+          [title]="!canSaveGeneral() ? 'لا يمكن الحفظ قبل قراءة القيم المحفوظة من الخادم' : 'حفظ التغييرات'"
+          (click)="saveGeneralSettings()"
+        >
+          {{ isSavingSettings() ? 'جارٍ الحفظ...' : 'حفظ التغييرات' }}
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- TAB 2: SHIPPING ZONES -->
+  @if (activeTab() === 'shipping') {
+    <div class="table-card">
+      <div class="table-card__header">
+        <div>
+          <h3>محافظات ونطاقات الشحن</h3>
+          <p>تحديد أسعار الشحن ومدة التوصيل المتوقعة لكل محافظة</p>
+        </div>
+        <button class="btn btn--primary" (click)="openAddZoneModal()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          إضافة نطاق شحن
+        </button>
+      </div>
+
+      @if (loadingZones()) {
+        <div class="loading-state">
+          <div class="spinner"></div>
+          <p>جارٍ تحميل نطاقات الشحن...</p>
+        </div>
+      } @else if (zonesError()) {
+        <div class="error-banner" role="alert">
+          <span>{{ zonesError() }}</span>
+          <button type="button" class="link-btn" (click)="retry()">إعادة المحاولة</button>
+        </div>
+      } @else {
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>كود النطاق</th>
+                <th>المحافظة (عربي)</th>
+                <th>المحافظة (إنجليزي)</th>
+                <th>تكلفة الشحن</th>
+                <th>شحن مجاني فوق</th>
+                <th>مدة التوصيل</th>
+                <th>الحالة</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (z of zones(); track z.code) {
+                <tr>
+                  <td class="font-mono text-bold">{{ z.code }}</td>
+                  <td class="font-bold">{{ z.nameAr }}</td>
+                  <td class="text-muted">{{ z.nameEn }}</td>
+                  <td class="font-bold text-primary">{{ (z.shippingCostCents / 100) }} ج.م</td>
+                  <td>{{ z.freeOverCents ? (z.freeOverCents / 100) + ' ج.م' : '—' }}</td>
+                  <td>{{ z.etaMinDays }} - {{ z.etaMaxDays }} أيام</td>
+                  <td>
+                    <span class="badge" [class.badge--success]="z.isActive" [class.badge--neutral]="!z.isActive">
+                      {{ z.isActive ? 'مفعل' : 'معطل' }}
+                    </span>
+                  </td>
+                  <td>
+                    <div class="actions-group">
+                      <button class="btn btn--xs btn--secondary" (click)="openEditZoneModal(z)">تعديل</button>
+                      <button class="btn btn--xs btn--danger" (click)="deleteZone(z)">حذف</button>
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="8" class="empty-state">لا توجد نطاقات شحن مسجلة.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- ZONE MODAL -->
+  @if (isZoneModalOpen()) {
+    <div class="modal-backdrop" (click)="closeZoneModal()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <h3>{{ zoneCode() ? 'تعديل نطاق الشحن: ' + zoneNameAr() : 'إضافة نطاق شحن جديد' }}</h3>
+          <button class="modal-close" (click)="closeZoneModal()">&times;</button>
+        </header>
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>كود المحافظة / النطاق</label>
+              <input type="text" [(ngModel)]="zoneCode" placeholder="مثال: EG-CAI أو CAIRO" class="font-mono" />
+            </div>
+            <div class="form-group">
+              <label>اسم المحافظة (بالعربية)</label>
+              <input type="text" [(ngModel)]="zoneNameAr" placeholder="مثال: القاهرة الكبرى" />
+            </div>
+            <div class="form-group">
+              <label>الاسم بالإنجليزية</label>
+              <input type="text" [(ngModel)]="zoneNameEn" placeholder="مثال: Cairo" />
+            </div>
+            <div class="form-group">
+              <label>تكلفة الشحن الأساسية (ج.م)</label>
+              <input type="number" [(ngModel)]="zoneCostEgp" />
+            </div>
+            <div class="form-group">
+              <label>شحن مجاني للطلبات فوق (ج.م)</label>
+              <input type="number" [(ngModel)]="zoneFreeOverEgp" placeholder="اختياري" />
+            </div>
+            <div class="form-group">
+              <label>الحد الأدنى للتوصيل (أيام)</label>
+              <input type="number" [(ngModel)]="zoneEtaMin" />
+            </div>
+            <div class="form-group">
+              <label>الحد الأقصى للتوصيل (أيام)</label>
+              <input type="number" [(ngModel)]="zoneEtaMax" />
+            </div>
+            <div class="form-group">
+              <label>حالة التوصيل</label>
+              <select [(ngModel)]="zoneIsActive">
+                <option [ngValue]="true">نشط ومتاح للطلب</option>
+                <option [ngValue]="false">معطل مؤقتاً</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <footer class="modal-footer">
+          <button class="btn btn--secondary" (click)="closeZoneModal()">إلغاء</button>
+          <button class="btn btn--primary" [disabled]="isSavingZone()" (click)="saveZone()">
+            {{ isSavingZone() ? 'جارٍ الحفظ...' : 'حفظ النطاق' }}
+          </button>
+        </footer>
+      </div>
+    </div>
+  }
+</section>

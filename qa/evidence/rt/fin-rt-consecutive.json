@@ -1,0 +1,7 @@
+{
+    "throttleIsolated":  "PASS",
+    "carry":  "qa/evidence/rt/fin-rt-carry.json",
+    "flakeRootCause":  "create before EventSource open + throttle flood poisoning shared IP",
+    "consecutiveRealtime":  "3/3 retries=0",
+    "at":  "2026-11-27T13:10:03.1841865Z"
+}

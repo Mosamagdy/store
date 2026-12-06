@@ -1,0 +1,222 @@
+<section class="reports-page" dir="rtl">
+  <header class="page-header">
+    <div class="page-header__info">
+      <h1 class="page-header__title">التقارير المالية والتحليلات المحاسبية</h1>
+      <p class="page-header__sub">أرقام محسوبة في قاعدة البيانات على كل فواتير الفترة المحددة، وليست مجرد الصفوف المعروضة</p>
+    </div>
+    <div class="page-header__actions">
+      <button class="btn btn--secondary" (click)="load()" [disabled]="loading()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/>
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+        </svg>
+        تحديث البيانات
+      </button>
+      <button
+        class="btn btn--primary"
+        (click)="exportFinancialCsv()"
+        [disabled]="orders().length === 0"
+        [title]="orders().length === 0 ? 'لا توجد فاتورة ضمن الفترة لتحويلها' : 'تحويل الفواتير المعروضة في الجدول أدناه'"
+      >
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        تحويل سجل الفواتير (CSV)
+      </button>
+    </div>
+  </header>
+
+  <!-- Filter Period Bar -->
+  <div class="period-bar">
+    <span class="period-label">الفترة الزمنية:</span>
+    <div class="btn-group" role="group" aria-label="اختيار الفترة الزمنية">
+      <button
+        class="btn-period"
+        [class.btn-period--active]="selectedRange() === 'today'"
+        (click)="setRange('today')"
+      >
+        اليوم
+      </button>
+      <button
+        class="btn-period"
+        [class.btn-period--active]="selectedRange() === 'week'"
+        (click)="setRange('week')"
+      >
+        آخر 7 أيام
+      </button>
+      <button
+        class="btn-period"
+        [class.btn-period--active]="selectedRange() === 'month'"
+        (click)="setRange('month')"
+      >
+        آخر 30 يوم
+      </button>
+      <button
+        class="btn-period"
+        [class.btn-period--active]="selectedRange() === 'all'"
+        (click)="setRange('all')"
+      >
+        كافة الفترات
+      </button>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="error-banner" role="alert">
+      <span>{{ error() }}</span>
+      <button type="button" class="link-btn" (click)="load()">إعادة المحاولة</button>
+    </div>
+  }
+
+  @if (loading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>جارٍ استخراج الأرقام المالية من الخادم...</p>
+    </div>
+  } @else if (revenue(); as rev) {
+    <!-- KPI Cards Grid -->
+    <div class="kpi-grid">
+      <div class="kpi-card kpi-card--primary">
+        <span class="kpi-title">صافي المبيعات (Net Revenue)</span>
+        <strong class="kpi-value">{{ (rev.netCents / 100) | number:'1.2-2' }} <span class="unit">ج.م</span></strong>
+        <span class="kpi-sub">على {{ rev.ordersCount }} طلب مُدرّ للمبيعات: {{ revenueScopeLabel }}</span>
+      </div>
+
+      <div class="kpi-card">
+        <span class="kpi-title">المبيعات الإجمالية (Gross Subtotal)</span>
+        <strong class="kpi-value text-dark">{{ (rev.grossCents / 100) | number:'1.2-2' }} <span class="unit">ج.م</span></strong>
+        <span class="kpi-sub">قيمة المنتجات قبل أي تخفيض</span>
+      </div>
+
+      <div class="kpi-card">
+        <span class="kpi-title">إجمالي الخصومات والكوبونات</span>
+        <strong class="kpi-value text-rose">-{{ (rev.discountCents / 100) | number:'1.2-2' }} <span class="unit">ج.م</span></strong>
+        <span class="kpi-sub">توفير المرضى والعملاء</span>
+      </div>
+
+      <div class="kpi-card">
+        <span class="kpi-title">إيراد خدمات الشحن</span>
+        <strong class="kpi-value text-blue">{{ (rev.shippingCents / 100) | number:'1.2-2' }} <span class="unit">ج.م</span></strong>
+        <span class="kpi-sub">رسوم التوصيل المحصلة</span>
+      </div>
+
+      <div class="kpi-card">
+        <span class="kpi-title">متوسط قيمة السلة (AOV)</span>
+        <strong class="kpi-value text-emerald">
+          @if (avgOrderValueEgp() !== null) {
+            {{ avgOrderValueEgp() | number:'1.0-0' }} <span class="unit">ج.م</span>
+          } @else {
+            —
+          }
+        </strong>
+        <span class="kpi-sub">
+          @if (rev.ordersCount === 0) {
+            لا يوجد طلب مُدرّ للمبيعات في هذه الفترة
+          } @else {
+            لكل طلب مؤكد
+          }
+        </span>
+      </div>
+
+      @if (payments(); as pay) {
+        <div class="kpi-card">
+          <span class="kpi-title">حالات السداد</span>
+          <div class="payment-split">
+            <span class="split-item text-emerald">مدفوع: {{ pay.paid }}</span>
+            <span class="split-divider">|</span>
+            <span class="split-item text-amber">بانتظار التحصيل: {{ pay.pending }}</span>
+          </div>
+          <span class="kpi-sub">
+            تحصيل فاشل: {{ pay.failed }} · من إجمالي {{ ordersInWindow() }} طلب في الفترة
+          </span>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Financial Orders Table -->
+  <div class="table-card">
+    <div class="table-card__header">
+      <h3>سجل الفواتير ضمن الفترة</h3>
+      <span class="text-xs text-muted">القيم بالجنيه المصري (EGP)</span>
+    </div>
+
+    @if (loading()) {
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <p>جارٍ استخراج العمليات المالية من الخادم...</p>
+      </div>
+    } @else {
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>رقم الطلب</th>
+              <th>تاريخ المعاملة</th>
+              <th>العميل</th>
+              <th>المجموع الفرعي</th>
+              <th>الخصم</th>
+              <th>تكلفة الشحن</th>
+              <th>الإجمالي الصافي</th>
+              <th>حالة السداد</th>
+              <th>حالة الطلب</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (order of orders(); track order.id) {
+              <tr>
+                <td class="font-mono text-bold">#{{ order.orderNumber }}</td>
+                <td class="text-xs text-muted">{{ order.createdAt | date:'yyyy/MM/dd HH:mm' }}</td>
+                <td>
+                  <span class="text-sm font-semibold">
+                    {{ order.customerName || order.customerContact || 'عميل نقدي' }}
+                  </span>
+                </td>
+                <td>{{ (order.subtotalCents / 100) | number:'1.2-2' }} ج.م</td>
+                <td class="text-rose">
+                  @if (order.discountCents > 0) {
+                    -{{ (order.discountCents / 100) | number:'1.2-2' }} ج.م
+                  } @else {
+                    —
+                  }
+                </td>
+                <td>{{ (order.shippingCostCents / 100) | number:'1.2-2' }} ج.م</td>
+                <td class="font-bold price-cell">{{ (order.totalCents / 100) | number:'1.2-2' }} ج.م</td>
+                <td>
+                  <span class="status-pill status-pill--{{ order.paymentStatus.toLowerCase() }}">
+                    @switch (order.paymentStatus) {
+                      @case ('PAID') { تم السداد }
+                      @case ('PENDING') { بانتظار التحصيل }
+                      @case ('FAILED') { تحصيل فاشل }
+                      @default { {{ order.paymentStatus }} }
+                    }
+                  </span>
+                </td>
+                <td>
+                  <span class="order-pill">{{ order.status }}</span>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="9" class="empty-state">
+                  @if (error()) {
+                    لم يُقرأ سجل الفواتير، راجع الرسالة أعلاه.
+                  } @else {
+                    لا توجد فواتير أُنشئت خلال الفترة المحددة.
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (orders().length > 0) {
+        <p class="table-footnote">
+          يعرض الجدول أحدث {{ orders().length }} فاتورة من {{ ordersInWindow() }} فاتورة في هذه الفترة؛
+          الأرقام المالية أعلاه يحسبها الخادم على كل الفواتير، وليس على هذه الصفوف.
+        </p>
+      }
+    }
+  </div>
+</section>

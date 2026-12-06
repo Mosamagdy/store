@@ -1,0 +1,49 @@
+{
+  "at": "2026-11-27T19:30:40.879Z",
+  "api": "http://127.0.0.1:3001/api/v1",
+  "dbHost": "aws-0-eu-west-1.pooler.supabase.com:5432",
+  "portFromEnv": "3001",
+  "steps": {
+    "health": {
+      "status": 200,
+      "ok": true
+    },
+    "register": {
+      "status": 201,
+      "ok": true,
+      "email": "cycle-1795807840825@exir.test"
+    },
+    "dbHasRegisteredUser": {
+      "ok": true,
+      "user": {
+        "id": "c42a5731-f0f6-4c1b-8964-9073062e43d3",
+        "email": "cycle-1795807840825@exir.test",
+        "role": "CUSTOMER",
+        "isGuest": false
+      }
+    },
+    "dbHasTs2": {
+      "ok": true,
+      "product": {
+        "id": "b8de83eb-b352-4411-95d2-7e96b85426c4",
+        "slug": "ts2",
+        "sku": "1236",
+        "status": "LIVE"
+      }
+    },
+    "publicCatalogueTs2": {
+      "ok": true,
+      "count": 1
+    },
+    "wouldAppearInAdminCustomers": {
+      "ok": true,
+      "note": "Admin /customers lists role=CUSTOMER and isGuest=false only"
+    }
+  },
+  "storefrontApiUrl": "http://127.0.0.1:3001/api/v1",
+  "storefrontPointsAtEnvBackend": true,
+  "storefrontEnvPath": "C:\\Users\\Abdo Mostafa\\AppData\\Local\\Temp\\NGL\\Downloads\\admin Dashboard\\admin Dashboard\\storefront\\.env.local",
+  "adminApiUrl": "http://127.0.0.1:3001/api/v1",
+  "adminPointsAtEnvBackend": true,
+  "pass": true
+}

@@ -1,0 +1,112 @@
+{
+    "startedAt":  "2026-11-26T18:42:01.730Z",
+    "steps":  [
+                  {
+                      "id":  "qa_old.reset",
+                      "status":  "PASS",
+                      "detail":  "dropped+created",
+                      "at":  "2026-11-26T18:42:03.583Z"
+                  },
+                  {
+                      "id":  "worktree.npm_ci",
+                      "status":  "PASS",
+                      "detail":  "exit=0 ms=242583",
+                      "at":  "2026-11-26T18:46:09.624Z"
+                  },
+                  {
+                      "id":  "migrate.pre",
+                      "status":  "PASS",
+                      "detail":  "ms=11092",
+                      "tail":  "                  │\n│                                                         │\n│  This is a major update - please follow the guide at    │\n│  https://pris.ly/d/major-version-upgrade                │\n│                                                         │\n│  Run the following to update                            │\n│    npm i --save-dev prisma@latest                       │\n│    npm i @prisma/client@latest                          │\n└─────────────────────────────────────────────────────────┘\n",
+                      "at":  "2026-11-26T18:46:20.740Z"
+                  },
+                  {
+                      "id":  "seed",
+                      "status":  "PASS",
+                      "detail":  "{\"products\":200,\"orders\":500,\"users\":20,\"carts\":30,\"maxOrderNum\":500}",
+                      "at":  "2026-11-26T18:46:22.176Z"
+                  },
+                  {
+                      "id":  "migrate.post_all",
+                      "status":  "PASS",
+                      "detail":  "maxMs=8195 (deploy wall time; not ShareLock wait)",
+                      "timings":  [
+                                      {
+                                          "migration":  "20261125120000_product_soft_delete",
+                                          "exit":  0,
+                                          "ms":  8195,
+                                          "lockOk":  true
+                                      },
+                                      {
+                                          "migration":  "20261125130000_order_number_seq",
+                                          "exit":  0,
+                                          "ms":  7455,
+                                          "lockOk":  true
+                                      },
+                                      {
+                                          "migration":  "20261125140100_webhook_event",
+                                          "exit":  0,
+                                          "ms":  6454,
+                                          "lockOk":  true
+                                      },
+                                      {
+                                          "migration":  "20261125150000_product_search_trgm",
+                                          "exit":  0,
+                                          "ms":  5721,
+                                          "lockOk":  true
+                                      },
+                                      {
+                                          "migration":  "20261125160000_staff_role",
+                                          "exit":  0,
+                                          "ms":  4268,
+                                          "lockOk":  true
+                                      },
+                                      {
+                                          "migration":  "20261125170000_hot_indexes",
+                                          "exit":  0,
+                                          "ms":  3969,
+                                          "lockOk":  true
+                                      },
+                                      {
+                                          "migration":  "20261125170500_order_idempotency_actor_hash",
+                                          "exit":  0,
+                                          "ms":  4313,
+                                          "lockOk":  true
+                                      },
+                                      {
+                                          "migration":  "20261125171000_order_number_seq_setval",
+                                          "exit":  0,
+                                          "ms":  3407,
+                                          "lockOk":  true
+                                      },
+                                      {
+                                          "migration":  "20261125180000_coupon_offer_usage",
+                                          "exit":  0,
+                                          "ms":  3686,
+                                          "lockOk":  true
+                                      }
+                                  ],
+                      "at":  "2026-11-26T18:47:09.666Z"
+                  },
+                  {
+                      "id":  "invariants",
+                      "status":  "PASS",
+                      "detail":  "{\"products\":200,\"orders\":500,\"hasDeletedAt\":true,\"seqLast\":500,\"orderCountPreserved\":true,\"productCountPreserved\":true,\"seqOk\":true}",
+                      "at":  "2026-11-26T18:47:09.826Z"
+                  },
+                  {
+                      "id":  "manual.product_search_trgm_concurrent.sql",
+                      "status":  "PASS",
+                      "detail":  "verified via psql -h/-p (URI argv failed on Windows); idempotent second run OK",
+                      "at":  "2026-11-26T18:47:10.119Z"
+                  },
+                  {
+                      "id":  "manual.hot_indexes_concurrent.sql",
+                      "status":  "PASS",
+                      "detail":  "verified via psql -h/-p (URI argv failed on Windows); idempotent second run OK",
+                      "at":  "2026-11-26T18:47:10.367Z"
+                  }
+              ],
+    "finishedAt":  "2026-11-26T18:47:10.367Z",
+    "overall":  "PASS"
+}

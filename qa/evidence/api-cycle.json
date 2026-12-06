@@ -1,0 +1,826 @@
+{
+  "at": "2026-11-27T13:45:45.842Z",
+  "api": "http://127.0.0.1:3000/api/v1",
+  "pass": 26,
+  "fail": 0,
+  "unresolved": 0,
+  "results": [
+    {
+      "id": "health",
+      "status": "PASS",
+      "detail": "status=200",
+      "body": {
+        "status": "ok",
+        "info": {},
+        "error": {},
+        "details": {}
+      }
+    },
+    {
+      "id": "health.ready",
+      "status": "PASS",
+      "detail": "status=200",
+      "body": {
+        "status": "ok",
+        "info": {
+          "database": {
+            "responseTime": 1,
+            "status": "up"
+          }
+        },
+        "error": {},
+        "details": {
+          "database": {
+            "responseTime": 1,
+            "status": "up"
+          }
+        }
+      }
+    },
+    {
+      "id": "catalogue.list",
+      "status": "PASS",
+      "detail": "status=200 count=50"
+    },
+    {
+      "id": "auth.admin",
+      "status": "PASS",
+      "detail": "status=200"
+    },
+    {
+      "id": "auth.customer",
+      "status": "PASS",
+      "detail": "status=200"
+    },
+    {
+      "id": "auth.blocked",
+      "status": "PASS",
+      "detail": "status=401"
+    },
+    {
+      "id": "staff.price_create",
+      "status": "PASS",
+      "detail": "status=403",
+      "body": {
+        "error": {
+          "code": "FORBIDDEN",
+          "message": "Insufficient role",
+          "requestId": "10f319b8-8538-41f5-9fe7-1af851da0aef",
+          "statusCode": 403
+        }
+      }
+    },
+    {
+      "id": "cart.add",
+      "status": "PASS",
+      "detail": "status=201"
+    },
+    {
+      "id": "checkout.preview",
+      "status": "PASS",
+      "detail": "status=200 total=11100",
+      "body": {
+        "pricing": {
+          "lines": [
+            {
+              "productId": "ea7c0ca8-0474-42c9-b817-097c3da71967",
+              "nameEn": "Throttle 1795786788171",
+              "nameAr": "حد 1795786788171",
+              "sku": "THR1795786788171",
+              "quantity": 1,
+              "baseUnitPriceCents": 1100,
+              "discountedUnitPriceCents": 1100,
+              "productDiscountCents": 0,
+              "discountId": null,
+              "discountLabel": null,
+              "availableStock": 4,
+              "isLive": true
+            }
+          ],
+          "gifts": [],
+          "appliedOffers": [],
+          "coupon": null,
+          "warnings": [],
+          "subtotalCents": 1100,
+          "productDiscountCents": 0,
+          "offerDiscountCents": 0,
+          "couponDiscountCents": 0,
+          "discountTotalCents": 0,
+          "shippingCents": 10000,
+          "totalCents": 11100,
+          "currency": "EGP"
+        },
+        "source": "cart",
+        "warnings": []
+      }
+    },
+    {
+      "id": "checkout.cod",
+      "status": "PASS",
+      "detail": "status=201 totalsMatch=true order=885a26e8-2659-46f5-8d58-4085bd285d0c",
+      "body": {
+        "order": {
+          "id": "885a26e8-2659-46f5-8d58-4085bd285d0c",
+          "orderNumber": "EX-00472-51SM",
+          "status": "AWAITING_PAYMENT",
+          "payment": {
+            "method": "COD",
+            "status": "PENDING",
+            "attempts": []
+          },
+          "totals": {
+            "subtotalCents": 1100,
+            "discountTotalCents": 0,
+            "shippingCents": 10000,
+            "totalCents": 11100,
+            "currency": "EGP"
+          },
+          "couponCode": null,
+          "receiver": {
+            "name": "R3 Guest",
+            "phone": "+201000000001"
+          },
+          "governorate": "cairo",
+          "address": {
+            "city": "Nasr City",
+            "street": "Test St 1",
+            "building": null,
+            "landmark": null,
+            "governorate": "cairo"
+          },
+          "shipping": {
+            "carrier": null,
+            "trackingNumber": null
+          },
+          "notes": null,
+          "isGuest": true,
+          "expiresAt": null,
+          "placedAt": "2026-11-27T13:42:30.120Z",
+          "updatedAt": "2026-11-27T13:42:30.134Z",
+          "items": [
+            {
+              "id": "fdff5161-06c7-49c5-b22e-1c3edf29acf9",
+              "sku": "THR1795786788171",
+              "name": "Throttle 1795786788171",
+              "unitPriceCents": 1100,
+              "finalUnitPriceCents": 1100,
+              "lineDiscountCents": 0,
+              "quantity": 1,
+              "isGift": false,
+              "totalCents": 1100
+            }
+          ]
+        },
+        "replay": false,
+        "claimToken": "GJ7ZfTHo7Z8POfamSN7OPw5NNLE_UioGWy1JRSuYlVvB8Yyxu8q_0TVNn9oqKvMB"
+      },
+      "previewTotal": 11100,
+      "placeTotal": 11100
+    },
+    {
+      "id": "checkout.idempotency",
+      "status": "PASS",
+      "detail": "first=201 second=201 sameId=true replay=true"
+    },
+    {
+      "id": "checkout.online",
+      "status": "PASS",
+      "detail": "status=201 order=3135dd03-51ce-43a7-a24f-a97d6753126f",
+      "body": {
+        "order": {
+          "id": "3135dd03-51ce-43a7-a24f-a97d6753126f",
+          "orderNumber": "EX-00474-3QR8",
+          "status": "AWAITING_PAYMENT",
+          "payment": {
+            "method": "ONLINE",
+            "status": "PENDING",
+            "attempts": []
+          },
+          "totals": {
+            "subtotalCents": 1100,
+            "discountTotalCents": 0,
+            "shippingCents": 10000,
+            "totalCents": 11100,
+            "currency": "EGP"
+          },
+          "couponCode": null,
+          "receiver": {
+            "name": "R3 Card",
+            "phone": "+201000000002"
+          },
+          "governorate": "cairo",
+          "address": {
+            "city": "Nasr City",
+            "street": "Test St 1",
+            "building": null,
+            "landmark": null,
+            "governorate": "cairo"
+          },
+          "shipping": {
+            "carrier": null,
+            "trackingNumber": null
+          },
+          "notes": null,
+          "isGuest": true,
+          "expiresAt": "2026-11-27T14:42:30.278Z",
+          "placedAt": "2026-11-27T13:42:30.292Z",
+          "updatedAt": "2026-11-27T13:42:30.306Z",
+          "items": [
+            {
+              "id": "081a9375-a05e-4465-944a-d737c78f1f7c",
+              "sku": "THR1795786788171",
+              "name": "Throttle 1795786788171",
+              "unitPriceCents": 1100,
+              "finalUnitPriceCents": 1100,
+              "lineDiscountCents": 0,
+              "quantity": 1,
+              "isGift": false,
+              "totalCents": 1100
+            }
+          ]
+        },
+        "replay": false,
+        "claimToken": "QgCRXhJP0gNJVW_GXVNJdpBO51RiRYhMDe1dV6inLfOl_7y_8w33El8ROdevQXko"
+      }
+    },
+    {
+      "id": "payment.create_mock",
+      "status": "PASS",
+      "detail": "status=201 url=yes paymentId=80ad578c-1ab9-4c60-ba0e-77d88622a0d0",
+      "body": {
+        "status": "STARTED",
+        "paymentId": "80ad578c-1ab9-4c60-ba0e-77d88622a0d0",
+        "provider": "mock",
+        "checkoutUrl": "http://127.0.0.1:3011/mock-checkout?order=3135dd03-51ce-43a7-a24f-a97d6753126f&amount=11100",
+        "clientSecret": null,
+        "publicKey": null,
+        "providerRef": "mock_669286cd-43eb-4fdb-b3b4-98eda3c90735",
+        "paymobOrderId": null
+      }
+    },
+    {
+      "id": "payment.webhook_success",
+      "status": "PASS",
+      "detail": "webhook=200 paid=true orderStatus=PREPARING",
+      "ok": {
+        "obj": {
+          "id": 428917459,
+          "pending": false,
+          "amount_cents": 11100,
+          "success": true,
+          "is_auth": false,
+          "is_capture": false,
+          "is_standalone_payment": true,
+          "is_voided": false,
+          "is_refunded": false,
+          "is_3d_secure": true,
+          "integration_id": 999999,
+          "profile_id": 1,
+          "has_parent_transaction": false,
+          "order": {
+            "id": 804159583,
+            "merchant_order_id": "80ad578c-1ab9-4c60-ba0e-77d88622a0d0"
+          },
+          "created_at": "2026-11-27T13:42:30.338Z",
+          "currency": "EGP",
+          "error_occured": false,
+          "owner": 1,
+          "source_data": {
+            "pan": "2346",
+            "sub_type": "Visa",
+            "type": "card"
+          },
+          "data": {}
+        },
+        "result": {
+          "status": 200,
+          "body": "{\"data\":{\"handled\":true,\"reason\":\"PAID\"},\"meta\":null}",
+          "hmac": "1a8e28b38001d7fb1f10ec9b439bacaace9d9be5226608751bf6b73af6090d89652a194d026cbaf37bad814fd273b290a942c06b39707cd2ef6d603d500e6c2b"
+        }
+      },
+      "adminOrder": {
+        "id": "3135dd03-51ce-43a7-a24f-a97d6753126f",
+        "orderNumber": "EX-00474-3QR8",
+        "status": "PREPARING",
+        "payment": {
+          "method": "ONLINE",
+          "status": "PAID",
+          "attempts": [
+            {
+              "id": "80ad578c-1ab9-4c60-ba0e-77d88622a0d0",
+              "provider": "mock",
+              "status": "PAID",
+              "amountCents": 11100
+            }
+          ]
+        },
+        "totals": {
+          "subtotalCents": 1100,
+          "discountTotalCents": 0,
+          "shippingCents": 10000,
+          "totalCents": 11100,
+          "currency": "EGP"
+        },
+        "couponCode": null,
+        "receiver": {
+          "name": "R3 Card",
+          "phone": "+201000000002"
+        },
+        "governorate": "cairo",
+        "address": {
+          "city": "Nasr City",
+          "street": "Test St 1",
+          "building": null,
+          "landmark": null,
+          "governorate": "cairo"
+        },
+        "shipping": {
+          "carrier": null,
+          "trackingNumber": null
+        },
+        "notes": null,
+        "isGuest": true,
+        "expiresAt": "2026-11-27T14:42:30.278Z",
+        "placedAt": "2026-11-27T13:42:30.292Z",
+        "updatedAt": "2026-11-27T13:42:30.359Z",
+        "items": [
+          {
+            "id": "081a9375-a05e-4465-944a-d737c78f1f7c",
+            "sku": "THR1795786788171",
+            "name": "Throttle 1795786788171",
+            "unitPriceCents": 1100,
+            "finalUnitPriceCents": 1100,
+            "lineDiscountCents": 0,
+            "quantity": 1,
+            "isGift": false,
+            "totalCents": 1100
+          }
+        ]
+      }
+    },
+    {
+      "id": "payment.webhook_bad_hmac",
+      "status": "PASS",
+      "detail": "status=401"
+    },
+    {
+      "id": "payment.webhook_unsigned",
+      "status": "PASS",
+      "detail": "status=401"
+    },
+    {
+      "id": "payment.webhook_wrong_amount",
+      "status": "PASS",
+      "detail": "webhook=200 notPaid=true status=AWAITING_PAYMENT"
+    },
+    {
+      "id": "coupon.race_usageLimit1",
+      "status": "PASS",
+      "detail": "ok=0 withCoupon=0 http500=0"
+    },
+    {
+      "id": "coupon.race_no_500",
+      "status": "PASS",
+      "detail": "no 5xx"
+    },
+    {
+      "id": "stock.race1",
+      "status": "PASS",
+      "detail": "set=200 wins=1 conflicts=8 avail=0",
+      "sampleConflict": {
+        "error": {
+          "code": "INSUFFICIENT_STOCK",
+          "message": "Insufficient stock for \"R3 Product 1\": requested 1, available 0",
+          "details": {
+            "requested": 1,
+            "available": 0
+          },
+          "requestId": "0a27aa91-c3b0-46ca-ac46-d2de7b9096e6",
+          "statusCode": 409
+        }
+      }
+    },
+    {
+      "id": "stock.race3",
+      "status": "PASS",
+      "detail": "wins=3"
+    },
+    {
+      "id": "stock.deadlock",
+      "status": "PASS",
+      "detail": "ab=201 ba=201"
+    },
+    {
+      "id": "sse.fake_bearer",
+      "status": "PASS",
+      "detail": "status=401"
+    },
+    {
+      "id": "admin.order_lifecycle",
+      "status": "PASS",
+      "detail": "prep=200 ship=200 del=200",
+      "prep": {
+        "id": "885a26e8-2659-46f5-8d58-4085bd285d0c",
+        "orderNumber": "EX-00472-51SM",
+        "status": "PREPARING",
+        "payment": {
+          "method": "COD",
+          "status": "PAID",
+          "attempts": []
+        },
+        "totals": {
+          "subtotalCents": 1100,
+          "discountTotalCents": 0,
+          "shippingCents": 10000,
+          "totalCents": 11100,
+          "currency": "EGP"
+        },
+        "couponCode": null,
+        "receiver": {
+          "name": "R3 Guest",
+          "phone": "+201000000001"
+        },
+        "governorate": "cairo",
+        "address": {
+          "city": "Nasr City",
+          "street": "Test St 1",
+          "building": null,
+          "landmark": null,
+          "governorate": "cairo"
+        },
+        "shipping": {
+          "carrier": null,
+          "trackingNumber": null
+        },
+        "notes": null,
+        "isGuest": true,
+        "expiresAt": null,
+        "placedAt": "2026-11-27T13:42:30.120Z",
+        "updatedAt": "2026-11-27T13:45:44.097Z",
+        "items": [
+          {
+            "id": "fdff5161-06c7-49c5-b22e-1c3edf29acf9",
+            "sku": "THR1795786788171",
+            "name": "Throttle 1795786788171",
+            "unitPriceCents": 1100,
+            "finalUnitPriceCents": 1100,
+            "lineDiscountCents": 0,
+            "quantity": 1,
+            "isGift": false,
+            "totalCents": 1100
+          }
+        ]
+      },
+      "ship": {
+        "id": "885a26e8-2659-46f5-8d58-4085bd285d0c",
+        "orderNumber": "EX-00472-51SM",
+        "status": "SHIPPING",
+        "payment": {
+          "method": "COD",
+          "status": "PAID",
+          "attempts": []
+        },
+        "totals": {
+          "subtotalCents": 1100,
+          "discountTotalCents": 0,
+          "shippingCents": 10000,
+          "totalCents": 11100,
+          "currency": "EGP"
+        },
+        "couponCode": null,
+        "receiver": {
+          "name": "R3 Guest",
+          "phone": "+201000000001"
+        },
+        "governorate": "cairo",
+        "address": {
+          "city": "Nasr City",
+          "street": "Test St 1",
+          "building": null,
+          "landmark": null,
+          "governorate": "cairo"
+        },
+        "shipping": {
+          "carrier": "R3-TEST",
+          "trackingNumber": "R3TRACK1"
+        },
+        "notes": null,
+        "isGuest": true,
+        "expiresAt": null,
+        "placedAt": "2026-11-27T13:42:30.120Z",
+        "updatedAt": "2026-11-27T13:45:44.136Z",
+        "items": [
+          {
+            "id": "fdff5161-06c7-49c5-b22e-1c3edf29acf9",
+            "sku": "THR1795786788171",
+            "name": "Throttle 1795786788171",
+            "unitPriceCents": 1100,
+            "finalUnitPriceCents": 1100,
+            "lineDiscountCents": 0,
+            "quantity": 1,
+            "isGift": false,
+            "totalCents": 1100
+          }
+        ]
+      },
+      "del": {
+        "id": "885a26e8-2659-46f5-8d58-4085bd285d0c",
+        "orderNumber": "EX-00472-51SM",
+        "status": "DELIVERED",
+        "payment": {
+          "method": "COD",
+          "status": "PAID",
+          "attempts": []
+        },
+        "totals": {
+          "subtotalCents": 1100,
+          "discountTotalCents": 0,
+          "shippingCents": 10000,
+          "totalCents": 11100,
+          "currency": "EGP"
+        },
+        "couponCode": null,
+        "receiver": {
+          "name": "R3 Guest",
+          "phone": "+201000000001"
+        },
+        "governorate": "cairo",
+        "address": {
+          "city": "Nasr City",
+          "street": "Test St 1",
+          "building": null,
+          "landmark": null,
+          "governorate": "cairo"
+        },
+        "shipping": {
+          "carrier": "R3-TEST",
+          "trackingNumber": "R3TRACK1"
+        },
+        "notes": null,
+        "isGuest": true,
+        "expiresAt": null,
+        "placedAt": "2026-11-27T13:42:30.120Z",
+        "updatedAt": "2026-11-27T13:45:44.161Z",
+        "items": [
+          {
+            "id": "fdff5161-06c7-49c5-b22e-1c3edf29acf9",
+            "sku": "THR1795786788171",
+            "name": "Throttle 1795786788171",
+            "unitPriceCents": 1100,
+            "finalUnitPriceCents": 1100,
+            "lineDiscountCents": 0,
+            "quantity": 1,
+            "isGift": false,
+            "totalCents": 1100
+          }
+        ]
+      }
+    },
+    {
+      "id": "idor.order",
+      "status": "PASS",
+      "detail": "status=404 add=201 place=201"
+    },
+    {
+      "id": "admin.kpis",
+      "status": "PASS",
+      "detail": "status=200",
+      "body": {
+        "periodDays": 30,
+        "revenueCents": 1097300,
+        "averageOrderValueCents": 16378,
+        "revenueTodayCents": 639300,
+        "ordersTodayCount": 44,
+        "newCustomersPeriod": 35,
+        "orderCounts": {
+          "AWAITING_PAYMENT": 123,
+          "PREPARING": 61,
+          "SHIPPING": 0,
+          "DELIVERED": 6,
+          "CANCELLED": 137,
+          "REFUNDED": 0
+        },
+        "activeProducts": 215,
+        "lowStockCount": 109,
+        "outOfStockCount": 21,
+        "revenueChangePct": null,
+        "ordersChangePct": null,
+        "topProducts": [
+          {
+            "productId": "7b6a3043-93c8-4c9b-9eca-b3f9e17b9a56",
+            "sku": "F61795783032523",
+            "nameEn": "FIN6 RT fin6-rt-1795783031722",
+            "quantitySold": 10,
+            "revenueCents": 50000
+          },
+          {
+            "productId": "50ea5028-a4f4-4700-9063-e82028ee2181",
+            "sku": "F61795783376730",
+            "nameEn": "FIN6 RT fin6-rt-1795783375930",
+            "quantitySold": 9,
+            "revenueCents": 45000
+          },
+          {
+            "productId": "3eb418dd-26e4-4fe4-a17e-4a59cba5a19a",
+            "sku": "RT1795715578160",
+            "nameEn": "RT Live 1795715578160 1ea3",
+            "quantitySold": 8,
+            "revenueCents": 61600
+          },
+          {
+            "productId": "88ec1ffc-6c06-4fcb-919b-7ddeca08ba11",
+            "sku": "F61795783655934",
+            "nameEn": "FIN6 RT fin6-rt-1795783655131",
+            "quantitySold": 8,
+            "revenueCents": 40000
+          },
+          {
+            "productId": "a12259f2-c921-4e51-8976-28bc883bcbd1",
+            "sku": "F61795723917921",
+            "nameEn": "FIN6 RT fin6-rt-1795723917120",
+            "quantitySold": 8,
+            "revenueCents": 40000
+          },
+          {
+            "productId": "3dafea4d-7089-4900-9cbe-814fc9166826",
+            "sku": "R3-010",
+            "nameEn": "R3 Product 10",
+            "quantitySold": 7,
+            "revenueCents": 77000
+          },
+          {
+            "productId": "97d0f5e4-55fe-4ad1-9ef7-a785728297f3",
+            "sku": "RT1795721586787",
+            "nameEn": "RT Live 1795721586787 1abd",
+            "quantitySold": 7,
+            "revenueCents": 53900
+          },
+          {
+            "productId": "ceb84a12-ddbd-4c0e-9144-4b8f8137b5f4",
+            "sku": "R3-008",
+            "nameEn": "R3 Product 8",
+            "quantitySold": 4,
+            "revenueCents": 43200
+          },
+          {
+            "productId": "ea7c0ca8-0474-42c9-b817-097c3da71967",
+            "sku": "THR1795786788171",
+            "nameEn": "Throttle 1795786788171",
+            "quantitySold": 4,
+            "revenueCents": 4400
+          },
+          {
+            "productId": "5d9d0c83-281f-46a2-8d71-7a60153754b1",
+            "sku": "THR1795784996301",
+            "nameEn": "Throttle 1795784996301",
+            "quantitySold": 2,
+            "revenueCents": 2200
+          }
+        ],
+        "lowStockProducts": [
+          {
+            "id": "8282b63c-9473-4301-a964-387260c11185",
+            "sku": "RT1795786775276",
+            "nameEn": "RT LastUnit 1795786775276",
+            "availableStock": 0,
+            "lowStockThreshold": 5
+          },
+          {
+            "id": "9db41bc4-b8ec-4274-8d97-6a296f2cafad",
+            "sku": "RT1795784955542",
+            "nameEn": "RT Stock 1795784955542",
+            "availableStock": 0,
+            "lowStockThreshold": 5
+          },
+          {
+            "id": "16d446cc-7cfd-4f71-9fde-34a6e498c627",
+            "sku": "RT1795784832922",
+            "nameEn": "RT Stock 1795784832922",
+            "availableStock": 0,
+            "lowStockThreshold": 5
+          },
+          {
+            "id": "69635389-76d3-46b0-a97b-aa17bcd235a5",
+            "sku": "RT1795786772495",
+            "nameEn": "RT Stock 1795786772495",
+            "availableStock": 0,
+            "lowStockThreshold": 5
+          },
+          {
+            "id": "f3b25d12-769c-4689-bee6-b94267afc429",
+            "sku": "RT1795784973166",
+            "nameEn": "RT LastUnit 1795784973166",
+            "availableStock": 0,
+            "lowStockThreshold": 5
+          },
+          {
+            "id": "6ab1c465-4cdb-488a-aa5b-7e376d96379a",
+            "sku": "RT1795784957792",
+            "nameEn": "RT LastUnit 1795784957792",
+            "availableStock": 0,
+            "lowStockThreshold": 5
+          },
+          {
+            "id": "292ea231-9258-4e7c-9918-e0b35a986e42",
+            "sku": "RT1795786025981",
+            "nameEn": "RT Stock 1795786025981",
+            "availableStock": 0,
+            "lowStockThreshold": 5
+          },
+          {
+            "id": "5d3eded0-18dd-44ae-8498-65bcae6e25ca",
+            "sku": "RT1795784988191",
+            "nameEn": "RT LastUnit 1795784988191",
+            "availableStock": 0,
+            "lowStockThreshold": 5
+          },
+          {
+            "id": "392667dd-2697-4555-9350-fc3f4c0e05b5",
+            "sku": "RT1795786028574",
+            "nameEn": "RT LastUnit 1795786028574",
+            "availableStock": 0,
+            "lowStockThreshold": 5
+          },
+          {
+            "id": "8b5ef696-19e5-417b-a3dc-ac57302f29e9",
+            "sku": "RT1795784970789",
+            "nameEn": "RT Stock 1795784970789",
+            "availableStock": 0,
+            "lowStockThreshold": 5
+          },
+          {
+            "id": "da556070-d5c7-4f52-b53a-e2024aee1e85",
+            "sku": "RT1795784380924",
+            "nameEn": "RT LastUnit 1795784380924",
+            "availableStock": 0,
+            "lowStockThreshold": 5
+          },
+          {
+            "id": "5be28cba-66ce-4f75-84e1-dea036e86349",
+            "sku": "RT1795784378293",
+            "nameEn": "RT Stock 1795784378293",
+            "availableStock": 0,
+            "lowStockThreshold": 5
+          },
+          {
+            "id": "fead8ad0-d27a-4314-99e3-e913a42303ce",
+            "sku": "RT1795784649625",
+            "nameEn": "RT LastUnit 1795784649625",
+            "availableStock": 0,
+            "lowStockThreshold": 5
+          },
+          {
+            "id": "c603d170-ce68-4d08-a44c-fb4fa335c11e",
+            "sku": "RT1795784835364",
+            "nameEn": "RT LastUnit 1795784835364",
+            "availableStock": 0,
+            "lowStockThreshold": 5
+          },
+          {
+            "id": "0f784585-7d8f-466d-a5cb-dfdaab406ba2",
+            "sku": "RT1795720726465",
+            "nameEn": "RT Stock 1795720726465",
+            "availableStock": 0,
+            "lowStockThreshold": 5
+          },
+          {
+            "id": "5d9d0c83-281f-46a2-8d71-7a60153754b1",
+            "sku": "THR1795784996301",
+            "nameEn": "Throttle 1795784996301",
+            "availableStock": 0,
+            "lowStockThreshold": 5
+          },
+          {
+            "id": "97c9ffb8-2f14-42f0-a486-e320a32787a9",
+            "sku": "RT1795784986096",
+            "nameEn": "RT Stock 1795784986096",
+            "availableStock": 0,
+            "lowStockThreshold": 5
+          },
+          {
+            "id": "3c383308-df4e-4df0-9a2d-7de5acbb2d6b",
+            "sku": "RT1795784647065",
+            "nameEn": "RT Stock 1795784647065",
+            "availableStock": 0,
+            "lowStockThreshold": 5
+          },
+          {
+            "id": "486a1262-95a3-49fe-91ca-6918b06093d0",
+            "sku": "RT1795720587986",
+            "nameEn": "RT Stock 1795720587986",
+            "availableStock": 0,
+            "lowStockThreshold": 5
+          },
+          {
+            "id": "356e7296-dde5-4c56-bcc8-1326e4905f1d",
+            "sku": "R3-001",
+            "nameEn": "R3 Product 1",
+            "availableStock": 0,
+            "lowStockThreshold": 5
+          }
+        ],
+        "generatedAt": "2026-11-27T13:45:45.832Z"
+      }
+    }
+  ]
+}

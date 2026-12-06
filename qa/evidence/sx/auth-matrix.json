@@ -1,0 +1,119 @@
+{
+  "script": "sx-auth-matrix",
+  "at": "2026-11-26T17:37:36.224Z",
+  "durationMs": 1842,
+  "api": "http://127.0.0.1:3000/api/v1",
+  "summary": {
+    "pass": 20,
+    "fail": 1,
+    "unresolved": 0,
+    "total": 21
+  },
+  "checks": [
+    {
+      "id": "auth.register",
+      "status": "PASS",
+      "detail": "status=201 access=true"
+    },
+    {
+      "id": "auth.login",
+      "status": "PASS",
+      "detail": "status=200"
+    },
+    {
+      "id": "auth.refresh.body",
+      "status": "PASS",
+      "detail": "status=200"
+    },
+    {
+      "id": "auth.refresh.reuse_family",
+      "status": "PASS",
+      "detail": "old=401 new=401"
+    },
+    {
+      "id": "auth.logout",
+      "status": "PASS",
+      "detail": "refreshAfter=401"
+    },
+    {
+      "id": "auth.logout_all",
+      "status": "PASS",
+      "detail": "deleteSessions=204 refresh=401"
+    },
+    {
+      "id": "auth.password_change_revokes",
+      "status": "PASS",
+      "detail": "chg=200 me=401 refresh=401"
+    },
+    {
+      "id": "auth.password_reset",
+      "status": "PASS",
+      "detail": "forgot=200 reset=200 oldMe=401 oldRt=401 loginNew=200 loginOld=401"
+    },
+    {
+      "id": "auth.claim_account",
+      "status": "PASS",
+      "detail": "status=201 order=f5235f3b-877e-42d4-8234-51a261d0268a"
+    },
+    {
+      "id": "auth.cookie.login_setcookie",
+      "status": "PASS",
+      "detail": "status=200 httpOnly=true"
+    },
+    {
+      "id": "auth.cookie.refresh_evil_origin",
+      "status": "PASS",
+      "detail": "status=403"
+    },
+    {
+      "id": "auth.cookie.refresh_allowed",
+      "status": "PASS",
+      "detail": "status=200"
+    },
+    {
+      "id": "auth.blocked_login",
+      "status": "PASS",
+      "detail": "status=401"
+    },
+    {
+      "id": "auth.admin_block_api",
+      "status": "PASS",
+      "detail": "PATCH /admin/customers/05cf3475-b598-4ae5-bb7e-92e2f2494b06/status status=200"
+    },
+    {
+      "id": "auth.blocked_jwt_after_ttl",
+      "status": "PASS",
+      "detail": "me=401 (bust or cache TTL ≤35s)"
+    },
+    {
+      "id": "auth.staff_create_product",
+      "status": "PASS",
+      "detail": "status=403"
+    },
+    {
+      "id": "auth.admin_create_product",
+      "status": "PASS",
+      "detail": "status=201 cat=2b638c2b-262f-41ed-a5e7-7470e1260773"
+    },
+    {
+      "id": "auth.staff_delete_product",
+      "status": "PASS",
+      "detail": "status=403"
+    },
+    {
+      "id": "auth.admin_delete_product",
+      "status": "FAIL",
+      "detail": "status=409"
+    },
+    {
+      "id": "auth.staff_refund",
+      "status": "PASS",
+      "detail": "status=403"
+    },
+    {
+      "id": "auth.admin_refund_allowed",
+      "status": "PASS",
+      "detail": "status=409 (state machine may reject)"
+    }
+  ]
+}

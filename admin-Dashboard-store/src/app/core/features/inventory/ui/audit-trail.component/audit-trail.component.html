@@ -1,0 +1,83 @@
+<section class="audit-section" aria-label="سجل تحركات المخزون">
+  <!-- Audit Section Header -->
+  <div class="audit-header">
+    <div class="audit-titles">
+      <div class="audit-main-title">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="16" y1="13" x2="8" y2="13"/>
+          <line x1="16" y1="17" x2="8" y2="17"/>
+          <polyline points="10 9 9 9 8 9"/>
+        </svg>
+        <span>دفتر حركة المخزون (Stock Ledger)</span>
+      </div>
+      <p class="audit-subtitle">
+        أحدث الحركات المسجلة في قاعدة البيانات. يُنشئ الخادم كل سطر عند الحجز أو الصرف أو التسوية؛ لا تُكتب أي حركة من المتصفح.
+      </p>
+    </div>
+
+    <div class="audit-actions">
+      <div class="filter-select-group">
+        <select
+          class="filter-select"
+          [value]="typeFilter()"
+          (change)="onFilter($event)"
+          aria-label="تصفية السجل حسب نوع الحركة"
+        >
+          <option value="all">كل الأنواع</option>
+          @for (type of availableTypes(); track type) {
+            <option [value]="type">{{ type }}</option>
+          }
+        </select>
+      </div>
+
+      <button type="button" class="btn-audit-tool" (click)="printReport()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="6 9 6 2 18 2 18 9"/>
+          <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+          <rect x="6" y="14" width="12" height="8"/>
+        </svg>
+        <span>طباعة التقرير الرقابي</span>
+      </button>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <p class="audit-state" aria-live="polite">جارٍ تحميل الدفتر…</p>
+  }
+
+  <!-- Horizontal Timeline Cards -->
+  <div class="audit-cards-grid">
+    @for (entry of visible(); track entry.id) {
+      <div class="audit-card tone-border-{{ tone(entry) }}">
+        <div class="audit-card-top">
+          <span class="audit-tag tag-{{ tone(entry) }}">
+            {{ reasonLabel(entry) }} {{ entry.quantityDelta > 0 ? '+' : '' }}{{ entry.quantityDelta }} · {{ entry.product.sku }}
+          </span>
+          <span class="audit-time">{{ entry.at | date: 'dd/MM/yyyy HH:mm' }}</span>
+        </div>
+
+        <div class="audit-card-body">
+          <p class="audit-detail">
+            {{ entry.product.nameAr }} — الرصيد بعد الحركة {{ entry.stockAfter }} عبوة.
+          </p>
+        </div>
+
+        <div class="audit-card-footer">
+          <span class="audit-hash">#{{ entry.id }}</span>
+          <span class="audit-verified">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="20 6 9 17 4 12"/>
+            </svg>
+            سطر دفتر
+          </span>
+        </div>
+      </div>
+    } @empty {
+      @if (!loading()) {
+        <p class="audit-state">لا توجد حركات مسجلة في الدفتر بعد.</p>
+      }
+    }
+  </div>
+</section>

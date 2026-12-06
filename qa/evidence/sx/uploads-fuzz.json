@@ -1,0 +1,271 @@
+{
+  "script": "sx-uploads-fuzz",
+  "at": "2026-11-26T17:48:58.100Z",
+  "durationMs": 11109,
+  "api": "http://127.0.0.1:3000/api/v1",
+  "summary": {
+    "pass": 37,
+    "fail": 0,
+    "unresolved": 0,
+    "total": 37
+  },
+  "checks": [
+    {
+      "id": "upload.wrong_magic",
+      "status": "PASS",
+      "detail": "status=422"
+    },
+    {
+      "id": "upload.svg_script",
+      "status": "PASS",
+      "detail": "status=422"
+    },
+    {
+      "id": "upload.polyglot",
+      "status": "PASS",
+      "detail": "status=422"
+    },
+    {
+      "id": "upload.huge",
+      "status": "PASS",
+      "detail": "status=422"
+    },
+    {
+      "id": "upload.double_ext",
+      "status": "PASS",
+      "detail": "status=422"
+    },
+    {
+      "id": "upload.traversal",
+      "status": "PASS",
+      "detail": "status=422"
+    },
+    {
+      "id": "upload.zero",
+      "status": "PASS",
+      "detail": "status=415"
+    },
+    {
+      "id": "fuzz._products_search_.' OR 1=1 --",
+      "status": "PASS",
+      "detail": "status=400",
+      "sample": "' OR 1=1 --"
+    },
+    {
+      "id": "fuzz._products_search_.<script>aler",
+      "status": "PASS",
+      "detail": "status=400",
+      "sample": "<script>alert(1)</script>"
+    },
+    {
+      "id": "fuzz._products_search_.AAAAAAAAAAAA",
+      "status": "PASS",
+      "detail": "status=431",
+      "sample": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    {
+      "id": "fuzz._products_search_.＜script＞",
+      "status": "PASS",
+      "detail": "status=400",
+      "sample": "＜script＞"
+    },
+    {
+      "id": "fuzz._products_search_.-1",
+      "status": "PASS",
+      "detail": "status=400",
+      "sample": "-1"
+    },
+    {
+      "id": "fuzz._products_search_.NaN",
+      "status": "PASS",
+      "detail": "status=400",
+      "sample": "NaN"
+    },
+    {
+      "id": "fuzz._products_search_.1.5",
+      "status": "PASS",
+      "detail": "status=400",
+      "sample": "1.5"
+    },
+    {
+      "id": "fuzz._auth_register.' OR 1=1 --",
+      "status": "PASS",
+      "detail": "status=201",
+      "sample": "' OR 1=1 --"
+    },
+    {
+      "id": "fuzz._auth_register.<script>aler",
+      "status": "PASS",
+      "detail": "status=201",
+      "sample": "<script>alert(1)</script>"
+    },
+    {
+      "id": "fuzz._auth_register.AAAAAAAAAAAA",
+      "status": "PASS",
+      "detail": "status=400",
+      "sample": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    {
+      "id": "fuzz._auth_register.＜script＞",
+      "status": "PASS",
+      "detail": "status=429",
+      "sample": "＜script＞"
+    },
+    {
+      "id": "fuzz._auth_register.-1",
+      "status": "PASS",
+      "detail": "status=429",
+      "sample": "-1"
+    },
+    {
+      "id": "fuzz._auth_register.NaN",
+      "status": "PASS",
+      "detail": "status=429",
+      "sample": "NaN"
+    },
+    {
+      "id": "fuzz._auth_register.1.5",
+      "status": "PASS",
+      "detail": "status=429",
+      "sample": "1.5"
+    },
+    {
+      "id": "fuzz._auth_login.' OR 1=1 --",
+      "status": "PASS",
+      "detail": "status=400",
+      "sample": "' OR 1=1 --"
+    },
+    {
+      "id": "fuzz._auth_login.<script>aler",
+      "status": "PASS",
+      "detail": "status=400",
+      "sample": "<script>alert(1)</script>"
+    },
+    {
+      "id": "fuzz._auth_login.AAAAAAAAAAAA",
+      "status": "PASS",
+      "detail": "status=400",
+      "sample": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    {
+      "id": "fuzz._auth_login.＜script＞",
+      "status": "PASS",
+      "detail": "status=400",
+      "sample": "＜script＞"
+    },
+    {
+      "id": "fuzz._auth_login.-1",
+      "status": "PASS",
+      "detail": "status=400",
+      "sample": "-1"
+    },
+    {
+      "id": "fuzz._auth_login.NaN",
+      "status": "PASS",
+      "detail": "status=400",
+      "sample": "NaN"
+    },
+    {
+      "id": "fuzz._auth_login.1.5",
+      "status": "PASS",
+      "detail": "status=400",
+      "sample": "1.5"
+    },
+    {
+      "id": "fuzz._checkout_preview.' OR 1=1 --",
+      "status": "PASS",
+      "detail": "status=400",
+      "sample": "' OR 1=1 --"
+    },
+    {
+      "id": "fuzz._checkout_preview.<script>aler",
+      "status": "PASS",
+      "detail": "status=400",
+      "sample": "<script>alert(1)</script>"
+    },
+    {
+      "id": "fuzz._checkout_preview.AAAAAAAAAAAA",
+      "status": "PASS",
+      "detail": "status=400",
+      "sample": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    {
+      "id": "fuzz._checkout_preview.＜script＞",
+      "status": "PASS",
+      "detail": "status=400",
+      "sample": "＜script＞"
+    },
+    {
+      "id": "fuzz._checkout_preview.-1",
+      "status": "PASS",
+      "detail": "status=400",
+      "sample": "-1"
+    },
+    {
+      "id": "fuzz._checkout_preview.NaN",
+      "status": "PASS",
+      "detail": "status=400",
+      "sample": "NaN"
+    },
+    {
+      "id": "fuzz._checkout_preview.1.5",
+      "status": "PASS",
+      "detail": "status=400",
+      "sample": "1.5"
+    },
+    {
+      "id": "fuzz.malformed_json",
+      "status": "PASS",
+      "detail": "status=400"
+    },
+    {
+      "id": "fuzz.type_confusion_login",
+      "status": "PASS",
+      "detail": "status=400"
+    }
+  ],
+  "uploadCases": [
+    {
+      "id": "upload.wrong_magic",
+      "pass": true,
+      "status": 422,
+      "bad": false
+    },
+    {
+      "id": "upload.svg_script",
+      "pass": true,
+      "status": 422,
+      "bad": false
+    },
+    {
+      "id": "upload.polyglot",
+      "pass": true,
+      "status": 422,
+      "bad": false
+    },
+    {
+      "id": "upload.huge",
+      "pass": true,
+      "status": 422,
+      "bad": false
+    },
+    {
+      "id": "upload.double_ext",
+      "pass": true,
+      "status": 422,
+      "bad": false
+    },
+    {
+      "id": "upload.traversal",
+      "pass": true,
+      "status": 422,
+      "bad": false
+    },
+    {
+      "id": "upload.zero",
+      "pass": true,
+      "status": 415,
+      "bad": false
+    }
+  ]
+}

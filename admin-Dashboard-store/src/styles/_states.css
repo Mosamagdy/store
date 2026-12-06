@@ -1,0 +1,190 @@
+/* ------------------------------------------------------------------
+   Shared page states.
+   Every list page needs the same four sentences: it is loading, it
+   worked, it found nothing, or the server refused. They live here so a
+   failure is described the same way in orders, products, customers,
+   discounts and settings instead of being re-invented per component.
+   Colours come from _variables.css only — no per-page hex shades.
+   ------------------------------------------------------------------ */
+
+/* ---- A read that failed: never shown as an empty table ---- */
+.error-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  background: var(--warning-bg, #fffbeb);
+  border: 1px solid var(--warning-border, #fde68a);
+  border-radius: 8px;
+  font-size: 0.84rem;
+  color: var(--warning-color, #b45309);
+}
+
+/* ---- Confirmation of a write that succeeded ---- */
+.notice-banner {
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  background: var(--success-bg, #f0fdf4);
+  border: 1px solid var(--success-border, #bbf7d0);
+  border-radius: 8px;
+  font-size: 0.84rem;
+  color: var(--success-color, #15803d);
+}
+
+/* ---- Inline action inside a state message (retry, reload) ---- */
+.link-btn {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ---- Rows on screen versus rows in the database ---- */
+.table-footnote {
+  margin: 0.75rem 0.25rem 0;
+  font-size: 0.78rem;
+  color: var(--text-muted, #8b9990);
+}
+
+/* ---- Clears a term that may have arrived in the URL ---- */
+.search-clear {
+  border: none;
+  background: none;
+  color: var(--text-muted, #8b9990);
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0.25rem;
+}
+
+.search-clear:hover {
+  color: var(--danger-color, #be123c);
+}
+
+/* ------------------------------------------------------------------
+   Buttons.
+   `.btn` and its modifiers were copied into six page stylesheets and the
+   copies had drifted: customers dropped the icon gap, orders and reports
+   shipped a 500-weight grey pill while products shipped a 600-weight
+   outlined one, and four of them had no hover feedback at all. One
+   definition here, tokens from _variables.css, so a primary action looks
+   the same on every page.
+   ------------------------------------------------------------------ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-sm, 6px);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  background: var(--bg-card, #ffffff);
+  color: var(--text-primary, #18231c);
+  transition: all var(--transition-fast, 150ms ease);
+}
+
+.btn--primary {
+  background: var(--primary-color, #123e2f);
+  color: var(--text-inverse, #ffffff);
+  border-color: var(--primary-color, #123e2f);
+}
+.btn--primary:hover {
+  background: var(--primary-hover, #0c2b21);
+  border-color: var(--primary-hover, #0c2b21);
+}
+
+.btn--secondary {
+  background: var(--bg-card, #ffffff);
+  color: var(--primary-color, #123e2f);
+  border-color: var(--primary-border, #b8ded0);
+}
+.btn--secondary:hover {
+  background: var(--primary-subtle, #e9f3ee);
+}
+
+.btn--ghost {
+  background: transparent;
+  color: var(--text-secondary, #58665d);
+  border-color: var(--border-color, #e5e2da);
+}
+.btn--ghost:hover {
+  background: var(--bg-hover, #f5f4ef);
+  color: var(--text-primary, #18231c);
+}
+
+.btn--danger {
+  background: var(--danger-bg, #fff1f2);
+  color: var(--danger-color, #be123c);
+  border-color: var(--danger-border, #fecdd3);
+}
+.btn--danger:hover {
+  filter: brightness(0.97);
+}
+
+.btn--outline {
+  background: transparent;
+  color: var(--primary-color, #123e2f);
+  border-color: var(--primary-border, #b8ded0);
+  border-style: dashed;
+}
+
+.btn--sm {
+  padding: 0.3rem 0.65rem;
+  font-size: 0.78rem;
+}
+
+.btn--xs {
+  padding: 0.2rem 0.5rem;
+  font-size: 0.75rem;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: none;
+}
+
+@media (max-width: 640px) {
+  .btn {
+    padding: 0.45rem 0.75rem;
+    font-size: 0.78rem;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Waiting for a read, and finding nothing.
+   Same drift as the buttons: three spinner diameters (28, 30, 32 px)
+   and two paddings across five list pages, all in a grey (#6b7280) that
+   exists in no token. One size, one grey from _variables.css.
+   ------------------------------------------------------------------ */
+.loading-state,
+.empty-state {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: var(--text-secondary, #58665d);
+  font-size: 0.85rem;
+}
+
+.spinner {
+  width: 30px;
+  height: 30px;
+  border: 3px solid var(--border-subtle, #eeebe3);
+  border-top-color: var(--primary-color, #123e2f);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 0.75rem;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}

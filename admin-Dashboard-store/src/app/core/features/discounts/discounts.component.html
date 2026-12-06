@@ -1,0 +1,281 @@
+<section class="discounts-page" dir="rtl">
+  <header class="page-header">
+    <div class="page-header__info">
+      <h1 class="page-header__title">العروض، قسائم الخصم وحملات الترويج</h1>
+      <p class="page-header__sub">إدارة كوبونات العملاء، الخصومات المعملية، وباقات المنتجات</p>
+    </div>
+    <div class="page-header__actions">
+      @if (activeTab() === 'coupons') {
+        <button class="btn btn--primary" (click)="openCouponDialog()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          إضافة كوبون جديد
+        </button>
+      } @else if (activeTab() === 'discounts') {
+        <button class="btn btn--primary" (click)="openDiscountDialog()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          إضافة حملة تخفيض
+        </button>
+      }
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <div class="tabs-header">
+    <button class="tab-item" [class.tab-item--active]="activeTab() === 'coupons'" (click)="setTab('coupons')">
+      قسائم وكوبونات الخصم ({{ coupons().length }})
+    </button>
+    <button class="tab-item" [class.tab-item--active]="activeTab() === 'discounts'" (click)="setTab('discounts')">
+      حملات التخفيضات المعملية ({{ discounts().length }})
+    </button>
+    <button class="tab-item" [class.tab-item--active]="activeTab() === 'offers'" (click)="setTab('offers')">
+      عروض الباقات والكميات ({{ offers().length }})
+    </button>
+  </div>
+
+  @if (loading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>جارٍ تحميل البيانات من الخادم...</p>
+    </div>
+  }
+
+  <!-- A failed read is named as one; the tabs below never show yesterday's rows. -->
+  @if (!loading() && error()) {
+    <div class="error-banner" role="alert">
+      <span>{{ error() }}</span>
+      <button type="button" class="link-btn" (click)="retry()">إعادة المحاولة</button>
+    </div>
+  }
+
+  <!-- COUPONS TAB -->
+  @if (!loading() && !error() && activeTab() === 'coupons') {
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>كود الكوبون</th>
+            <th>نوع الخصم</th>
+            <th>القيمة</th>
+            <th>الحد الأدنى للطلب</th>
+            <th>الحد الأقصى للخصم</th>
+            <th>مرات الاستخدام</th>
+            <th>الحالة</th>
+            <th>تاريخ الإنشاء</th>
+            <th>إجراءات</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of coupons(); track c.id) {
+            <tr>
+              <td class="font-mono coupon-code">{{ c.code }}</td>
+              <td>{{ c.type === 'PERCENT' ? 'نسبة مئوية' : 'مبلغ ثابت' }}</td>
+              <td class="font-bold text-primary">
+                {{ c.value }} {{ c.type === 'PERCENT' ? '%' : 'ج.م' }}
+              </td>
+              <td>{{ c.minSubtotalCents ? (c.minSubtotalCents / 100) + ' ج.م' : 'بدون حد' }}</td>
+              <td>{{ c.maxDiscountCents ? (c.maxDiscountCents / 100) + ' ج.م' : 'غير محدود' }}</td>
+              <td>
+                <span class="badge badge--neutral">
+                  {{ c.redemptionCount || 0 }} / {{ c.usageLimit || '∞' }}
+                </span>
+              </td>
+              <td>
+                <button
+                  class="badge-toggle"
+                  [class.badge-toggle--active]="c.isActive"
+                  (click)="toggleCouponActive(c)"
+                >
+                  {{ c.isActive ? 'مفعل' : 'معطل' }}
+                </button>
+              </td>
+              <td class="text-xs text-muted">{{ c.createdAt | date:'yyyy/MM/dd' }}</td>
+              <td>
+                <button class="btn btn--xs btn--danger" (click)="deleteCoupon(c)">
+                  حذف
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="9" class="empty-state">لا توجد كوبونات مسجلة حالياً. اضغط "إضافة كوبون جديد" للبدء.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <!-- DISCOUNTS TAB -->
+  @if (!loading() && !error() && activeTab() === 'discounts') {
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>اسم الحملة</th>
+            <th>النوع</th>
+            <th>قيمة الخصم</th>
+            <th>تاريخ البدء</th>
+            <th>تاريخ الانتهاء</th>
+            <th>الحالة</th>
+            <th>إجراءات</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of discounts(); track d.id) {
+            <tr>
+              <td class="font-bold">{{ d.name }}</td>
+              <td>{{ d.type === 'PERCENT' ? 'نسبة مئوية' : 'مبلغ ثابت' }}</td>
+              <td class="font-bold text-primary">
+                {{ d.value }} {{ d.type === 'PERCENT' ? '%' : 'ج.م' }}
+              </td>
+              <td>{{ d.startsAt | date:'yyyy/MM/dd' }}</td>
+              <td>{{ d.endsAt | date:'yyyy/MM/dd' }}</td>
+              <td>
+                <span class="badge" [class.badge--success]="d.isActive" [class.badge--neutral]="!d.isActive">
+                  {{ d.isActive ? 'سارية' : 'منتهية' }}
+                </span>
+              </td>
+              <td>
+                <button class="btn btn--xs btn--danger" (click)="deleteDiscount(d)">حذف</button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="7" class="empty-state">لا توجد حملات تخفيض حالية.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <!-- OFFERS TAB -->
+  @if (!loading() && !error() && activeTab() === 'offers') {
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>اسم العرض</th>
+            <th>نوع العرض</th>
+            <th>تاريخ البدء</th>
+            <th>الحالة</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (o of offers(); track o.id) {
+            <tr>
+              <td class="font-bold">{{ o.name }}</td>
+              <td>{{ o.type }}</td>
+              <td>{{ o.startsAt | date:'yyyy/MM/dd' }}</td>
+              <td>
+                <span class="badge badge--success">{{ o.isActive ? 'مفعل' : 'معطل' }}</span>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4" class="empty-state">لا توجد عروض ترويجية نشطة حالياً.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <!-- COUPON MODAL -->
+  @if (isCouponDialogOpen()) {
+    <div class="modal-backdrop" (click)="closeCouponDialog()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <h3>إنشاء قسيمة خصم (Coupon)</h3>
+          <button class="modal-close" (click)="closeCouponDialog()">&times;</button>
+        </header>
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>كود الكوبون (رمز القسيمة)</label>
+              <input type="text" [(ngModel)]="couponCode" placeholder="مثال: EXIR2026" class="font-mono" />
+            </div>
+            <div class="form-group">
+              <label>نوع الخصم</label>
+              <select [(ngModel)]="couponType">
+                <option value="PERCENT">نسبة مئوية (%)</option>
+                <option value="FIXED">مبلغ ثابت (ج.م)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>قيمة الخصم</label>
+              <input type="number" [(ngModel)]="couponValue" />
+            </div>
+            <div class="form-group">
+              <label>الحد الأدنى لقيمة الطلب (ج.م)</label>
+              <input type="number" [(ngModel)]="couponMinSubtotal" />
+            </div>
+            <div class="form-group">
+              <label>الحد الأقصى للخصم (ج.م)</label>
+              <input type="number" [(ngModel)]="couponMaxDiscount" placeholder="اختياري" />
+            </div>
+            <div class="form-group">
+              <label>أقصى عدد مرات استخدام</label>
+              <input type="number" [(ngModel)]="couponUsageLimit" />
+            </div>
+          </div>
+        </div>
+        <footer class="modal-footer">
+          <button class="btn btn--secondary" (click)="closeCouponDialog()">إلغاء</button>
+          <button class="btn btn--primary" [disabled]="isCreatingCoupon()" (click)="saveCoupon()">
+            {{ isCreatingCoupon() ? 'جارٍ الإنشاء...' : 'حفظ ونشر الكوبون' }}
+          </button>
+        </footer>
+      </div>
+    </div>
+  }
+
+  <!-- DISCOUNT MODAL -->
+  @if (isDiscountDialogOpen()) {
+    <div class="modal-backdrop" (click)="closeDiscountDialog()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <h3>إنشاء حملة تخفيضات جديدة</h3>
+          <button class="modal-close" (click)="closeDiscountDialog()">&times;</button>
+        </header>
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="form-group full-width">
+              <label>اسم الحملة</label>
+              <input type="text" [(ngModel)]="discountName" placeholder="مثال: تخفيضات موسم الصيف للمنتجات الطبيعية" />
+            </div>
+            <div class="form-group">
+              <label>نوع التخفيض</label>
+              <select [(ngModel)]="discountType">
+                <option value="PERCENT">نسبة مئوية (%)</option>
+                <option value="FIXED">مبلغ ثابت (ج.م)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>القيمة</label>
+              <input type="number" [(ngModel)]="discountValue" />
+            </div>
+            <div class="form-group">
+              <label>تاريخ البدء</label>
+              <input type="date" [(ngModel)]="discountStartsAt" />
+            </div>
+            <div class="form-group">
+              <label>تاريخ الانتهاء</label>
+              <input type="date" [(ngModel)]="discountEndsAt" />
+            </div>
+          </div>
+        </div>
+        <footer class="modal-footer">
+          <button class="btn btn--secondary" (click)="closeDiscountDialog()">إلغاء</button>
+          <button class="btn btn--primary" [disabled]="isCreatingDiscount()" (click)="saveDiscount()">
+            {{ isCreatingDiscount() ? 'جارٍ الحفظ...' : 'حفظ الحملة' }}
+          </button>
+        </footer>
+      </div>
+    </div>
+  }
+</section>

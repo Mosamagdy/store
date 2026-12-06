@@ -1,0 +1,61 @@
+{
+  "task": "SX-9-fresh-clone",
+  "at": "2026-11-26T18:05:00.477Z",
+  "cloneRoot": "C:\\Users\\ABDOMO~1\\AppData\\Local\\Temp\\exir-sx-fresh-clone",
+  "sharedDb": true,
+  "wipedLiveQaDb": false,
+  "steps": [
+    {
+      "id": "prep.clone_dir",
+      "status": "PASS",
+      "detail": "target=C:\\Users\\ABDOMO~1\\AppData\\Local\\Temp\\exir-sx-fresh-clone",
+      "action": "reuse_or_create"
+    },
+    {
+      "id": "clone.backend_copy",
+      "status": "PASS",
+      "detail": "cpSync backend",
+      "note": "minimal backend tree without node_modules"
+    },
+    {
+      "id": "runbook.present",
+      "status": "PASS",
+      "detail": "C:\\Users\\Abdo Mostafa\\AppData\\Local\\Temp\\NGL\\Downloads\\admin Dashboard\\admin Dashboard\\RUNBOOK.md"
+    },
+    {
+      "id": "runbook.env_copy",
+      "status": "PASS",
+      "detail": "copied .env.example → .env with loopback exir_test from qa/.infra.json",
+      "database": "exir_test (shared QA — not wiped)"
+    },
+    {
+      "id": "runbook.backend_npm_ci",
+      "status": "PASS",
+      "detail": "exit=0",
+      "stderrTail": "e is no longer needed on supported Node.js versions. Node.js 16+ includes AbortController and AbortSignal as built-in globals. All Node.js versions requiring this polyfill are end-of-life. Use the built-in globals instead.\nnpm warn deprecated glob@10.5.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me\n"
+    },
+    {
+      "id": "runbook.prisma_migrate_deploy",
+      "status": "PASS",
+      "detail": "exit=0",
+      "note": "idempotent on shared exir_test"
+    },
+    {
+      "id": "runbook.backend_build",
+      "status": "PASS",
+      "detail": "exit=0"
+    },
+    {
+      "id": "runbook.accuracy",
+      "status": "PASS",
+      "detail": "documents docker-compose and embedded QA infra",
+      "runbookPatched": "PASS"
+    }
+  ],
+  "summary": {
+    "pass": 8,
+    "fail": 0,
+    "unresolved": 0,
+    "total": 8
+  }
+}

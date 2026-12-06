@@ -1,0 +1,86 @@
+.alerts-card {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border-subtle);
+  min-width: 0;
+}
+.alerts-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+.alerts-counts {
+  margin-inline-start: auto;
+  display: flex;
+  gap: 0.4rem;
+}
+.alerts-count {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.15rem 0.55rem;
+  border-radius: var(--radius-full);
+  white-space: nowrap;
+}
+.alerts-count--out { background: var(--danger-bg); color: var(--danger-color); }
+.alerts-count--low { background: var(--warning-bg); color: var(--warning-color); }
+.alerts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.alerts-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.7rem 0.8rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+}
+/* Severity comes from `stockAlertSeverity()`, never from a decoration. */
+.alerts-item[data-severity='out'] { border-color: var(--danger-border); background: var(--danger-bg); }
+.alerts-item[data-severity='critical'] { border-color: var(--warning-border); background: var(--warning-bg); }
+.alerts-item__info { min-width: 0; }
+.alerts-item__name {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-decoration: none;
+}
+.alerts-item__name:hover { color: var(--primary-color); text-decoration: underline; }
+.alerts-item__code { font-size: 0.72rem; color: var(--text-muted); font-family: 'JetBrains Mono', monospace; }
+.alerts-item__meta { display: flex; gap: 0.5rem; align-items: center; margin-inline-start: auto; }
+.alerts-units {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.alerts-severity { font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); white-space: nowrap; }
+.alerts-state {
+  margin: 0;
+  padding: 1rem 0;
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+.alerts-state--error { color: var(--danger-color); }
+.alerts-state--ok { color: var(--success-color); }
+.alerts-more {
+  margin: 0.75rem 0 0;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.alerts-more a { color: var(--primary-color); font-weight: 600; }
+.alerts-more a:hover { text-decoration: underline; }

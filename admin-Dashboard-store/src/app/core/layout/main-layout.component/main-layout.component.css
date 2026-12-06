@@ -1,0 +1,43 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  width: 100%;
+}
+
+.layout-shell {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+  background-color: var(--bg-main, #f8f7f4);
+}
+
+.layout-sidebar {
+  flex-shrink: 0;
+  z-index: 30;
+}
+
+.layout-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.layout-content {
+  flex: 1;
+  padding: 24px;
+}
+
+@media (max-width: 768px) {
+  .layout-shell {
+    flex-direction: column;
+  }
+  .layout-sidebar {
+    height: auto;
+    width: 100%;
+    position: relative;
+  }
+  .layout-content {
+    padding: 16px 12px;
+  }
+}

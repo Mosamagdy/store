@@ -1,0 +1,43 @@
+{
+  "at": "2026-11-26T11:31:59.791Z",
+  "source": "qa/.infra.json",
+  "choice": "embedded-postgres + redis-memory-server (Memurai on Windows)",
+  "results": [
+    {
+      "name": "postgres.name",
+      "status": "PASS",
+      "detail": "exir_test"
+    },
+    {
+      "name": "postgres.reachable",
+      "status": "PASS",
+      "detail": "PostgreSQL 19.0 on x86_64-windows, compiled by msvc-19.44.35"
+    },
+    {
+      "name": "postgres.pg_trgm",
+      "status": "PASS",
+      "detail": "installed"
+    },
+    {
+      "name": "postgres.schema_rw",
+      "status": "PASS",
+      "detail": "create/insert/drop ok"
+    },
+    {
+      "name": "redis.ping",
+      "status": "PASS",
+      "detail": "PONG"
+    },
+    {
+      "name": "redis.eval",
+      "status": "PASS",
+      "detail": "PONG"
+    },
+    {
+      "name": "redis.noeviction",
+      "status": "PASS",
+      "detail": "noeviction"
+    }
+  ],
+  "pass": true
+}

@@ -1,0 +1,101 @@
+<section class="dashboard-page">
+  <header class="db-toolbar">
+    <div class="db-toolbar__title">
+      <h1>نظرة عامة على التشغيل</h1>
+      <p class="db-toolbar__hint">
+        كل رقم أدناه مصدره استعلام على الخادم؛ لا تُعرض قيمة حتى تصل من API.
+      </p>
+    </div>
+
+    <div class="db-toolbar__controls">
+      <div class="db-period" role="group" aria-label="فترة التحليل">
+        @for (p of periods; track p) {
+          <button
+            type="button"
+            class="db-period__btn"
+            [attr.aria-pressed]="period() === p"
+            [disabled]="loading()"
+            (click)="setPeriod(p)"
+          >
+            {{ p }} يوم
+          </button>
+        }
+      </div>
+      <button type="button" class="db-refresh" [disabled]="loading()" (click)="reload()">
+        @if (loading()) {
+          جارٍ التحديث…
+        } @else {
+          تحديث
+        }
+      </button>
+    </div>
+  </header>
+
+  <app-welcome-banner
+    [generatedAt]="generatedAt()"
+    [periodDays]="period()"
+    [loading]="loading()"
+  />
+
+  @if (error()) {
+    <div class="db-error-alert" role="alert">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      <span>{{ error() }}</span>
+      <button type="button" class="db-error-alert__retry" (click)="reload()">إعادة المحاولة</button>
+    </div>
+  }
+
+  <app-stats-overview
+    [stats]="stats()"
+    [totalOrders]="totalOrders()"
+    [pendingOrders]="pendingOrders()"
+    [loading]="loading()"
+    [error]="error()"
+  />
+
+  <!-- Revenue/order trend beside the live order pipeline -->
+  <div class="db-grid-analytics">
+    <div class="db-grid-analytics__chart">
+      @defer (on viewport) {
+        <app-sales-chart [trend]="trend()" [loading]="loading()" [error]="error()" />
+      } @placeholder {
+        <div class="chart-placeholder" aria-hidden="true">جارٍ تجهيز الرسم…</div>
+      }
+    </div>
+    <div class="db-grid-analytics__side">
+      <app-order-status-widget
+        [counts]="orderCounts()"
+        [loading]="loading()"
+        [error]="error()"
+      />
+      <app-quick-actions />
+    </div>
+  </div>
+
+  <!-- Weekday × hour demand, straight from the ledger of orders -->
+  @defer (on viewport) {
+    <app-order-heatmap [trend]="trend()" [loading]="loading()" [error]="error()" />
+  } @placeholder {
+    <div class="chart-placeholder" aria-hidden="true">جارٍ تجهيز خريطة الطلب…</div>
+  }
+
+  <!-- Stock alerts beside the newest ledger entries -->
+  <div class="db-grid-bottom">
+    <app-stock-alerts-summary [stats]="stats()" [loading]="loading()" [error]="error()" />
+    <app-top-products
+      [products]="stats()?.topProducts ?? null"
+      [loading]="loading()"
+      [error]="error()"
+    />
+  </div>
+
+  <app-recent-inventory-table
+    [rows]="movements()"
+    [loading]="loading()"
+    [error]="error()"
+  />
+
+  <app-quick-navigation />
+</section>

@@ -1,0 +1,28 @@
+<div class="osw-card">
+  <div class="osw-header">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+    </svg>
+    <span>حالات الطلبات</span>
+    @if (hasData()) {
+      <span class="osw-total">{{ total() }} طلب في الفترة</span>
+    }
+  </div>
+
+  @if (loading()) {
+    <p class="osw-state" role="status">جارٍ تجميع حالات الطلبات…</p>
+  } @else if (error()) {
+    <p class="osw-state osw-state--error" role="alert">{{ error() }}</p>
+  } @else if (hasData()) {
+    <ul class="osw-list">
+      @for (row of statuses(); track row.status) {
+        <li class="osw-item" [attr.data-tone]="row.tone">
+          <span class="osw-label">{{ row.label }}</span>
+          <span class="osw-count">{{ row.count }}</span>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="osw-state">لم تُحمّل بيانات الطلبات.</p>
+  }
+</div>

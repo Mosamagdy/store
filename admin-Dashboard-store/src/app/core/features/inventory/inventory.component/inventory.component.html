@@ -1,0 +1,99 @@
+<div class="inventory-page-wrapper">
+  <!-- Top Page Header -->
+  <div class="page-header">
+    <div class="page-title-area">
+      <div class="title-with-badge">
+        <h1 class="main-title">إدارة المخزون</h1>
+        <span class="version-badge">جرد مباشر من قاعدة البيانات</span>
+      </div>
+      <p class="main-subtitle">
+        الأرصدة الفعلية، الكميات المحجوزة للطلبات قيد الصرف، ودفتر حركة المخزون — كلها تُقرأ من واجهة برمجة التطبيقات؛ التصفية والترتيب وترقيم الصفحات تُنفَّذ في الخادم.
+      </p>
+    </div>
+
+    <!-- Header Actions -->
+    <div class="page-actions-area">
+      <button type="button" class="btn-action-primary" (click)="openMovementDialog()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <line x1="12" y1="5" x2="12" y2="19"/>
+          <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        <span>تعديل وتسوية المخزون</span>
+      </button>
+
+      <button type="button" class="btn-action-outline" (click)="exportCsv()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        <span>تصدير الصفحة الحالية (CSV)</span>
+      </button>
+
+      <button type="button" class="btn-action-outline" (click)="toggleLedger()" [attr.aria-expanded]="isLedgerOpen()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="8" y1="6" x2="21" y2="6"/>
+          <line x1="8" y1="12" x2="21" y2="12"/>
+          <line x1="8" y1="18" x2="21" y2="18"/>
+          <line x1="3" y1="6" x2="3.01" y2="6"/>
+          <line x1="3" y1="12" x2="3.01" y2="12"/>
+          <line x1="3" y1="18" x2="3.01" y2="18"/>
+        </svg>
+        <span>{{ isLedgerOpen() ? 'إخفاء سجل الحركة' : 'سجل حركة المخزون' }}</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 1. Catalogue-wide KPI row (GET /admin/inventory/summary) -->
+  <app-inventory-stats [stats]="summary()" [loading]="summaryLoading()"></app-inventory-stats>
+
+  <!-- 2. Server-side guard explanation -->
+  <app-overselling-guard></app-overselling-guard>
+
+  <!-- 3. Filter, sort and search bar -->
+  <app-inventory-filters
+    [query]="filters()"
+    [categories]="categories()"
+    [sortBy]="sortBy()"
+    [order]="order()"
+    (searchChanged)="onSearch($event)"
+    (categoryChanged)="onCategory($event)"
+    (stateChanged)="onState($event)"
+    (sortChanged)="onSort($event)"
+    (orderToggled)="onToggleOrder()"
+    (reset)="onResetFilters()"
+  ></app-inventory-filters>
+
+  <!-- 4. Server-paginated stock table -->
+  <app-inventory-table
+    [products]="products()"
+    [totalItems]="totalItems()"
+    [currentPage]="currentPage()"
+    [totalPages]="totalPages()"
+    [pageSize]="pageSize()"
+    [selectedIds]="selectedIds()"
+    [isAllSelected]="isAllSelected()"
+    [error]="error()"
+    [loading]="loading()"
+    (toggleSelectAll)="onToggleSelectAll()"
+    (toggleSelectItem)="onToggleSelectItem($event)"
+    (pageChanged)="onPageChanged($event)"
+    (pageSizeChanged)="onPageSizeChanged($event)"
+    (requestMovement)="openMovementDialog($event)"
+    (viewProductLedger)="onViewProductLedger($event)"
+  ></app-inventory-table>
+
+  <!-- 5. Stock ledger, loaded on demand from GET /admin/inventory/movements -->
+  @if (isLedgerOpen()) {
+    <app-audit-trail [entries]="ledger()" [loading]="ledgerLoading()"></app-audit-trail>
+  }
+
+  <!-- Stock Movement Dialog -->
+  <app-stock-movement-dialog
+    [isOpen]="isDialogOpen()"
+    [product]="selectedProductForMovement()"
+    [initialKind]="dialogMovementKind()"
+    (close)="closeMovementDialog()"
+    (submitMovement)="onSubmitMovement($event)"
+  ></app-stock-movement-dialog>
+</div>

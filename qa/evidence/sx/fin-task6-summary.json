@@ -1,0 +1,302 @@
+{
+  "task": "FIN-0006",
+  "at": "2026-11-27T12:54:20.925Z",
+  "durationMs": 269296,
+  "branch": "full-test",
+  "ports": {
+    "main": 3000,
+    "second": 3002,
+    "redisResilience": 3003,
+    "storefront": 3011,
+    "paymobStub": 3999
+  },
+  "infra": {
+    "pg": 55432,
+    "redis": 58950
+  },
+  "commits": {
+    "backend": "b3bb0a1",
+    "storefront": "d38fd41",
+    "admin-Dashboard-store": "bf9f46e"
+  },
+  "overall": "UNRESOLVED",
+  "totals": {
+    "pass": 44,
+    "fail": 0,
+    "unresolved": 1,
+    "total": 45
+  },
+  "sections": {
+    "redis_down": {
+      "pass": 10,
+      "fail": 0,
+      "unresolved": 0,
+      "total": 10,
+      "checks": [
+        {
+          "id": "redis.disposable_start",
+          "status": "PASS",
+          "detail": "port=60519"
+        },
+        {
+          "id": "redis.backend_3003",
+          "status": "PASS",
+          "detail": "health ok"
+        },
+        {
+          "id": "redis.kill",
+          "status": "PASS",
+          "detail": "disposable redis stopped"
+        },
+        {
+          "id": "redis.public_browse_degrades",
+          "status": "PASS",
+          "detail": "200s=8 no5xx=true"
+        },
+        {
+          "id": "redis.auth_fail_closed",
+          "status": "PASS",
+          "detail": "login=503 register=503 refresh=503"
+        },
+        {
+          "id": "redis.claim_fail_closed",
+          "status": "PASS",
+          "detail": "status=503 code=INTERNAL"
+        },
+        {
+          "id": "redis.payment_create_fail_closed",
+          "status": "PASS",
+          "detail": "status=503 code=INTERNAL"
+        },
+        {
+          "id": "redis.backend_no_crash",
+          "status": "PASS",
+          "detail": "still up"
+        },
+        {
+          "id": "redis.restart",
+          "status": "PASS",
+          "detail": "port=60519"
+        },
+        {
+          "id": "redis.recovery_without_backend_restart",
+          "status": "PASS",
+          "detail": "login=200 browse=200 backendRestarted=false"
+        }
+      ]
+    },
+    "service_busy": {
+      "pass": 4,
+      "fail": 0,
+      "unresolved": 1,
+      "total": 5,
+      "checks": [
+        {
+          "id": "busy.parallel_stock_contention",
+          "status": "PASS",
+          "detail": "statusHist={\"201\":3,\"409\":5}"
+        },
+        {
+          "id": "busy.parallel_coupon_checkouts",
+          "status": "PASS",
+          "detail": "couponHist={\"201\":2,\"429\":4}"
+        },
+        {
+          "id": "busy.code_and_retry_after",
+          "status": "UNRESOLVED",
+          "detail": "saw503=false code=null retryAfter=null hist503=0; live PG deadlock 503 not observed under harness (filter+checkout unit tests cover Retry-After)"
+        },
+        {
+          "id": "busy.idempotency_key_stable",
+          "status": "PASS",
+          "detail": "first=201 second=201 sameOrder=true code=undefined"
+        },
+        {
+          "id": "busy.arabic_ui_and_client_retry",
+          "status": "PASS",
+          "detail": "arabic=true clientRetry=true"
+        }
+      ]
+    },
+    "payments": {
+      "pass": 11,
+      "fail": 0,
+      "unresolved": 0,
+      "total": 11,
+      "checks": [
+        {
+          "id": "pay.stub_health",
+          "status": "PASS",
+          "detail": "ok"
+        },
+        {
+          "id": "pay.webhook_before_redirect",
+          "status": "PASS",
+          "detail": "wh=200 order=PREPARING stockOk=true"
+        },
+        {
+          "id": "pay.concurrent_duplicate_webhooks",
+          "status": "PASS",
+          "detail": "order=PREPARING paidRows=[{\"status\":\"PAID\",\"n\":1}] stockOk=true (single PAID row; concurrent duplicate delivery idempotent)"
+        },
+        {
+          "id": "pay.decline_then_success",
+          "status": "PASS",
+          "detail": "order=PREPARING wh=200"
+        },
+        {
+          "id": "pay.success_then_decline",
+          "status": "PASS",
+          "detail": "order=PREPARING paymentStatus=undefined"
+        },
+        {
+          "id": "pay.bad_signature",
+          "status": "PASS",
+          "detail": "rejected or not paid"
+        },
+        {
+          "id": "pay.missing_signature",
+          "status": "PASS",
+          "detail": "rejected or not paid"
+        },
+        {
+          "id": "pay.wrong_amount",
+          "status": "PASS",
+          "detail": "rejected or not paid"
+        },
+        {
+          "id": "pay.guest_flow",
+          "status": "PASS",
+          "detail": "wh=200"
+        },
+        {
+          "id": "pay.logged_in_flow",
+          "status": "PASS",
+          "detail": "wh=200"
+        },
+        {
+          "id": "pay.late_success_after_expiry",
+          "status": "PASS",
+          "detail": "order=CANCELLED wh=200"
+        }
+      ]
+    },
+    "multi_instance": {
+      "pass": 3,
+      "fail": 0,
+      "unresolved": 0,
+      "total": 3,
+      "checks": [
+        {
+          "id": "multi.backend_3002",
+          "status": "PASS",
+          "detail": "already up"
+        },
+        {
+          "id": "multi.shared_rate_limit",
+          "status": "PASS",
+          "detail": "saw429or503=true"
+        },
+        {
+          "id": "multi.realtime_shared_redis",
+          "status": "PASS",
+          "detail": "eventSeen=true"
+        }
+      ]
+    },
+    "payments_browser": {
+      "pass": 16,
+      "fail": 0,
+      "unresolved": 0,
+      "total": 16,
+      "checks": [
+        {
+          "id": "infra.paymob_stub",
+          "status": "PASS",
+          "detail": "health ok"
+        },
+        {
+          "id": "infra.admin_login",
+          "status": "PASS",
+          "detail": "token ok"
+        },
+        {
+          "id": "infra.customer_login",
+          "status": "PASS",
+          "detail": "token ok"
+        },
+        {
+          "id": "pay.guest_mock_checkout_url",
+          "status": "PASS",
+          "detail": "provider=mock url=yes"
+        },
+        {
+          "id": "pay.guest_card_paid",
+          "status": "PASS",
+          "detail": "uiPaid=true orderStatus=PREPARING payment=undefined"
+        },
+        {
+          "id": "pay.admin_live_visibility",
+          "status": "PASS",
+          "detail": "admin status=PREPARING paymentStatus=undefined"
+        },
+        {
+          "id": "pay.logged_in_browser_card",
+          "status": "PASS",
+          "detail": "uiPaid=false status=PREPARING"
+        },
+        {
+          "id": "pay.failed_webhook",
+          "status": "PASS",
+          "detail": "failedUi=true latestPay=FAILED"
+        },
+        {
+          "id": "pay.abandoned_cancel_expired",
+          "status": "PASS",
+          "detail": "cancel=200 expiredUi=true"
+        },
+        {
+          "id": "pay.late_success_after_expiry",
+          "status": "PASS",
+          "detail": "cancel=200 webhook=200 order=CANCELLED paidCaptured=true"
+        },
+        {
+          "id": "pay.webhook_bad_hmac",
+          "status": "PASS",
+          "detail": "status=401"
+        },
+        {
+          "id": "pay.webhook_unsigned",
+          "status": "PASS",
+          "detail": "status=401"
+        },
+        {
+          "id": "pay.webhook_wrong_amount",
+          "status": "PASS",
+          "detail": "webhook=200 status=AWAITING_PAYMENT"
+        },
+        {
+          "id": "pay.webhook_duplicate_idempotent",
+          "status": "PASS",
+          "detail": "order=PREPARING pay=PAID"
+        },
+        {
+          "id": "pay.webhook_out_of_order",
+          "status": "PASS",
+          "detail": "status=PREPARING webhook=200"
+        },
+        {
+          "id": "pay.stock_dispatch_once",
+          "status": "PASS",
+          "detail": "before={\"availableStock\":3,\"reservedStock\":0,\"totalStock\":3} after={\"availableStock\":2,\"reservedStock\":0,\"totalStock\":2} order=PREPARING wh=200"
+        }
+      ]
+    }
+  },
+  "evidenceFiles": [
+    "qa/evidence/sx/fin-task6-summary.json",
+    "qa/evidence/sx/fin-task6-redis-down.json",
+    "qa/evidence/sx/payments-browser.json",
+    "qa/evidence/sx/redis-resilience.json"
+  ]
+}

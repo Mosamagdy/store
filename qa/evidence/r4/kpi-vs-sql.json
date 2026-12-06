@@ -1,0 +1,88 @@
+{
+  "at": "2026-11-26T12:49:59.967Z",
+  "kpiHttp": 200,
+  "kpi": {
+    "periodDays": 30,
+    "revenueCents": 63000,
+    "averageOrderValueCents": 21000,
+    "revenueTodayCents": 63000,
+    "ordersTodayCount": 3,
+    "newCustomersPeriod": 3,
+    "orderCounts": {
+      "AWAITING_PAYMENT": 31,
+      "PREPARING": 2,
+      "SHIPPING": 0,
+      "DELIVERED": 1,
+      "CANCELLED": 2,
+      "REFUNDED": 0
+    },
+    "activeProducts": 49,
+    "lowStockCount": 4,
+    "outOfStockCount": 2,
+    "revenueChangePct": null,
+    "ordersChangePct": null,
+    "topProducts": [
+      {
+        "productId": "3dafea4d-7089-4900-9cbe-814fc9166826",
+        "sku": "R3-010",
+        "nameEn": "R3 Product 10",
+        "quantitySold": 3,
+        "revenueCents": 33000
+      }
+    ],
+    "lowStockProducts": [
+      {
+        "id": "356e7296-dde5-4c56-bcc8-1326e4905f1d",
+        "sku": "R3-001",
+        "nameEn": "R3 Product 1",
+        "availableStock": 0,
+        "lowStockThreshold": 5
+      },
+      {
+        "id": "a1dae1c6-c49c-4a02-9cd9-dd9745716d97",
+        "sku": "R3-002",
+        "nameEn": "R3 Product 2",
+        "availableStock": 0,
+        "lowStockThreshold": 5
+      },
+      {
+        "id": "1d6498d2-7f9e-4e66-9077-fe5c6f8d187b",
+        "sku": "R3-011",
+        "nameEn": "R3 Product 11",
+        "availableStock": 3,
+        "lowStockThreshold": 5
+      },
+      {
+        "id": "599e99f5-93cd-4727-9779-859e5b91e855",
+        "sku": "R3-012",
+        "nameEn": "R3 Product 12",
+        "availableStock": 3,
+        "lowStockThreshold": 5
+      }
+    ],
+    "generatedAt": "2026-11-26T12:49:59.750Z"
+  },
+  "sql": {
+    "revenuePaidCents": 63000,
+    "paidOrders": 3,
+    "byStatus": [
+      {
+        "_count": 2,
+        "status": "PREPARING"
+      },
+      {
+        "_count": 31,
+        "status": "AWAITING_PAYMENT"
+      },
+      {
+        "_count": 2,
+        "status": "CANCELLED"
+      },
+      {
+        "_count": 1,
+        "status": "DELIVERED"
+      }
+    ],
+    "lowStock": 4
+  }
+}

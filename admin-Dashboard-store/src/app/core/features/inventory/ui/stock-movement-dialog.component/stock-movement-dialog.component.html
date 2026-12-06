@@ -1,0 +1,73 @@
+@if (isOpen() && product()) {
+  <div class="dialog-backdrop" (click)="close.emit()">
+    <div class="dialog-content" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
+      <div class="dialog-header">
+        <h3 id="dialogTitle" class="dialog-title">تسوية وتعديل رصيد المخزون</h3>
+        <button type="button" class="btn-close" (click)="close.emit()" aria-label="إغلاق">✕</button>
+      </div>
+
+      <div class="dialog-body">
+        <div class="target-product-card">
+          <div class="prod-name">{{ product()?.name }}</div>
+          <div class="prod-sku">SKU: {{ product()?.sku }} · الرصيد الحالي: {{ product()?.onHand }} عبوة</div>
+        </div>
+
+        @if (errorMessage()) {
+          <div class="alert-box-danger">{{ errorMessage() }}</div>
+        }
+
+        <div class="form-group">
+          <label class="form-label">نوع الحركة المعملية</label>
+          <div class="kind-selector">
+            <button
+              type="button"
+              class="btn-kind-option"
+              [class.active]="kind() === 'receive'"
+              (click)="kind.set('receive')"
+            >
+              ➕ توريد / إيداع رصيد
+            </button>
+            <button
+              type="button"
+              class="btn-kind-option"
+              [class.active]="kind() === 'issue'"
+              (click)="kind.set('issue')"
+            >
+              ➖ صرف / تسوية نقص
+            </button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="moveQty" class="form-label">الكمية (بالعبوة)</label>
+          <input
+            id="moveQty"
+            type="number"
+            class="form-input"
+            min="1"
+            max="10000"
+            [ngModel]="quantity()"
+            (ngModelChange)="quantity.set($event)"
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="moveReason" class="form-label">سبب الحركة والتوثيق الرقابي</label>
+          <input
+            id="moveReason"
+            type="text"
+            class="form-input"
+            placeholder="مثال: فحص جودة، تشغيلة إنتاج، تسوية جرد..."
+            [ngModel]="reason()"
+            (ngModelChange)="reason.set($event)"
+          />
+        </div>
+      </div>
+
+      <div class="dialog-footer">
+        <button type="button" class="btn-cancel" (click)="close.emit()">إلغاء</button>
+        <button type="button" class="btn-submit" (click)="onConfirm()">تأكيد وتوثيق بالسجل</button>
+      </div>
+    </div>
+  </div>
+}

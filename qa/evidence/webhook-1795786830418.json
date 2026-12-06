@@ -1,0 +1,39 @@
+{
+  "input": {
+    "wrongAmount": 1,
+    "success": true
+  },
+  "obj": {
+    "id": 809665716,
+    "pending": false,
+    "amount_cents": 1,
+    "success": true,
+    "is_auth": false,
+    "is_capture": false,
+    "is_standalone_payment": true,
+    "is_voided": false,
+    "is_refunded": false,
+    "is_3d_secure": true,
+    "integration_id": 999999,
+    "profile_id": 1,
+    "has_parent_transaction": false,
+    "order": {
+      "id": 526139804
+    },
+    "created_at": "2026-11-27T13:40:30.413Z",
+    "currency": "EGP",
+    "error_occured": false,
+    "owner": 1,
+    "source_data": {
+      "pan": "2346",
+      "sub_type": "Visa",
+      "type": "card"
+    },
+    "data": {}
+  },
+  "result": {
+    "status": 200,
+    "body": "{\"data\":{\"handled\":false,\"reason\":\"ORDER_NOT_FOUND\"},\"meta\":null}",
+    "hmac": "6498030edef0b17729bab07462d7eb87d74c162c5e6279023a82f00c9f2a732347abc9b80586fae5791c7448bfc92e050a79e006478479ca30e8510b15ab36d2"
+  }
+}

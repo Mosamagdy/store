@@ -1,0 +1,1938 @@
+{
+  "at": "2026-11-27T13:41:36.718Z",
+  "summary": {
+    "pass": 240,
+    "fail": 0,
+    "unresolved": 0,
+    "total": 240
+  },
+  "results": [
+    {
+      "route": "/admin/settings",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/audit-logs",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/settings",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/settings",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/audit-logs",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/audit-logs",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/notifications",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/settings",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/settings",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "200|201|403|404|400",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/notifications",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/audit-logs",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/audit-logs",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "200|201|403|404|400",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/notifications/unread-count",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/notifications",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/auth/sessions",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/notifications",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "200|201|403|404|400",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/notifications",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/notifications/unread-count",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/notifications/unread-count",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/notifications/unread-count",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "200|201|403|404|400",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/notifications/unread-count",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/me",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/me",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/me",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/me",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/me",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/me/summary",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/auth/sessions",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/auth/sessions",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/auth/sessions",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/auth/sessions",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/me/summary",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/me/summary",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/me/password",
+      "method": "POST",
+      "actor": "staff",
+      "expected": "2xx|4xx",
+      "actual": 429,
+      "pass": true
+    },
+    {
+      "route": "/me/password",
+      "method": "POST",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 429,
+      "pass": true
+    },
+    {
+      "route": "/me/password",
+      "method": "POST",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/me/sessions",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/me/summary",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/me/summary",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/me/password",
+      "method": "POST",
+      "actor": "customerA",
+      "expected": "2xx|4xx",
+      "actual": 400,
+      "pass": true
+    },
+    {
+      "route": "/me/password",
+      "method": "POST",
+      "actor": "customerB",
+      "expected": "2xx|4xx",
+      "actual": 400,
+      "pass": true
+    },
+    {
+      "route": "/me/addresses",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/me/sessions",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/me/sessions",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/me/addresses",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/me/sessions",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/me/sessions",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/me/addresses/05cf3475-b598-4ae5-bb7e-92e2f2494b06",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/me/addresses",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/me/addresses",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/me/addresses",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/me/wishlist",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/me/addresses/05cf3475-b598-4ae5-bb7e-92e2f2494b06",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "2xx|4xx",
+      "actual": 404,
+      "pass": true
+    },
+    {
+      "route": "/me/addresses/05cf3475-b598-4ae5-bb7e-92e2f2494b06",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "2xx|4xx",
+      "actual": 404,
+      "pass": true
+    },
+    {
+      "route": "/me/wishlist",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/me/addresses/05cf3475-b598-4ae5-bb7e-92e2f2494b06",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 404,
+      "pass": true
+    },
+    {
+      "route": "/me/addresses/05cf3475-b598-4ae5-bb7e-92e2f2494b06",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "2xx|4xx",
+      "actual": 404,
+      "pass": true
+    },
+    {
+      "route": "/me/wishlist",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/products",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/products",
+      "method": "POST",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/me/wishlist",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/me/wishlist",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/products",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/products",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/products",
+      "method": "POST",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/products",
+      "method": "POST",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/products",
+      "method": "POST",
+      "actor": "staff",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/products",
+      "method": "POST",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 400,
+      "pass": true
+    },
+    {
+      "route": "/admin/products/stats",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/products/ea7c0ca8-0474-42c9-b817-097c3da71967",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/products/stats",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/products/stats",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/products/ea7c0ca8-0474-42c9-b817-097c3da71967",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/products",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "200|201|403|404|400",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/products",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/products/ea7c0ca8-0474-42c9-b817-097c3da71967",
+      "method": "PATCH",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/products/stats",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/products/stats",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "200|201|403|404|400",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/products/ea7c0ca8-0474-42c9-b817-097c3da71967",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/products/ea7c0ca8-0474-42c9-b817-097c3da71967",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "200|201|403|404|400",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/products/ea7c0ca8-0474-42c9-b817-097c3da71967",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/products/ea7c0ca8-0474-42c9-b817-097c3da71967",
+      "method": "DELETE",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/products/ea7c0ca8-0474-42c9-b817-097c3da71967",
+      "method": "PATCH",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/products/ea7c0ca8-0474-42c9-b817-097c3da71967",
+      "method": "PATCH",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/products/ea7c0ca8-0474-42c9-b817-097c3da71967",
+      "method": "PATCH",
+      "actor": "staff",
+      "expected": "200|201|403|404|400",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/products/ea7c0ca8-0474-42c9-b817-097c3da71967",
+      "method": "PATCH",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 400,
+      "pass": true
+    },
+    {
+      "route": "/admin/products/bulk",
+      "method": "POST",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/products/ea7c0ca8-0474-42c9-b817-097c3da71967",
+      "method": "DELETE",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/products/ea7c0ca8-0474-42c9-b817-097c3da71967",
+      "method": "DELETE",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/products/ea7c0ca8-0474-42c9-b817-097c3da71967",
+      "method": "DELETE",
+      "actor": "staff",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/products/bulk",
+      "method": "POST",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/discounts",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/products/ea7c0ca8-0474-42c9-b817-097c3da71967",
+      "method": "DELETE",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 409,
+      "pass": true
+    },
+    {
+      "route": "/admin/products/bulk",
+      "method": "POST",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/products/bulk",
+      "method": "POST",
+      "actor": "staff",
+      "expected": "200|201|403|400",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/discounts",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/discounts",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/products/bulk",
+      "method": "POST",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 400,
+      "pass": true
+    },
+    {
+      "route": "/admin/discounts/05cf3475-b598-4ae5-bb7e-92e2f2494b06",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/discounts",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "200|201|403|404|400",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/inventory",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/discounts/05cf3475-b598-4ae5-bb7e-92e2f2494b06",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/discounts/05cf3475-b598-4ae5-bb7e-92e2f2494b06",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/inventory",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/discounts",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/inventory",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/discounts/05cf3475-b598-4ae5-bb7e-92e2f2494b06",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "200|201|403|404|400",
+      "actual": 404,
+      "pass": true
+    },
+    {
+      "route": "/admin/discounts/05cf3475-b598-4ae5-bb7e-92e2f2494b06",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 404,
+      "pass": true
+    },
+    {
+      "route": "/admin/inventory/summary",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/inventory/summary",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/inventory/movements",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/inventory/summary",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/inventory/movements",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/inventory/movements",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/inventory/summary",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "200|201|403|404|400",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/inventory/summary",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/inventory/ea7c0ca8-0474-42c9-b817-097c3da71967/movements",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/inventory",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "200|201|403|404|400",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/inventory",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/inventory/ea7c0ca8-0474-42c9-b817-097c3da71967/movements",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/categories",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/inventory/ea7c0ca8-0474-42c9-b817-097c3da71967/movements",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/inventory/movements",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "200|201|403|404|400",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/inventory/movements",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/categories",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/categories",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/categories/2b638c2b-262f-41ed-a5e7-7470e1260773",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/categories/2b638c2b-262f-41ed-a5e7-7470e1260773",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/categories/2b638c2b-262f-41ed-a5e7-7470e1260773",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/inventory/ea7c0ca8-0474-42c9-b817-097c3da71967/movements",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "200|201|403|404|400",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/inventory/ea7c0ca8-0474-42c9-b817-097c3da71967/movements",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/categories/2b638c2b-262f-41ed-a5e7-7470e1260773",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "200|201|403|404|400",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/offers",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/categories",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "200|201|403|404|400",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/offers",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/categories",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/coupons",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/categories/2b638c2b-262f-41ed-a5e7-7470e1260773",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/offers",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/coupons",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/coupons/05cf3475-b598-4ae5-bb7e-92e2f2494b06",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/offers",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "200|201|403|404|400",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/offers",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/coupons",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/coupons/05cf3475-b598-4ae5-bb7e-92e2f2494b06/redemptions",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/coupons/05cf3475-b598-4ae5-bb7e-92e2f2494b06",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/coupons",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "200|201|403|404|400",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/coupons/05cf3475-b598-4ae5-bb7e-92e2f2494b06",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/coupons/05cf3475-b598-4ae5-bb7e-92e2f2494b06/redemptions",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/coupons/05cf3475-b598-4ae5-bb7e-92e2f2494b06/redemptions",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/coupons/05cf3475-b598-4ae5-bb7e-92e2f2494b06",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "200|201|403|404|400",
+      "actual": 404,
+      "pass": true
+    },
+    {
+      "route": "/admin/coupons/05cf3475-b598-4ae5-bb7e-92e2f2494b06",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 404,
+      "pass": true
+    },
+    {
+      "route": "/admin/coupons",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/shipping/zones",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/shipping/zones",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/shipping/zones",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/orders",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/coupons/05cf3475-b598-4ae5-bb7e-92e2f2494b06/redemptions",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "200|201|403|404|400",
+      "actual": 404,
+      "pass": true
+    },
+    {
+      "route": "/admin/coupons/05cf3475-b598-4ae5-bb7e-92e2f2494b06/redemptions",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 404,
+      "pass": true
+    },
+    {
+      "route": "/orders/be7b8fa1-4914-4295-8bce-1cd0e8230a3c",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/orders",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/shipping/zones",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/orders",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/orders/be7b8fa1-4914-4295-8bce-1cd0e8230a3c/tracking",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/orders",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/shipping/zones",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "200|201|403|404|400",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/orders",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/orders/be7b8fa1-4914-4295-8bce-1cd0e8230a3c",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 404,
+      "pass": true
+    },
+    {
+      "route": "/orders/be7b8fa1-4914-4295-8bce-1cd0e8230a3c",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403|404",
+      "actual": 404,
+      "pass": true
+    },
+    {
+      "route": "/orders/be7b8fa1-4914-4295-8bce-1cd0e8230a3c",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "2xx|4xx",
+      "actual": 404,
+      "pass": true
+    },
+    {
+      "route": "/orders/be7b8fa1-4914-4295-8bce-1cd0e8230a3c",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "200|404",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/orders/be7b8fa1-4914-4295-8bce-1cd0e8230a3c/payment-status",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/orders/be7b8fa1-4914-4295-8bce-1cd0e8230a3c/tracking",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "200|404",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/orders/be7b8fa1-4914-4295-8bce-1cd0e8230a3c/tracking",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403|404",
+      "actual": 404,
+      "pass": true
+    },
+    {
+      "route": "/admin/orders",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/orders/be7b8fa1-4914-4295-8bce-1cd0e8230a3c/tracking",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "2xx|4xx",
+      "actual": 404,
+      "pass": true
+    },
+    {
+      "route": "/orders/be7b8fa1-4914-4295-8bce-1cd0e8230a3c/tracking",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 404,
+      "pass": true
+    },
+    {
+      "route": "/orders/be7b8fa1-4914-4295-8bce-1cd0e8230a3c/payment-status",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "200|404",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/orders/be7b8fa1-4914-4295-8bce-1cd0e8230a3c/payment-status",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403|404",
+      "actual": 404,
+      "pass": true
+    },
+    {
+      "route": "/orders/be7b8fa1-4914-4295-8bce-1cd0e8230a3c/payment-status",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "2xx|4xx",
+      "actual": 404,
+      "pass": true
+    },
+    {
+      "route": "/admin/orders",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/orders/export.csv",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/orders/be7b8fa1-4914-4295-8bce-1cd0e8230a3c/payment-status",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 404,
+      "pass": true
+    },
+    {
+      "route": "/admin/orders",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/orders/export.csv",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/orders/export.csv",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/orders/bulk/status",
+      "method": "POST",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/orders",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/orders",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "200|201|403|404|400",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/orders/be7b8fa1-4914-4295-8bce-1cd0e8230a3c",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/orders/bulk/status",
+      "method": "POST",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/orders/bulk/status",
+      "method": "POST",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/orders/be7b8fa1-4914-4295-8bce-1cd0e8230a3c",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/orders/bulk/status",
+      "method": "POST",
+      "actor": "staff",
+      "expected": "200|201|403|400",
+      "actual": 201,
+      "pass": true
+    },
+    {
+      "route": "/admin/orders/bulk/status",
+      "method": "POST",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 201,
+      "pass": true
+    },
+    {
+      "route": "/admin/orders/be7b8fa1-4914-4295-8bce-1cd0e8230a3c",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/orders/be7b8fa1-4914-4295-8bce-1cd0e8230a3c/status",
+      "method": "PATCH",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/orders/be7b8fa1-4914-4295-8bce-1cd0e8230a3c/status",
+      "method": "PATCH",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/orders/be7b8fa1-4914-4295-8bce-1cd0e8230a3c/status",
+      "method": "PATCH",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/orders/be7b8fa1-4914-4295-8bce-1cd0e8230a3c",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "200|201|403|404|400",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/orders/be7b8fa1-4914-4295-8bce-1cd0e8230a3c/status",
+      "method": "PATCH",
+      "actor": "staff",
+      "expected": "200|201|403|400",
+      "actual": 400,
+      "pass": true
+    },
+    {
+      "route": "/admin/orders/be7b8fa1-4914-4295-8bce-1cd0e8230a3c/status",
+      "method": "PATCH",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 400,
+      "pass": true
+    },
+    {
+      "route": "/admin/orders/be7b8fa1-4914-4295-8bce-1cd0e8230a3c",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/payments/paymob/status/be7b8fa1-4914-4295-8bce-1cd0e8230a3c",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|400|404",
+      "actual": 404,
+      "pass": true
+    },
+    {
+      "route": "/admin/dashboard",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/payments/paymob/status/be7b8fa1-4914-4295-8bce-1cd0e8230a3c",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/payments/paymob/status/be7b8fa1-4914-4295-8bce-1cd0e8230a3c",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "2xx|4xx",
+      "actual": 404,
+      "pass": true
+    },
+    {
+      "route": "/payments/paymob/status/be7b8fa1-4914-4295-8bce-1cd0e8230a3c",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/payments/paymob/status/be7b8fa1-4914-4295-8bce-1cd0e8230a3c",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "2xx|4xx",
+      "actual": 404,
+      "pass": true
+    },
+    {
+      "route": "/admin/dashboard",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/dashboard/trend",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/dashboard",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/dashboard/trend",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/dashboard",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "200|201|403|404|400",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/dashboard/financials",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/dashboard/trend",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/dashboard",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/dashboard/trend",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "200|201|403|404|400",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/dashboard/trend",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/dashboard/financials",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/dashboard/financials",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/dashboard/financials",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/dashboard/financials",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "200|201|403|404|400",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/search",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/search",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/search",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/search",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "200|400|403|404",
+      "actual": 400,
+      "pass": true
+    },
+    {
+      "route": "/admin/customers",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/customers",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/customers",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/search",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 400,
+      "pass": true
+    },
+    {
+      "route": "/admin/customers/05cf3475-b598-4ae5-bb7e-92e2f2494b06",
+      "method": "GET",
+      "actor": "guest",
+      "expected": "401|403|429",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "route": "/admin/customers/05cf3475-b598-4ae5-bb7e-92e2f2494b06",
+      "method": "GET",
+      "actor": "customerA",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/customers/05cf3475-b598-4ae5-bb7e-92e2f2494b06",
+      "method": "GET",
+      "actor": "customerB",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "route": "/admin/customers",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "200|201|403|404|400",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/customers",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/customers/05cf3475-b598-4ae5-bb7e-92e2f2494b06",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/customers/05cf3475-b598-4ae5-bb7e-92e2f2494b06",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "200|201|403|404|400",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/orders/export.csv",
+      "method": "GET",
+      "actor": "staff",
+      "expected": "200|201|403|404|400",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "route": "/admin/orders/export.csv",
+      "method": "GET",
+      "actor": "admin",
+      "expected": "2xx|4xx",
+      "actual": 200,
+      "pass": true
+    }
+  ],
+  "checks": [
+    {
+      "id": "idor.matrix",
+      "pass": true,
+      "status": "PASS"
+    }
+  ]
+}

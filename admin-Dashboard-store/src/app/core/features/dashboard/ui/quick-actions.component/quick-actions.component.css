@@ -1,0 +1,23 @@
+.quick-actions-card {
+  background: #fff;
+  border-radius: 0.75rem;
+  padding: 1.25rem;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+  border: 1px solid #f0ede8;
+}
+.qa-header {
+  display: flex; align-items: center; gap: 0.5rem;
+  font-size: 0.88rem; font-weight: 700; color: #1a1a2e; margin-bottom: 1rem;
+}
+.qa-buttons { display: flex; flex-direction: column; gap: 0.5rem; }
+.qa-btn {
+  display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+  padding: 0.6rem 1rem; border-radius: 0.5rem; text-decoration: none;
+  font-size: 0.8rem; font-weight: 600; border: 1px solid #e5e7eb;
+  color: #374151; background: #fafaf9; transition: all 0.18s;
+}
+.qa-btn:hover { background: #f3f4f6; }
+.qa-btn--primary {
+  background: var(--primary-color, #123e2f); color: #fff; border-color: var(--primary-color, #123e2f);
+}
+.qa-btn--primary:hover { filter: brightness(1.1); }

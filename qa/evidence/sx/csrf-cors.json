@@ -1,0 +1,68 @@
+{
+  "script": "sx-csrf-cors",
+  "at": "2026-11-27T13:41:35.484Z",
+  "durationMs": 418,
+  "api": "http://127.0.0.1:3000/api/v1",
+  "summary": {
+    "pass": 7,
+    "fail": 1,
+    "unresolved": 0,
+    "total": 8
+  },
+  "checks": [
+    {
+      "id": "cors.api.cookie_refresh_evil",
+      "status": "PASS",
+      "detail": "status=403"
+    },
+    {
+      "id": "cors.bff.login_evil",
+      "status": "PASS",
+      "detail": "status=403"
+    },
+    {
+      "id": "cors.bff.proxy_evil_post",
+      "status": "PASS",
+      "detail": "status=403"
+    },
+    {
+      "id": "csrf.bff.login_storefront_origin",
+      "status": "PASS",
+      "detail": "status=200"
+    },
+    {
+      "id": "csrf.api.refresh_admin_origin",
+      "status": "PASS",
+      "detail": "status=200"
+    },
+    {
+      "id": "cors.preflight_acah",
+      "status": 204,
+      "detail": "ACAH=Content-Type,Authorization,X-Cart-Token,X-Request-Id,Idempotency-Key,X-Requested-With,X-CSRF,X-CSRF-Token"
+    },
+    {
+      "id": "headers.helmet_sample",
+      "status": "PASS",
+      "detail": "keys=x-content-type-options,x-frame-options,referrer-policy,strict-transport-security,x-dns-prefetch-control",
+      "headers": {
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "SAMEORIGIN",
+        "referrer-policy": "no-referrer",
+        "strict-transport-security": "max-age=31536000; includeSubDomains",
+        "x-dns-prefetch-control": "off"
+      }
+    },
+    {
+      "id": "cors.same_origin_cookie_login",
+      "status": "PASS",
+      "detail": "apiLogin=200"
+    }
+  ],
+  "securityHeaders": {
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "referrer-policy": "no-referrer",
+    "strict-transport-security": "max-age=31536000; includeSubDomains",
+    "x-dns-prefetch-control": "off"
+  }
+}

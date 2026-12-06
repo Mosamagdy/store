@@ -1,0 +1,57 @@
+:root {
+  /* Brand & Theme Colors */
+  --primary-color: #123e2f;
+  --primary-hover: #0c2b21;
+  --primary-subtle: #e9f3ee;
+  --primary-border: #b8ded0;
+
+  /* Backgrounds */
+  --bg-main: #f8f7f4;
+  --bg-card: #ffffff;
+  --bg-sidebar: #fbf9f6;
+  --bg-muted: #f3f2ee;
+  --bg-hover: #f5f4ef;
+
+  /* Typography / Text */
+  --text-primary: #18231c;
+  --text-secondary: #58665d;
+  --text-muted: #8b9990;
+  --text-inverse: #ffffff;
+
+  /* Borders & Dividers */
+  --border-color: #e5e2da;
+  --border-subtle: #eeebe3;
+  --border-focus: #123e2f;
+
+  /* Semantic Alerts */
+  --danger-color: #be123c;
+  --danger-bg: #fff1f2;
+  --danger-border: #fecdd3;
+
+  --warning-color: #b45309;
+  --warning-bg: #fffbeb;
+  --warning-border: #fde68a;
+
+  --success-color: #15803d;
+  --success-bg: #f0fdf4;
+  --success-border: #bbf7d0;
+
+  --info-color: #0369a1;
+  --info-bg: #f0f9ff;
+  --info-border: #bae6fd;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px 0 rgba(20, 30, 25, 0.04);
+  --shadow-md: 0 4px 6px -1px rgba(20, 30, 25, 0.06), 0 2px 4px -2px rgba(20, 30, 25, 0.04);
+  --shadow-lg: 0 10px 15px -3px rgba(20, 30, 25, 0.08), 0 4px 6px -4px rgba(20, 30, 25, 0.03);
+
+  /* Radius */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-full: 9999px;
+
+  /* Transitions */
+  --transition-fast: 150ms ease;
+  --transition-normal: 250ms ease;
+}

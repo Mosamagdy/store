@@ -42,6 +42,11 @@ pids/
 *.seed
 *.pid.lock
 
+# Local QA Postgres data / heavy ephemeral artefacts
+qa/.pgdata/
+qa/evidence/lighthouse/
+qa/evidence/perf/
+
 # Logs
 logs/
 *.log

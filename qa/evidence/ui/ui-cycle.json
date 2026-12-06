@@ -1,0 +1,77 @@
+{
+  "at": "2026-11-26T11:58:42.921Z",
+  "store": "http://127.0.0.1:3011",
+  "admin": "http://127.0.0.1:4201",
+  "pass": 10,
+  "fail": 1,
+  "unresolved": 0,
+  "results": [
+    {
+      "id": "ui.home",
+      "status": "PASS",
+      "detail": "status=200 ms=2754"
+    },
+    {
+      "id": "ui.search_en",
+      "status": "PASS",
+      "detail": "loaded"
+    },
+    {
+      "id": "ui.search_ar",
+      "status": "PASS",
+      "detail": "loaded"
+    },
+    {
+      "id": "ui.catalogue",
+      "status": "PASS",
+      "detail": "/products 200"
+    },
+    {
+      "id": "ui.cart",
+      "status": "PASS",
+      "detail": "len=1000"
+    },
+    {
+      "id": "ui.checkout_page",
+      "status": "PASS",
+      "detail": "status=200"
+    },
+    {
+      "id": "ui.product",
+      "status": "PASS",
+      "detail": "status=200 slug=r3-product-04"
+    },
+    {
+      "id": "ui.soft_delete_gone",
+      "status": "FAIL",
+      "detail": "create=400",
+      "body": {
+        "error": {
+          "code": "VALIDATION_FAILED",
+          "message": "Validation failed",
+          "details": [
+            "categoryId must be a UUID"
+          ],
+          "requestId": "0ac87222-8b7a-40b9-afd2-ac09d3f613bc",
+          "statusCode": 400
+        }
+      }
+    },
+    {
+      "id": "ui.admin_loads",
+      "status": "PASS",
+      "detail": "status=200"
+    },
+    {
+      "id": "ui.admin_login",
+      "status": "PASS",
+      "detail": "url=http://127.0.0.1:4201/login?returnUrl=%2Finventory"
+    },
+    {
+      "id": "ui.csp_violations",
+      "status": "PASS",
+      "detail": "count=0",
+      "samples": []
+    }
+  ]
+}

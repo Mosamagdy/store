@@ -1,0 +1,113 @@
+:host {
+  display: block;
+  margin-bottom: 20px;
+}
+
+.guard-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  background: linear-gradient(135deg, #103828 0%, #164834 100%);
+  color: #ffffff;
+  border-radius: var(--radius-md, 10px);
+  box-shadow: 0 4px 12px rgba(18, 62, 47, 0.15);
+  transition: all var(--transition-normal);
+}
+
+.guard-banner.inactive {
+  background: linear-gradient(135deg, #475569 0%, #334155 100%);
+}
+
+.guard-info {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.shield-badge {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: #34d399;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.guard-texts {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.guard-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.toggle-link-btn {
+  font-size: 11px;
+  color: #6ee7b7;
+  text-decoration: underline;
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+}
+
+.toggle-link-btn:hover {
+  color: #a7f3d0;
+}
+
+.guard-description {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.85);
+  line-height: 1.4;
+}
+
+.environmental-telemetry {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.telemetry-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.9);
+  background: rgba(0, 0, 0, 0.2);
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.telemetry-pill svg {
+  color: #6ee7b7;
+}
+
+.telemetry-pill strong {
+  color: #ffffff;
+}
+
+@media (max-width: 1024px) {
+  .guard-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .environmental-telemetry {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "at": "2026-11-26T18:50:56.719Z",
+  "targets": [
+    {
+      "path": "C:\\Users\\Abdo Mostafa\\AppData\\Local\\Temp\\NGL\\Downloads\\admin Dashboard\\admin Dashboard\\storefront\\.next",
+      "exists": true
+    },
+    {
+      "path": "C:\\Users\\Abdo Mostafa\\AppData\\Local\\Temp\\NGL\\Downloads\\admin Dashboard\\admin Dashboard\\admin-Dashboard-store\\dist",
+      "exists": false
+    }
+  ],
+  "hits": [],
+  "status": "PASS"
+}

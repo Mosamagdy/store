@@ -1,0 +1,42 @@
+{
+  "input": {
+    "paymentId": "c0b94909-572e-4ca3-995e-4eb5d72d50c2",
+    "amountCents": 15000,
+    "success": true,
+    "txnId": 660011
+  },
+  "obj": {
+    "id": 660011,
+    "pending": false,
+    "amount_cents": 15000,
+    "success": true,
+    "is_auth": false,
+    "is_capture": false,
+    "is_standalone_payment": true,
+    "is_voided": false,
+    "is_refunded": false,
+    "is_3d_secure": true,
+    "integration_id": 999999,
+    "profile_id": 1,
+    "has_parent_transaction": false,
+    "order": {
+      "id": 277690956,
+      "merchant_order_id": "c0b94909-572e-4ca3-995e-4eb5d72d50c2"
+    },
+    "created_at": "2026-11-26T20:05:16.893Z",
+    "currency": "EGP",
+    "error_occured": false,
+    "owner": 1,
+    "source_data": {
+      "pan": "2346",
+      "sub_type": "Visa",
+      "type": "card"
+    },
+    "data": {}
+  },
+  "result": {
+    "status": 200,
+    "body": "{\"data\":{\"handled\":true,\"reason\":\"DUPLICATE\"},\"meta\":null}",
+    "hmac": "1127c11783ea9beedb791433815f29a31a69730606c7ee823fbd307acce05a7256862fc17bb46e1d5f58554bd2b72da338900665292d3cbcbbf0a86f68ce408b"
+  }
+}

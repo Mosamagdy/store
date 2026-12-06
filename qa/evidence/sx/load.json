@@ -1,0 +1,183 @@
+{
+  "task": "SX-8-load",
+  "at": "2026-11-26T17:53:39.856Z",
+  "durationMs": 66447,
+  "target": "http://127.0.0.1:3000",
+  "storefront3011": {
+    "probed": true,
+    "httpCode": 200,
+    "note": "optional catalogue via BFF"
+  },
+  "backend": {
+    "pid": 19188,
+    "rssBytes": {
+      "before": 137306112,
+      "after": 176799744,
+      "delta": 39493632
+    }
+  },
+  "autocannonVersion": "qa/node_modules",
+  "scenarios": [
+    {
+      "id": "catalogue.list",
+      "durationSec": 12.1,
+      "connections": 50,
+      "pipelining": 1,
+      "requestsTotal": 2621,
+      "throughputReqSec": 218.42,
+      "latencyMs": {
+        "p50": 179,
+        "p95": 682,
+        "p99": 720,
+        "max": 829,
+        "mean": 226.56
+      },
+      "errors": 0,
+      "errorRate": 0,
+      "non2xx": 2524,
+      "non2xxRate": 0.962991224723388,
+      "statusCodeStats": {
+        "200": {
+          "count": 97
+        },
+        "429": {
+          "count": 2524
+        }
+      },
+      "timeouts": 0,
+      "mismatches": 0
+    },
+    {
+      "id": "product.by_slug",
+      "durationSec": 12.04,
+      "connections": 50,
+      "pipelining": 1,
+      "requestsTotal": 9515,
+      "throughputReqSec": 792.92,
+      "latencyMs": {
+        "p50": 57,
+        "p95": 113,
+        "p99": 165,
+        "max": 285,
+        "mean": 62.58
+      },
+      "errors": 0,
+      "errorRate": 0,
+      "non2xx": 9473,
+      "non2xxRate": 0.9955859169732002,
+      "statusCodeStats": {
+        "200": {
+          "count": 42
+        },
+        "429": {
+          "count": 9473
+        }
+      },
+      "timeouts": 0,
+      "mismatches": 0
+    },
+    {
+      "id": "search",
+      "durationSec": 12.03,
+      "connections": 50,
+      "pipelining": 1,
+      "requestsTotal": 12119,
+      "throughputReqSec": 1009.92,
+      "latencyMs": {
+        "p50": 44,
+        "p95": 107,
+        "p99": 128,
+        "max": 218,
+        "mean": 49.01
+      },
+      "errors": 0,
+      "errorRate": 0,
+      "non2xx": 12119,
+      "non2xxRate": 1,
+      "statusCodeStats": {
+        "429": {
+          "count": 12119
+        }
+      },
+      "timeouts": 0,
+      "mismatches": 0
+    },
+    {
+      "id": "checkout.stock_contention.c50",
+      "concurrency": 50,
+      "durationMs": 698,
+      "requestsTotal": 50,
+      "wins": 0,
+      "statusHist": {
+        "400": 10,
+        "429": 40
+      },
+      "errors": 0,
+      "errorRate": 0,
+      "http429": 40,
+      "http503": 0,
+      "http5xx": 0,
+      "latencyMs": {
+        "p50": 631,
+        "p95": 679,
+        "p99": 685,
+        "max": 685,
+        "mean": 641
+      },
+      "note": "throttle/busy responses (429/503) without 5xx"
+    },
+    {
+      "id": "checkout.stock_contention.c200",
+      "concurrency": 200,
+      "durationMs": 1147,
+      "requestsTotal": 200,
+      "wins": 0,
+      "statusHist": {
+        "429": 200
+      },
+      "errors": 0,
+      "errorRate": 0,
+      "http429": 200,
+      "http503": 0,
+      "http5xx": 0,
+      "latencyMs": {
+        "p50": 785,
+        "p95": 1128,
+        "p99": 1133,
+        "max": 1135,
+        "mean": 801
+      },
+      "note": "throttle/busy responses (429/503) without 5xx"
+    },
+    {
+      "id": "sse.stream.catalog.clients200",
+      "targetClients": 200,
+      "openOk": 3,
+      "openFail": 197,
+      "durationMs": 262,
+      "status": "FAIL",
+      "note": "Windows/host may not sustain full fan-out — see openOk"
+    },
+    {
+      "id": "sse.stream.catalog.clients500",
+      "status": "UNRESOLVED",
+      "note": "skipped 500 clients — 200 fan-out below 150 openOk (UNRESOLVED Windows sustain)"
+    }
+  ],
+  "summary": {
+    "scenarioCount": 7,
+    "any5xx": false,
+    "checkout429_503": [
+      {
+        "id": "checkout.stock_contention.c50",
+        "http429": 40,
+        "http503": 0
+      },
+      {
+        "id": "checkout.stock_contention.c200",
+        "http429": 200,
+        "http503": 0
+      }
+    ]
+  }
+}

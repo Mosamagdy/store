@@ -1,0 +1,63 @@
+{
+  "at": "2026-11-27T13:41:36.201Z",
+  "pass": 11,
+  "fail": 0,
+  "unresolved": 0,
+  "results": [
+    {
+      "id": "seo.home",
+      "status": "PASS",
+      "detail": "status=200 url=http://127.0.0.1:3011/"
+    },
+    {
+      "id": "seo.products",
+      "status": "PASS",
+      "detail": "status=200 url=http://127.0.0.1:3011/products"
+    },
+    {
+      "id": "seo.cart",
+      "status": "PASS",
+      "detail": "status=200 url=http://127.0.0.1:3011/cart"
+    },
+    {
+      "id": "seo.checkout",
+      "status": "PASS",
+      "detail": "status=200 url=http://127.0.0.1:3011/checkout"
+    },
+    {
+      "id": "seo.robots",
+      "status": "PASS",
+      "detail": "status=200 url=http://127.0.0.1:3011/robots.txt"
+    },
+    {
+      "id": "seo.sitemap",
+      "status": "PASS",
+      "detail": "status=200 url=http://127.0.0.1:3011/sitemap.xml"
+    },
+    {
+      "id": "seo.product",
+      "status": "PASS",
+      "detail": "status=200 url=http://127.0.0.1:3011/products/rt-thr-1795786788171-6e2fe5"
+    },
+    {
+      "id": "seo.missing",
+      "status": "PASS",
+      "detail": "status=404 url=http://127.0.0.1:3011/products/this-slug-does-not-exist-r3"
+    },
+    {
+      "id": "seo.gone_probe",
+      "status": "PASS",
+      "detail": "status=404 url=http://127.0.0.1:3011/products/r3-del-gone-probe"
+    },
+    {
+      "id": "seo.jsonld_home",
+      "status": "PASS",
+      "detail": "blocks=4 valid=4 invalid=0"
+    },
+    {
+      "id": "seo.jsonld_product",
+      "status": "PASS",
+      "detail": "blocks=2 valid=2 invalid=0"
+    }
+  ]
+}

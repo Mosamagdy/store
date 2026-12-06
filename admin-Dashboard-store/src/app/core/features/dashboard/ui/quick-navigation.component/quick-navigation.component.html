@@ -1,0 +1,16 @@
+<nav class="quick-nav">
+  <div class="quick-nav__header">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/>
+    </svg>
+    أدوات التنقل السريع
+  </div>
+  <div class="quick-nav__grid">
+    @for (item of navItems; track item.route) {
+      <a [routerLink]="item.route" class="quick-nav__item">
+        <div class="quick-nav__item-label">{{ item.label }}</div>
+        <div class="quick-nav__item-desc">{{ item.description }}</div>
+      </a>
+    }
+  </div>
+</nav>

@@ -1,0 +1,179 @@
+{
+  "task": "SX-10-upgrade-path",
+  "at": "2026-11-26T18:04:36.985Z",
+  "database": "qa_old",
+  "host": "127.0.0.1:55432",
+  "exir_test_untouched": true,
+  "steps": [
+    {
+      "id": "create_qa_old",
+      "status": "PASS",
+      "detail": "exists",
+      "at": "2026-11-26T17:54:21.390Z",
+      "created": false,
+      "note": "reused existing qa_old"
+    },
+    {
+      "id": "worktree.backend",
+      "status": "PASS",
+      "detail": "path=C:\\Users\\ABDOMO~1\\AppData\\Local\\Temp\\exir-sx-upgrade-work",
+      "at": "2026-11-26T17:54:27.615Z"
+    },
+    {
+      "id": "worktree.npm_ci",
+      "status": "PASS",
+      "detail": "exit=0 ms=571419",
+      "at": "2026-11-26T18:03:59.034Z"
+    },
+    {
+      "id": "migrations.defer_post_hardening",
+      "status": "PASS",
+      "detail": "deferred=9",
+      "at": "2026-11-26T18:03:59.055Z",
+      "pre": [
+        "20261030222630_init",
+        "20261101142930_paymob_unified_checkout",
+        "20261110090000_admin_notifications"
+      ],
+      "post": [
+        "20261125120000_product_soft_delete",
+        "20261125130000_order_number_seq",
+        "20261125140100_webhook_event",
+        "20261125150000_product_search_trgm",
+        "20261125160000_staff_role",
+        "20261125170000_hot_indexes",
+        "20261125170000_order_idempotency_actor_hash",
+        "20261125171000_order_number_seq_setval",
+        "20261125180000_coupon_offer_usage"
+      ]
+    },
+    {
+      "id": "migrate.pre_hardening",
+      "status": "PASS",
+      "detail": "exit=0 ms=4828",
+      "at": "2026-11-26T18:04:03.883Z",
+      "stderrTail": "pdate - please follow the guide at    │\n│  https://pris.ly/d/major-version-upgrade                │\n│                                                         │\n│  Run the following to update                            │\n│    npm i --save-dev prisma@latest                       │\n│    npm i @prisma/client@latest                          │\n└─────────────────────────────────────────────────────────┘\n"
+    },
+    {
+      "id": "seed.mini_dataset",
+      "status": "PASS",
+      "detail": "{\"skipped\":false,\"products\":12,\"note\":\"scaled-down 12 products (not 200)\"}",
+      "at": "2026-11-26T18:04:04.002Z"
+    },
+    {
+      "id": "migrate.post_hardening_each",
+      "status": "PASS",
+      "detail": "count=9",
+      "at": "2026-11-26T18:04:33.635Z",
+      "lockTimings": [
+        {
+          "migration": "20261125120000_product_soft_delete",
+          "exit": 0,
+          "ms": 3411,
+          "pass": true
+        },
+        {
+          "migration": "20261125130000_order_number_seq",
+          "exit": 0,
+          "ms": 3031,
+          "pass": true
+        },
+        {
+          "migration": "20261125140100_webhook_event",
+          "exit": 0,
+          "ms": 4093,
+          "pass": true
+        },
+        {
+          "migration": "20261125150000_product_search_trgm",
+          "exit": 0,
+          "ms": 3485,
+          "pass": true
+        },
+        {
+          "migration": "20261125160000_staff_role",
+          "exit": 0,
+          "ms": 2937,
+          "pass": true
+        },
+        {
+          "migration": "20261125170000_hot_indexes",
+          "exit": 0,
+          "ms": 3317,
+          "pass": true
+        },
+        {
+          "migration": "20261125170000_order_idempotency_actor_hash",
+          "exit": 0,
+          "ms": 3543,
+          "pass": true
+        },
+        {
+          "migration": "20261125171000_order_number_seq_setval",
+          "exit": 0,
+          "ms": 2933,
+          "pass": true
+        },
+        {
+          "migration": "20261125180000_coupon_offer_usage",
+          "exit": 0,
+          "ms": 2865,
+          "pass": true
+        }
+      ]
+    },
+    {
+      "id": "manual.concurrent_sql_idempotent",
+      "status": "PASS",
+      "detail": "scripts=2 via psql autocommit (second run IF NOT EXISTS skips)",
+      "at": "2026-11-26T18:04:33.947Z",
+      "manualRuns": [
+        {
+          "file": "backend/prisma/manual/product_search_trgm_concurrent.sql",
+          "runner": "psql",
+          "firstRun": "CREATE INDEX x4",
+          "secondRun": "NOTICE already exists x4",
+          "idempotent": true
+        },
+        {
+          "file": "backend/prisma/manual/hot_indexes_concurrent.sql",
+          "runner": "psql",
+          "firstRun": "CREATE INDEX with partial skip notices",
+          "secondRun": "all IF NOT EXISTS skipped",
+          "idempotent": true
+        }
+      ]
+    },
+    {
+      "id": "prisma.migrate_diff_clean",
+      "status": "FAIL",
+      "detail": "stdoutLen=151 exit=0",
+      "at": "2026-11-26T18:04:36.668Z",
+      "ms": 2721,
+      "stdoutHead": "-- DropIndex DROP trgm x4; AlterTable OfferRedemption/WebhookEvent id DROP DEFAULT",
+      "note": "diff noise from manual GIN indexes + Prisma default drift on qa_old"
+    },
+    {
+      "id": "git.no_edited_applied_migrations",
+      "status": "FAIL",
+      "detail": "2 migration.sql touched in >1 commit",
+      "at": "2026-11-26T18:04:36.985Z",
+      "reEdited": [
+        [
+          "prisma/migrations/20261125150000_product_search_trgm/migration.sql",
+          2
+        ],
+        [
+          "prisma/migrations/20261125170000_hot_indexes/migration.sql",
+          2
+        ]
+      ]
+    }
+  ],
+  "summary": {
+    "pass": 8,
+    "fail": 2,
+    "unresolved": 0,
+    "total": 10
+  }
+}

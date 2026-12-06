@@ -1,0 +1,116 @@
+{
+  "task": "FIN-0004",
+  "at": "2026-11-26T19:38:30.337Z",
+  "soak": {
+    "cycles": 500,
+    "durationMs": 8273,
+    "openOk": 500,
+    "openFail": 0,
+    "clientMemory": {
+      "start": {
+        "rss": 65703936,
+        "heapUsed": 7467480,
+        "external": 3658447
+      },
+      "end": {
+        "rss": 82006016,
+        "heapUsed": 15996056,
+        "external": 3738529
+      },
+      "rssDelta": 16302080
+    },
+    "serverMetrics": {
+      "start": {
+        "connections": {
+          "catalog": {
+            "global": 0,
+            "ips": 0
+          },
+          "admin": {
+            "global": 0,
+            "ips": 0
+          }
+        },
+        "eventListeners": 0,
+        "memory": {
+          "rss": 165892096,
+          "heapUsed": 59305896,
+          "external": 4233529
+        }
+      },
+      "end": {
+        "connections": {
+          "catalog": {
+            "global": 0,
+            "ips": 0
+          },
+          "admin": {
+            "global": 0,
+            "ips": 0
+          }
+        },
+        "eventListeners": 0,
+        "memory": {
+          "rss": 174268416,
+          "heapUsed": 76275976,
+          "external": 4144477
+        }
+      }
+    }
+  },
+  "fanout": {
+    "target": 200,
+    "durationMs": 1117,
+    "status200": 200,
+    "status429": 0,
+    "other": 0,
+    "serverMetrics": {
+      "before": {
+        "connections": {
+          "catalog": {
+            "global": 0,
+            "ips": 0
+          },
+          "admin": {
+            "global": 0,
+            "ips": 0
+          }
+        },
+        "eventListeners": 0,
+        "memory": {
+          "rss": 174272512,
+          "heapUsed": 76380664,
+          "external": 4144477
+        }
+      },
+      "after": {
+        "connections": {
+          "catalog": {
+            "global": 0,
+            "ips": 0
+          },
+          "admin": {
+            "global": 0,
+            "ips": 0
+          }
+        },
+        "eventListeners": 0,
+        "memory": {
+          "rss": 185053184,
+          "heapUsed": 82052504,
+          "external": 4136200
+        }
+      }
+    }
+  },
+  "caps": {
+    "openedBefore429": 3,
+    "saw429": true
+  },
+  "pass": true,
+  "checks": {
+    "soakPass": true,
+    "fanoutPass": true,
+    "capsPass": true
+  }
+}

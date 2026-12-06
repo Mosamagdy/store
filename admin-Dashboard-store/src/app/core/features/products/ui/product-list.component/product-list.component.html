@@ -1,0 +1,277 @@
+<div class="catalog-table-card">
+  @if (error()) {
+    <div class="table-error" role="alert">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="12" y1="8" x2="12" y2="12"/>
+        <line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      <p>{{ error() }}</p>
+    </div>
+  }
+
+  <div class="table-responsive">
+    <table class="catalog-table" aria-label="جدول الكتالوج المحمّل من الخادم">
+      <thead>
+        <tr>
+          <th class="col-checkbox">
+            <input
+              type="checkbox"
+              [checked]="isAllSelected()"
+              (change)="toggleSelectAll.emit()"
+              aria-label="تحديد كل الأصناف"
+            />
+          </th>
+          <th class="col-product">الصنف</th>
+          <th class="col-sku">كود SKU</th>
+          <th class="col-price">السعر والتخفيض</th>
+          <th class="col-stock">الرصيد وحد الأمان</th>
+          <th class="col-publish">حالة النشر</th>
+          <th class="col-status">حالة المخزون</th>
+          <th class="col-audit">آخر حركة في الدفتر</th>
+          <th class="col-actions">الإجراءات</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of products(); track item.id) {
+          <tr [class.row-selected]="isSelected(item.id)">
+            <!-- Checkbox -->
+            <td class="col-checkbox">
+              <input
+                type="checkbox"
+                [checked]="isSelected(item.id)"
+                (change)="toggleSelectItem.emit(item.id)"
+                [attr.aria-label]="'تحديد ' + item.name"
+              />
+            </td>
+
+            <!-- Identity: Arabic name, Latin name, slug. The schema has no lot
+                 code, expiry date or barcode, so none is shown here. -->
+            <td class="col-product">
+              <div class="product-cell">
+                <div class="product-thumb tone-{{ item.tone }}">
+                  @if (item.imageUrl) {
+                    <img [src]="getImageFullUrl(item.imageUrl)" [alt]="item.name" class="table-prod-img" />
+                  } @else {
+                    <span>🧴</span>
+                  }
+                  <label class="thumb-upload-btn" [title]="item.imageUrl ? 'تغيير صورة الصنف' : 'إضافة صورة للصنف'">
+                    <input type="file" accept="image/*" class="file-input-hidden" (change)="onImageFileSelected(item, $event)" />
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+                      <circle cx="12" cy="13" r="4"/>
+                    </svg>
+                  </label>
+                </div>
+                <div class="product-info">
+                  <div class="product-title">{{ item.name }}</div>
+                  <div class="product-meta">
+                    @if (item.subtitle) {
+                      <span class="meta-tag">{{ item.subtitle }}</span>
+                    }
+                  </div>
+                  @if (item.slug) {
+                    <div class="product-meta">
+                      <span class="slug-tag">{{ item.slug }}</span>
+                    </div>
+                  }
+                </div>
+              </div>
+            </td>
+
+            <!-- SKU -->
+            <td class="col-sku">
+              <div class="sku-cell">
+                <strong class="sku-text">{{ item.sku }}</strong>
+              </div>
+            </td>
+
+            <!-- Price & Discount: both prices are the API's own columns -->
+            <td class="col-price">
+              <div class="price-cell">
+                <div class="current-price">
+                  <span class="price-num">{{ item.priceEgp }}</span>
+                  <span class="price-currency">ج.م</span>
+                </div>
+                @if (item.originalPriceEgp && item.discountPercent) {
+                  <div class="old-price-line">
+                    <span class="old-price">{{ item.originalPriceEgp }} ج.م</span>
+                    <span class="discount-badge">%{{ item.discountPercent }} خصم</span>
+                  </div>
+                }
+              </div>
+            </td>
+
+            <!-- Actual Stock & Safety Limit -->
+            <td class="col-stock">
+              <div class="stock-cell">
+                <div class="stock-num-line">
+                  <strong class="onhand-num">{{ item.onHand | number }} عبوة</strong>
+                  <span class="safety-limit-tag">الحد: {{ item.safetyStock }}</span>
+                </div>
+                <div class="stock-status-hint">
+                  @if (item.stockState === 'DRAFT') {
+                    <span class="hint-empty">غير معروض للبيع</span>
+                  } @else if (item.available > item.safetyStock) {
+                    <span class="hint-ok">متاح {{ item.available | number }} · محجوز {{ item.reserved | number }}</span>
+                  } @else if (item.available > 0) {
+                    <span class="hint-low">متاح {{ item.available | number }} تحت حد الأمان</span>
+                  } @else {
+                    <span class="hint-empty">الرصيد المتاح نافد</span>
+                  }
+                </div>
+              </div>
+            </td>
+
+            <!-- Publish Status -->
+            <td class="col-publish">
+              @switch (item.publishStatus) {
+                @case ('live') {
+                  <span class="publish-pill pill-live">منشور</span>
+                }
+                @case ('draft') {
+                  <span class="publish-pill pill-draft">مسودة</span>
+                }
+                @case ('scheduled') {
+                  <span class="publish-pill pill-scheduled">مجدول</span>
+                }
+                @case ('archived') {
+                  <span class="publish-pill pill-archived">مؤرشف</span>
+                }
+                @default {
+                  <span class="publish-pill pill-draft">غير محدد</span>
+                }
+              }
+            </td>
+
+            <!-- Stock Status: classification computed by the API -->
+            <td class="col-status">
+              <span class="stock-pill stock-{{ item.lotStatus }}">
+                <span class="dot"></span>
+                <span>{{ item.statusLabel }}</span>
+              </span>
+            </td>
+
+            <!-- Last Movement: newest StockMovement row -->
+            <td class="col-audit">
+              <div class="audit-cell">
+                <span class="audit-desc">{{ movementText(item) }}</span>
+                @if (item.lastMovement) {
+                  <span class="audit-time">{{ item.lastMovement.at | date: 'dd/MM/yyyy HH:mm' }}</span>
+                }
+              </div>
+            </td>
+
+            <!-- Actions -->
+            <td class="col-actions">
+              <div class="row-actions">
+                <button
+                  type="button"
+                  class="btn-row-action"
+                  (click)="editProduct.emit(item)"
+                  title="تعديل الصنف"
+                >
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 20h9"/>
+                    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                  </svg>
+                </button>
+
+                @if (item.publishStatus !== 'archived') {
+                  @if (canDeleteProducts()) {
+                    <button
+                      type="button"
+                      class="btn-row-action btn-delete"
+                      (click)="deleteProduct.emit(item.id)"
+                      title="حذف الصنف"
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                      </svg>
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="btn-row-action btn-archive"
+                    (click)="archiveProduct.emit(item.id)"
+                    title="أرشفة الصنف"
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/>
+                      <line x1="10" y1="12" x2="14" y2="12"/>
+                    </svg>
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    class="btn-row-action btn-restore"
+                    (click)="restoreProduct.emit(item.id)"
+                    title="استرجاع من الأرشيف"
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+                    </svg>
+                  </button>
+                }
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          @if (!loading()) {
+            <tr>
+              <td colspan="9" class="empty-cell">
+                {{ error() ? 'لا يمكن عرض الأصناف: راجع رسالة الخطأ أعلاه.' : 'لا توجد أصناف تطابق معايير البحث الحالية.' }}
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (loading()) {
+    <div class="table-loading" aria-live="polite">جارٍ تحديث الجدول من الخادم…</div>
+  }
+
+  <!-- Pagination footer: the numbers come from `meta`, not from the page length -->
+  <div class="table-footer">
+    <div class="footer-info">
+      عرض <strong>{{ rangeStart() }}–{{ rangeEnd() }}</strong> من إجمالي
+      <strong>{{ totalItems() | number }}</strong> صنفًا مسجلًا
+    </div>
+
+    <div class="footer-pagination">
+      <div class="rows-select-wrap">
+        <label for="catalogPageSize">الصفوف لكل صفحة:</label>
+        <select id="catalogPageSize" [value]="pageSize()" (change)="onPageSize($event)">
+          <option value="10">10</option>
+          <option value="20">20</option>
+          <option value="50">50</option>
+          <option value="100">100</option>
+        </select>
+      </div>
+
+      <div class="page-buttons">
+        <button
+          type="button"
+          class="btn-page"
+          [disabled]="currentPage() === 1"
+          (click)="pageChanged.emit(currentPage() - 1)"
+          aria-label="الصفحة السابقة"
+        >
+          ❮
+        </button>
+        <span class="current-page-tag">{{ currentPage() }} / {{ totalPages() }}</span>
+        <button
+          type="button"
+          class="btn-page"
+          [disabled]="currentPage() >= totalPages()"
+          (click)="pageChanged.emit(currentPage() + 1)"
+          aria-label="الصفحة التالية"
+        >
+          ❯
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

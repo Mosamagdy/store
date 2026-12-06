@@ -1,0 +1,60 @@
+.osw-card {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border-subtle);
+  min-width: 0;
+}
+.osw-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 1rem;
+}
+.osw-total {
+  margin-inline-start: auto;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.osw-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.osw-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: var(--radius-sm);
+  background: var(--bg-muted);
+}
+/* Tone comes from `orderStatusTone()`, the shared mapping the orders table uses. */
+.osw-item[data-tone='low'] { background: var(--warning-bg); }
+.osw-item[data-tone='stable'] { background: var(--success-bg); }
+.osw-item[data-tone='critical'] { background: var(--danger-bg); }
+.osw-label { font-size: 0.78rem; color: var(--text-secondary); }
+.osw-count {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.osw-state {
+  margin: 0;
+  padding: 1rem 0;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.osw-state--error { color: var(--danger-color); }

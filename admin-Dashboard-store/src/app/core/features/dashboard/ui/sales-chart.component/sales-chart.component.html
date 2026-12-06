@@ -1,0 +1,29 @@
+<div class="sales-chart-card">
+  <div class="chart-header">
+    <div class="chart-title">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+      </svg>
+      الإيراد والطلبات اليومية
+    </div>
+    @if (trend(); as t) {
+      <div class="chart-meta">
+        <span class="chart-range">{{ rangeLabel() }}</span>
+        <span class="chart-tz">{{ t.timezone }}</span>
+      </div>
+    }
+  </div>
+
+  @if (loading()) {
+    <p class="chart-state" role="status">جارٍ تحميل السلسلة الزمنية من الخادم…</p>
+  } @else if (error()) {
+    <p class="chart-state chart-state--error" role="alert">{{ error() }}</p>
+  } @else if (!hasSeries()) {
+    <p class="chart-state">لا توجد أيام مبيعات مسجلة داخل هذه الفترة.</p>
+  } @else {
+    <app-echarts [option]="option()" [height]="300" [ariaLabel]="ariaLabel()" />
+    @if (peak(); as p) {
+      <p class="chart-peak">ذروة الطلبات: {{ p }}</p>
+    }
+  }
+</div>

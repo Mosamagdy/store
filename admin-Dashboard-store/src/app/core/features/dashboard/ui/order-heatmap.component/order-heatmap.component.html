@@ -1,0 +1,32 @@
+<div class="heatmap-card">
+  <div class="heatmap-header">
+    <div class="heatmap-title">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+        <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+      </svg>
+      كثافة الطلبات حسب اليوم والساعة
+    </div>
+    @if (trend(); as t) {
+      <span class="heatmap-period">{{ t.periodDays }} يوم · {{ t.timezone }}</span>
+    }
+  </div>
+
+  @if (loading()) {
+    <p class="heatmap-state" role="status">جارٍ حساب الكثافة من قاعدة البيانات…</p>
+  } @else if (error()) {
+    <p class="heatmap-state heatmap-state--error" role="alert">{{ error() }}</p>
+  } @else if (!hasCells()) {
+    <p class="heatmap-state">لا توجد طلبات مسجلة داخل هذه الفترة، فلا توجد كثافة تُعرض.</p>
+  } @else {
+    <app-echarts [option]="option()" [height]="260" [ariaLabel]="ariaLabel()" />
+    <div class="heatmap-footnote">
+      @if (busiest(); as b) {
+        <span>{{ b.orders }} طلب موزعة على {{ b.cells }} ساعة نشطة</span>
+      }
+      @if (peak(); as p) {
+        <span class="heatmap-peak">الأكثر ازدحاماً: {{ p }}</span>
+      }
+    </div>
+  }
+</div>

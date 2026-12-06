@@ -1,0 +1,70 @@
+<div class="filters-bar" role="search" aria-label="أدوات تصفية وبحث المخزون">
+  <!-- Search input: the service debounces this into a `q` parameter -->
+  <div class="filter-search-group">
+    <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="11" cy="11" r="8"/>
+      <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+    </svg>
+    <input
+      type="search"
+      class="filter-search-input"
+      placeholder="بحث بالاسم أو كود SKU (بحث جزئي وغير حساس لحالة الأحرف)..."
+      [value]="query().search"
+      (input)="onSearch($event)"
+      aria-label="بحث سريع في الأصناف"
+    />
+  </div>
+
+  <!-- Category select -->
+  <div class="filter-select-group">
+    <select class="filter-select" [value]="query().category" (change)="onCategory($event)" aria-label="تصفية حسب التصنيف">
+      <option value="all">كل التصنيفات</option>
+      @for (cat of categories(); track cat.slug) {
+        <option [value]="cat.slug">{{ cat.nameAr }}</option>
+      }
+    </select>
+  </div>
+
+  <!-- Stock state select: the five states the API actually derives -->
+  <div class="filter-select-group">
+    <select class="filter-select" [value]="query().state" (change)="onState($event)" aria-label="تصفية حسب حالة المخزون">
+      @for (opt of stateOptions; track opt.value) {
+        <option [value]="opt.value">{{ opt.value === 'all' ? 'حالة المخزون: الكل' : opt.label }}</option>
+      }
+    </select>
+  </div>
+
+  <!-- Server-side sort -->
+  <div class="filter-select-group">
+    <label class="filter-sort-label" for="inventorySortSelect">ترتيب حسب</label>
+    <select
+      id="inventorySortSelect"
+      class="filter-select"
+      [value]="sortBy()"
+      (change)="onSort($event)"
+      aria-label="التصفية حسب عمود"
+    >
+      @for (opt of sortOptions; track opt.value) {
+        <option [value]="opt.value">{{ opt.label }}</option>
+      }
+    </select>
+    <button
+      type="button"
+      class="btn-sort-direction"
+      (click)="orderToggled.emit()"
+      [title]="order() === 'asc' ? 'التصاعد' : 'التنازلي'"
+      aria-label="عكس اتجاه الترتيب"
+    >
+      {{ order() === 'asc' ? '▲' : '▼' }}
+    </button>
+  </div>
+
+  <!-- Reset Button -->
+  <button type="button" class="btn-reset-filters" (click)="reset.emit()" title="إعادة تعيين الفلاتر">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+      <path d="M3 3v5h5"/>
+    </svg>
+    <span>إعادة ضبط</span>
+  </button>
+</div>

@@ -1,0 +1,223 @@
+<header class="app-header" appClickOutside (appClickOutside)="closePanels()">
+  <!-- Top Navigation Bar -->
+  <div class="header-top-bar">
+    <!-- User Profile & Real Actions -->
+    <div class="user-profile-section">
+      <div class="user-avatar" [title]="authService.userDisplayName()">
+        <span class="avatar-initials">{{ authService.userInitials() }}</span>
+      </div>
+      <div class="user-meta">
+        <span class="user-name">{{ authService.userDisplayName() }}</span>
+        <span class="user-role">{{ authService.userRoleArabic() }}</span>
+        <span class="stream-pill" [attr.data-mode]="stream.mode()" title="حالة التحديث الحي">
+          @switch (stream.mode()) {
+            @case ('live') { متصل مباشرة }
+            @case ('poll') { تحديث كل 30 ثانية }
+            @default { غير متصل }
+          }
+        </span>
+      </div>
+
+      <div class="bell-wrapper">
+        <button
+          type="button"
+          class="btn-notifications"
+          (click)="toggleBell()"
+          [attr.aria-expanded]="isBellOpen()"
+          [attr.aria-label]="badgeAria()"
+          [attr.data-unavailable]="inbox.countUnavailable()"
+        >
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+          </svg>
+          @if (inbox.unreadCount() !== null && inbox.unreadCount()! > 0) {
+            <span class="badge-dot" aria-hidden="true">{{ badgeText() }}</span>
+          }
+          @if (inbox.countUnavailable()) {
+            <span class="badge-dot badge-dot--unavailable" aria-hidden="true">!</span>
+          }
+        </button>
+
+        @if (isBellOpen()) {
+          <div class="popover popover--inbox" role="dialog" aria-label="صندوق الإشعارات">
+            <div class="popover-head">
+              <div class="popover-tabs" role="tablist" aria-label="تصفية الإشعارات">
+                <button
+                  type="button"
+                  role="tab"
+                  [attr.aria-selected]="inbox.filter() === 'all'"
+                  (click)="setFilter('all')"
+                >الكل</button>
+                <button
+                  type="button"
+                  role="tab"
+                  [attr.aria-selected]="inbox.filter() === 'unread'"
+                  (click)="setFilter('unread')"
+                >غير المقروءة</button>
+              </div>
+              <button type="button" class="link-btn" (click)="markAllRead()">
+                تحديد الكل كمقروء
+              </button>
+            </div>
+
+            @if (inbox.listLoading()) {
+              <p class="popover-state">جارٍ تحميل الإشعارات…</p>
+            } @else if (inbox.listError(); as err) {
+              <div class="popover-state popover-state--error">
+                <p>{{ err }}</p>
+                <button type="button" class="link-btn" (click)="retryInbox()">إعادة المحاولة</button>
+              </div>
+            } @else {
+              <ul class="inbox-list">
+                @for (row of inboxRows(); track row.id) {
+                  <li class="inbox-item" [attr.data-severity]="row.severity" [class.is-unread]="!row.isRead">
+                    <button type="button" class="inbox-item__btn" (click)="openRow(row)">
+                      <span class="inbox-dot" aria-hidden="true"></span>
+                      <span class="inbox-item__body">
+                        <span class="inbox-item__title">{{ row.title }}</span>
+                        @if (row.body) {
+                          <span class="inbox-item__text">{{ row.body }}</span>
+                        }
+                        <span class="inbox-item__meta">
+                          {{ severityLabel(row.severity) }}
+                          @if (row.age) {
+                            · {{ row.age }}
+                          } @else {
+                            · {{ row.createdAt | date: 'd MMM y' }}
+                          }
+                        </span>
+                      </span>
+                      @if (!row.isRead) {
+                        <span class="unread-tag">غير مقروء</span>
+                      }
+                    </button>
+                  </li>
+                } @empty {
+                  <li class="popover-state">
+                    لا إشعارات هنا. تُكتب الصفوف عندما يحدث حدث حقيقي في الطلبات أو المخزون،
+                    ولا نضع بدلًا عنها أي متن.
+                  </li>
+                }
+              </ul>
+
+              @if (inbox.meta(); as m) {
+                <p class="popover-foot">
+                  عرض {{ inbox.rows().length }} من {{ m.total }} إشعار
+                  @if (m.totalPages > 1) { · صفحة {{ m.page }} من {{ m.totalPages }} }
+                </p>
+              }
+            }
+          </div>
+        }
+      </div>
+
+      <button
+        type="button"
+        class="btn-quick-action"
+        (click)="scanLowStock()"
+        [disabled]="isScanning()"
+        title="يعيد الخادم قراءة المخزون ويرفع تنبيهًا لكل صنف عند حدّه أو تحته"
+      >
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>
+          <path d="m3.3 7 8.7 5 8.7-5"/>
+        </svg>
+        <span>{{ isScanning() ? 'جارٍ الفحص…' : 'فحص المخزون المنخفض' }}</span>
+      </button>
+    </div>
+
+    <!-- Global Search: one debounced request, real results, navigable -->
+    <div class="search-box-wrapper">
+      <div class="search-input-group">
+        <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input
+          #searchInput
+          type="text"
+          class="global-search-input"
+          placeholder="بحث سريع في الطلبات، المنتجات، العملاء، الكوبونات..."
+          aria-label="بحث شامل"
+          role="combobox"
+          aria-autocomplete="list"
+          [attr.aria-expanded]="search.open()"
+          autocomplete="off"
+          (input)="onSearchTerm(searchInput.value)"
+          (focus)="search.openPanel()"
+        />
+        @if (search.term()) {
+          <button type="button" class="search-clear" (click)="clearSearch()" aria-label="مسح البحث">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        }
+        <kbd class="shortcut-pill">Ctrl + K</kbd>
+
+        @if (search.open()) {
+          <div class="popover popover--hits" role="listbox" aria-label="نتائج البحث">
+            @if (search.tooShort()) {
+              <p class="popover-state">اكتب حرفين على الأقل ليبدأ البحث.</p>
+            } @else if (search.tooLong()) {
+              <p class="popover-state">مصطلح البحث أطول من 120 حرفًا.</p>
+            } @else if (search.searching()) {
+              <p class="popover-state">جارٍ البحث في الطلبات والمنتجات والعملاء…</p>
+            } @else if (search.error(); as err) {
+              <p class="popover-state popover-state--error">{{ err }}</p>
+            } @else if (search.isEmpty()) {
+              <p class="popover-state">لا نتائج مطابقة لـ «{{ search.term() }}».</p>
+            } @else {
+              <ul class="hits-list">
+                @for (hit of search.hits(); track hit.type + hit.id; let i = $index) {
+                  <li class="hits-item" [class.is-active]="i === activeHit()">
+                    <button
+                      type="button"
+                      role="option"
+                      [attr.aria-selected]="i === activeHit()"
+                      (click)="pick(hit)"
+                    >
+                      <span class="hits-type">{{ entityLabel(hit.type) }}</span>
+                      <span class="hits-title">{{ hit.title }}</span>
+                      <span class="hits-sub">{{ hit.subtitle }}</span>
+                    </button>
+                  </li>
+                }
+              </ul>
+              <p class="popover-foot">الأسهم للتنقل · Enter للفتح · Esc للإغلاق</p>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Breadcrumbs & Inbox Freshness Bar -->
+  <div class="header-sub-bar">
+    <nav class="breadcrumbs" aria-label="مسار الصفحة الحالية">
+      @for (crumb of crumbs(); track $index; let last = $last) {
+        @if (!last) {
+          <span class="crumb">{{ crumb }}</span>
+          <span class="sep">/</span>
+        } @else {
+          <span class="crumb current" aria-current="page">{{ crumb }}</span>
+        }
+      }
+    </nav>
+
+    <div class="realtime-status-pill" [attr.data-state]="inbox.countUnavailable() ? 'stale' : 'live'">
+      <span class="sync-dot" aria-hidden="true"></span>
+      @if (inbox.countUnavailable()) {
+        <span class="sync-text">تعذّر قراءة عدد الإشعارات من الخادم</span>
+        <button type="button" class="link-btn" (click)="retryCount()">إعادة المحاولة</button>
+      } @else {
+        <span class="sync-text">عدد غير المقروء من الخادم</span>
+        @if (lastCountAge(); as age) {
+          <span class="sync-time">· آخر فحص {{ age }}</span>
+        }
+      }
+    </div>
+  </div>
+</header>

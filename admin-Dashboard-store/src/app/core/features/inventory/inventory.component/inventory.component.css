@@ -1,0 +1,113 @@
+:host {
+  display: block;
+}
+
+.inventory-page-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.page-title-area {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 760px;
+}
+
+.title-with-badge {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.main-title {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text-primary, #18231c);
+  letter-spacing: -0.2px;
+}
+
+.version-badge {
+  font-size: 11px;
+  font-weight: 700;
+  font-family: monospace;
+  background-color: #d1fae5;
+  color: #065f46;
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid #a7f3d0;
+}
+
+.main-subtitle {
+  font-size: 13px;
+  color: var(--text-secondary, #58665d);
+  line-height: 1.5;
+}
+
+.page-actions-area {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn-action-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  background-color: var(--primary-color, #123e2f);
+  color: #ffffff;
+  border-radius: var(--radius-sm, 6px);
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 2px 4px rgba(18, 62, 47, 0.15);
+  transition: all var(--transition-fast);
+}
+
+.btn-action-primary:hover {
+  background-color: var(--primary-hover, #0c2b21);
+  box-shadow: 0 4px 8px rgba(18, 62, 47, 0.25);
+  transform: translateY(-1px);
+}
+
+.btn-action-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background-color: var(--bg-card, #ffffff);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-color, #e5e2da);
+  border-radius: var(--radius-sm, 6px);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: all var(--transition-fast);
+}
+
+.btn-action-outline:hover {
+  background-color: var(--bg-hover);
+  color: var(--primary-color);
+  border-color: var(--primary-border);
+}
+
+@media (max-width: 768px) {
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .page-actions-area {
+    width: 100%;
+  }
+}

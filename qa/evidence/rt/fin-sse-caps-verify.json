@@ -1,0 +1,15 @@
+{
+  "at": "2026-11-27T12:30:59.368Z",
+  "capacity": {
+    "maxPerIp": 3,
+    "maxGlobal": 2000,
+    "available": true
+  },
+  "opened": 3,
+  "sawRefuse": true,
+  "refuseStatus": 429,
+  "defaultsOk": false,
+  "capEnforced": true,
+  "pass": true,
+  "mode": "enforcement"
+}

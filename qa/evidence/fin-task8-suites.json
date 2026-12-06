@@ -1,0 +1,158 @@
+{
+  "recordedAt": "2026-11-27T13:48:00.000Z",
+  "harness": {
+    "backendPort": 3000,
+    "storefrontPort": 3011,
+    "pgPort": 55432,
+    "redisPort": 58950,
+    "infraFile": "qa/.infra.json",
+    "backendLaunchedByRunner": true,
+    "storefrontRebuilt": true,
+    "notes": ["Port :3001 not used", "backend/.env not read"]
+  },
+  "realtimeLatency": {
+    "evidence": "qa/evidence/rt/latency-create.json",
+    "pass": true,
+    "domP50Ms": 377,
+    "domP95Ms": 388,
+    "apiP50Ms": 20,
+    "targetMs": 2000
+  },
+  "priorEvidence": {
+    "securityMatrix": "qa/evidence/sx/security-matrix.json",
+    "migrationUpgrade": "backend npm run check:migrations (re-run this session)"
+  },
+  "suites": [
+    {
+      "id": "backend.jest",
+      "label": "backend npm test --ci --runInBand",
+      "exitCode": 0,
+      "status": "PASS",
+      "tests": { "pass": 483, "fail": 0, "skipped": 0, "total": 483 },
+      "testSuites": { "pass": 63, "fail": 0, "skipped": 0, "total": 63 },
+      "durationMs": 33458
+    },
+    {
+      "id": "backend.check_migrations",
+      "label": "backend npm run check:migrations",
+      "exitCode": 0,
+      "status": "PASS",
+      "checks": { "pass": 3, "fail": 0, "skipped": 0 }
+    },
+    {
+      "id": "storefront.lib_mjs",
+      "label": "storefront src/lib/*.test.mjs",
+      "exitCode": 0,
+      "status": "PASS",
+      "files": { "pass": 14, "fail": 0, "skipped": 0 }
+    },
+    {
+      "id": "storefront.realtime_sse_contract",
+      "label": "storefront src/providers/realtime-sse-contract.test.mjs",
+      "exitCode": 0,
+      "status": "PASS",
+      "tests": { "pass": 1, "fail": 0, "skipped": 0 }
+    },
+    {
+      "id": "storefront.playwright.realtime",
+      "label": "playwright e2e/realtime.spec.ts --retries=0",
+      "exitCode": 0,
+      "status": "PASS",
+      "env": {
+        "CI": "1",
+        "PLAYWRIGHT_BASE_URL": "http://127.0.0.1:3011",
+        "E2E_API_URL": "http://127.0.0.1:3000/api/v1"
+      },
+      "tests": { "pass": 8, "fail": 0, "skipped": 0 },
+      "durationMs": 18838
+    },
+    {
+      "id": "storefront.playwright.realtime_throttle",
+      "label": "playwright e2e/realtime-throttle.spec.ts --retries=0",
+      "exitCode": 0,
+      "status": "PASS",
+      "tests": { "pass": 1, "fail": 0, "skipped": 0 },
+      "durationMs": 9169
+    },
+    {
+      "id": "storefront.playwright.csp_prod",
+      "label": "playwright e2e/csp-prod.spec.ts --retries=0 --timeout=180000",
+      "exitCode": 0,
+      "status": "PASS",
+      "env": {
+        "CI": "1",
+        "PLAYWRIGHT_BASE_URL": "http://127.0.0.1:3011",
+        "E2E_API_URL": "http://127.0.0.1:3000/api/v1"
+      },
+      "tests": { "pass": 4, "fail": 0, "skipped": 0 },
+      "durationMs": 6739,
+      "summary": "Harness API origin in CSP builder + Zod jitless bootstrap under prod script-src"
+    },
+    {
+      "id": "storefront.playwright.smoke",
+      "label": "playwright e2e/smoke.spec.ts --retries=0",
+      "exitCode": 0,
+      "status": "PASS",
+      "tests": { "pass": 4, "fail": 0, "skipped": 0 },
+      "durationMs": 7842
+    },
+    {
+      "id": "storefront.playwright.product_http_status",
+      "label": "playwright e2e/product-http-status.prod.spec.ts --retries=0",
+      "exitCode": 0,
+      "status": "PASS",
+      "tests": { "pass": 3, "fail": 0, "skipped": 0 },
+      "durationMs": 7128
+    },
+    {
+      "id": "admin.test_qa_0071",
+      "label": "admin-Dashboard-store npm run test:qa-0071",
+      "exitCode": 0,
+      "status": "PASS",
+      "tests": { "pass": 1, "fail": 0, "skipped": 0 }
+    },
+    {
+      "id": "qa.api_cycle",
+      "label": "node qa/run-api-cycle.mjs",
+      "exitCode": 0,
+      "status": "PASS",
+      "cases": { "pass": 26, "fail": 0, "unresolved": 0, "skipped": 0 },
+      "evidence": "qa/evidence/api-cycle.json"
+    },
+    {
+      "id": "qa.sx_csrf_cors",
+      "label": "node qa/sx-csrf-cors.mjs",
+      "exitCode": 0,
+      "status": "PASS",
+      "cases": { "pass": 8, "fail": 0, "skipped": 0 },
+      "evidence": "qa/evidence/sx/csrf-cors.json"
+    },
+    {
+      "id": "qa.sx_idor_sweep",
+      "label": "node qa/sx-idor-sweep.mjs",
+      "exitCode": 0,
+      "status": "PASS",
+      "cases": { "pass": 241, "fail": 0, "skipped": 0 },
+      "detail": "240 idor matrix rows + openapi.load",
+      "evidence": "qa/evidence/sx/security-matrix.json"
+    },
+    {
+      "id": "qa.seo_status",
+      "label": "node qa/seo-status.mjs",
+      "exitCode": 0,
+      "status": "PASS",
+      "cases": { "pass": 11, "fail": 0, "skipped": 0 },
+      "evidence": "qa/evidence/seo-status.json"
+    }
+  ],
+  "rollup": {
+    "suiteCount": 14,
+    "suitesPass": 14,
+    "suitesFail": 0,
+    "testsSkippedTotal": 0,
+    "notes": [
+      "Playwright uses CI=1 to disable webServer (avoid :3001 dev fallback)",
+      "qa/run-api-cycle.mjs categoryId resolver updated (not in a git repo; lives under qa/)"
+    ]
+  }
+}

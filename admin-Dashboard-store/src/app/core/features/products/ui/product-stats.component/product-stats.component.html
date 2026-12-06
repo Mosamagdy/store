@@ -1,0 +1,88 @@
+@if (notReady()) {
+  <section class="catalog-stats-grid" aria-label="مؤشرات أداء الكتالوج">
+    <div class="stat-card stat-placeholder">
+      <span class="stat-label" role="status">{{
+        loading() ? 'جارٍ حساب مؤشرات الكتالوج في الخادم…' : 'تعذّر تحميل مؤشرات الكتالوج من الخادم.'
+      }}</span>
+    </div>
+  </section>
+} @else {
+  <section class="catalog-stats-grid" aria-label="مؤشرات أداء الكتالوج والمستحضرات">
+    <!-- Card 1: every row in the Product table, whatever its status -->
+    <div class="stat-card">
+      <div class="stat-header">
+        <span class="stat-label">إجمالي المستحضرات</span>
+        <span class="stat-icon icon-primary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M10 2v7.31M14 2v7.31M8.5 2h7M14 9.3a6.5 6.5 0 1 1-4 0"/>
+          </svg>
+        </span>
+      </div>
+      <div class="stat-body">
+        <div class="stat-number">
+          <span class="num">{{ stats()!.totalCount }}</span>
+          <span class="unit">مستحضرات</span>
+        </div>
+        <div class="stat-sub">{{ stats()!.liveCount }} نشط · {{ stats()!.draftCount }} مسودة · {{ stats()!.archivedCount }} مؤرشف</div>
+      </div>
+    </div>
+
+    <!-- Card 2: visible to customers -->
+    <div class="stat-card">
+      <div class="stat-header">
+        <span class="stat-label">منشورة بالمتجر (Live)</span>
+        <span class="stat-tag tag-emerald">الحالة LIVE</span>
+      </div>
+      <div class="stat-body">
+        <div class="stat-number">
+          <span class="num text-emerald">{{ stats()!.liveCount }}</span>
+          <span class="unit">معروضة للمستهلك</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Card 3: drafts + scheduled, each counted by the API -->
+    <div class="stat-card">
+      <div class="stat-header">
+        <span class="stat-label">مسودات ومجدولة</span>
+        <span class="stat-tag tag-amber">غير منشورة</span>
+      </div>
+      <div class="stat-body">
+        <div class="stat-number">
+          <span class="num">{{ stats()!.draftCount + stats()!.scheduledCount }}</span>
+          <span class="unit">بانتظار النشر</span>
+        </div>
+        <div class="stat-sub">{{ stats()!.draftCount }} مسودة · {{ stats()!.scheduledCount }} مجدولة</div>
+      </div>
+    </div>
+
+    <!-- Card 4: LIVE SKUs at or under their own lowStockThreshold -->
+    <div class="stat-card border-danger-subtle">
+      <div class="stat-header">
+        <span class="stat-label">تنبيهات المخزون</span>
+        <span class="stat-tag tag-rose">تحت حد الأمان</span>
+      </div>
+      <div class="stat-body">
+        <div class="stat-number">
+          <span class="num text-danger">{{ stats()!.alertCount }}</span>
+          <span class="unit text-danger">تحتاج إعادة تعبئة</span>
+        </div>
+        <div class="stat-sub">مقارنة بحد الأمان الخاص بكل صنف</div>
+      </div>
+    </div>
+
+    <!-- Card 5: book value of sellable stock at base price -->
+    <div class="stat-card">
+      <div class="stat-header">
+        <span class="stat-label">قيمة المخزون المتاح</span>
+      </div>
+      <div class="stat-body">
+        <div class="stat-number">
+          <span class="num">{{ marketValueEgp() | number }}</span>
+          <span class="unit">ج.م</span>
+        </div>
+        <div class="stat-sub">المتاح للبيع × سعر الأساس (ليست تكلفة شرائية)</div>
+      </div>
+    </div>
+  </section>
+}

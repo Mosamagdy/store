@@ -1,0 +1,17 @@
+{
+  "at": "2026-11-26T12:49:44.817Z",
+  "createStatus": 201,
+  "slug": "r4-rt-1795697374387",
+  "nameEn": "R4 Realtime aa0e547b",
+  "storefrontDomLatencyMs": null,
+  "apiVisibilityMs": null,
+  "sseFakeBearer": 401,
+  "softDeletePageStatus": 410,
+  "pass": {
+    "create": true,
+    "apiVisible": false,
+    "domLive": false,
+    "sseAuth": true,
+    "gone410": true
+  }
+}

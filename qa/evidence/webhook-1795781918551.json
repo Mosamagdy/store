@@ -1,0 +1,42 @@
+{
+  "input": {
+    "paymentId": "73e0a18d-4109-4ba4-8d21-fbc8f7712e00",
+    "amountCents": 15000,
+    "success": true,
+    "omitHmac": true
+  },
+  "obj": {
+    "id": 238994319,
+    "pending": false,
+    "amount_cents": 15000,
+    "success": true,
+    "is_auth": false,
+    "is_capture": false,
+    "is_standalone_payment": true,
+    "is_voided": false,
+    "is_refunded": false,
+    "is_3d_secure": true,
+    "integration_id": 999999,
+    "profile_id": 1,
+    "has_parent_transaction": false,
+    "order": {
+      "id": 117250602,
+      "merchant_order_id": "73e0a18d-4109-4ba4-8d21-fbc8f7712e00"
+    },
+    "created_at": "2026-11-27T12:18:38.549Z",
+    "currency": "EGP",
+    "error_occured": false,
+    "owner": 1,
+    "source_data": {
+      "pan": "2346",
+      "sub_type": "Visa",
+      "type": "card"
+    },
+    "data": {}
+  },
+  "result": {
+    "status": 401,
+    "body": "{\"error\":{\"code\":\"PAYMENT_SIGNATURE_INVALID\",\"message\":\"Invalid payment webhook signature\",\"requestId\":\"b2998e9f-65a3-4144-9c0a-1186edd4c184\",\"statusCode\":401}}",
+    "hmac": null
+  }
+}

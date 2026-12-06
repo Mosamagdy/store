@@ -1,0 +1,32 @@
+<div class="top-products-card">
+  <div class="tp-header">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/>
+    </svg>
+    <span>أفضل المستحضرات مبيعاً</span>
+  </div>
+
+  @if (loading()) {
+    <p class="tp-state" role="status">جارٍ تجميع المبيعات من الخادم…</p>
+  } @else if (error()) {
+    <p class="tp-state tp-state--error" role="alert">{{ error() }}</p>
+  } @else {
+    <ol class="tp-list">
+      @for (product of rows(); track product.sku; let i = $index) {
+        <li class="tp-item">
+          <div class="tp-rank">{{ i + 1 }}</div>
+          <div class="tp-info">
+            <a class="tp-name" [routerLink]="['/products']" [queryParams]="{ q: product.sku }">{{ product.nameEn }}</a>
+            <div class="tp-sku">{{ product.sku }}</div>
+          </div>
+          <div class="tp-meta">
+            <div class="tp-revenue">{{ egp(product.revenueCents) | number }} جم</div>
+            <div class="tp-units">{{ product.quantitySold }} وحدة</div>
+          </div>
+        </li>
+      } @empty {
+        <li class="tp-state">لا توجد مبيعات مسجلة في الفترة الحالية.</li>
+      }
+    </ol>
+  }
+</div>

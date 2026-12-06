@@ -1,0 +1,96 @@
+<section class="customers-page" dir="rtl">
+  <header class="page-header">
+    <div class="page-header__info">
+      <h1 class="page-header__title">إدارة العملاء والمرضى المسجلين</h1>
+      <p class="page-header__sub">قائمة حسابات العملاء المسجلين، سجل المشتريات ومجموع المبالغ المنفقة</p>
+    </div>
+    <div class="page-header__actions">
+      <div class="search-box">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input
+          type="search"
+          placeholder="بحث بالبريد الإلكتروني أو الاسم أو الهاتف..."
+          [value]="searchTerm()"
+          (input)="searchTerm.set($any($event.target).value)"
+          (keyup.enter)="applySearch(searchTerm())"
+          aria-label="بحث في العملاء"
+        />
+        @if (searchTerm()) {
+          <button class="search-clear" type="button" (click)="clearSearch()" aria-label="مسح البحث">✕</button>
+        }
+        <button class="btn btn--secondary" type="button" (click)="applySearch(searchTerm())">بحث</button>
+      </div>
+      <button class="btn btn--secondary" (click)="fetchCustomers()">تحديث القائمة</button>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>جارٍ تحميل بيانات العملاء من قاعدة البيانات...</p>
+    </div>
+  } @else if (error()) {
+    <!-- An outage used to fall through to "لا يوجد عملاء", which is a different claim. -->
+    <div class="error-banner" role="alert">
+      <span>{{ error() }}</span>
+      <button type="button" class="link-btn" (click)="fetchCustomers()">إعادة المحاولة</button>
+    </div>
+  } @else {
+    <div class="table-card">
+      <div class="table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>العميل</th>
+              <th>البريد الإلكتروني</th>
+              <th>الهاتف</th>
+              <th>عدد الطلبات</th>
+              <th>إجمالي المشتريات</th>
+              <th>الحالة</th>
+              <th>تاريخ التسجيل</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of customers(); track c.id) {
+              <tr>
+                <td class="font-bold">{{ c.name || 'عميل مسجل' }}</td>
+                <td class="font-mono text-sm">{{ c.email }}</td>
+                <td dir="ltr" class="text-right">{{ c.phone || '—' }}</td>
+                <td>
+                  <span class="badge badge--neutral">{{ c.ordersCount || 0 }} طلبات</span>
+                </td>
+                <td class="font-bold price-cell">
+                  {{ ((c.totalSpentCents || 0) / 100) | number:'1.2-2' }} ج.م
+                </td>
+                <td>
+                  <span
+                    class="badge"
+                    [class.badge--success]="!isBlocked(c.status)"
+                    [class.badge--danger]="isBlocked(c.status)"
+                  >{{ statusLabel(c.status) }}</span>
+                </td>
+                <td class="text-xs text-muted">{{ c.createdAt | date:'yyyy/MM/dd' }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7" class="empty-state">
+                  @if (searchTerm()) {
+                    <p>لا حسابات تطابق «{{ searchTerm() }}» في قاعدة البيانات.</p>
+                  } @else {
+                    <p>لا يوجد عملاء مسجلون حالياً.</p>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <p class="table-footnote">
+        {{ customers().length }} من {{ total() }} حسابًا — تعرض الصفحة أحدث 50 حسابًا من
+        {{ total() }} تطابق البحث، والصندوق بالأعلى يسأل قاعدة البيانات مباشرة.
+      </p>
+    </div>
+  }
+</section>

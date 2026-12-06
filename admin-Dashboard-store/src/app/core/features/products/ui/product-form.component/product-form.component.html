@@ -1,0 +1,304 @@
+@if (isOpen()) {
+  <div class="dialog-backdrop" (click)="close.emit()">
+    <div class="dialog-card" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+      <div class="dialog-header">
+        <div class="header-info">
+          <h3 id="formTitle" class="dialog-title">
+            {{ isEdit() ? 'تعديل صنف: ' + editingProduct()!.name : 'إضافة صنف جديد للكتالوج' }}
+          </h3>
+          <span class="dialog-subtitle">تُحفظ التعديلات مباشرة في قاعدة البيانات عبر واجهة المدير</span>
+        </div>
+        <button type="button" class="btn-close" (click)="close.emit()" aria-label="إغلاق">✕</button>
+      </div>
+
+      <div class="dialog-body">
+        @if (errorMessage()) {
+          <div class="error-banner" role="alert">{{ errorMessage() }}</div>
+        }
+
+        @if (isLoadingDetail()) {
+          <p class="hint-line" role="status">جارٍ تحميل تفاصيل الصنف من الخادم…</p>
+        }
+
+        <!-- Image Upload Section -->
+        <div class="image-upload-card">
+          <label class="section-label" for="prodImageFile">صورة الصنف</label>
+
+          @if (currentImage() && !imageUrl()) {
+            <div class="current-image-row">
+              <img [src]="getImageFullUrl(currentImage())" alt="الصورة الحالية للصنف" class="preview-img preview-img--small" />
+              <span class="hint-line">الصورة المنشورة حالياً. الرفع الجديد يستبدلها عند الحفظ فقط.</span>
+            </div>
+          }
+
+          <div class="upload-dropzone">
+            @if (imageUrl()) {
+              <div class="uploaded-preview">
+                <img [src]="getImageFullUrl(imageUrl())" alt="الصورة المرفوعة" class="preview-img" />
+                <div class="preview-actions">
+                  <span class="upload-success-chip">✓ تم رفع الصورة للخادم</span>
+                  <button type="button" class="btn-remove-img" (click)="removeImage()">تجاهل هذه الصورة</button>
+                </div>
+              </div>
+            } @else {
+              <div class="dropzone-content">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="upload-icon">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/>
+                  <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+                <div class="dropzone-text">
+                  <strong>اضغط لاختيار صورة من جهازك</strong>
+                  <span>JPG, PNG, WebP, GIF</span>
+                </div>
+                <input
+                  id="prodImageFile"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  class="file-input-hidden"
+                  (change)="onFileSelected($event)"
+                  [disabled]="isUploadingImage()"
+                />
+              </div>
+            }
+
+            @if (isUploadingImage()) {
+              <div class="uploading-overlay">
+                <span class="spinner-small"></span>
+                <span>جارٍ رفع الصورة…</span>
+              </div>
+            }
+          </div>
+          @if (uploadError()) {
+            <div class="field-error">{{ uploadError() }}</div>
+          }
+        </div>
+
+        <!-- Names Row -->
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label for="prodNameAr" class="form-label">الاسم بالعربية *</label>
+            <input
+              id="prodNameAr"
+              type="text"
+              class="form-input"
+              placeholder="مثال: سيروم فيتامين سي 10%"
+              [ngModel]="nameAr()"
+              (ngModelChange)="nameAr.set($event)"
+            />
+          </div>
+
+          <div class="form-group flex-1">
+            <label for="prodNameEn" class="form-label">الاسم بالإنجليزية *</label>
+            <input
+              id="prodNameEn"
+              type="text"
+              class="form-input"
+              placeholder="e.g. Vitamin C Serum 10%"
+              dir="ltr"
+              [ngModel]="nameEn()"
+              (ngModelChange)="nameEn.set($event)"
+            />
+          </div>
+        </div>
+
+        <!-- Descriptions: real columns (`descriptionAr` / `descriptionEn`) -->
+        <div class="form-group flex-2">
+          <label for="prodDescAr" class="form-label">الوصف بالعربية</label>
+          <textarea
+            id="prodDescAr"
+            class="form-input form-textarea"
+            rows="3"
+            [ngModel]="descriptionAr()"
+            (ngModelChange)="descriptionAr.set($event)"
+          ></textarea>
+        </div>
+
+        <div class="form-group flex-2">
+          <label for="prodDescEn" class="form-label">الوصف بالإنجليزية</label>
+          <textarea
+            id="prodDescEn"
+            class="form-input form-textarea"
+            rows="3"
+            dir="ltr"
+            [ngModel]="descriptionEn()"
+            (ngModelChange)="descriptionEn.set($event)"
+          ></textarea>
+        </div>
+
+        <!-- SKU & Category Row -->
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label for="prodSku" class="form-label">كود SKU فريد * {{ isEdit() ? '(غير قابل للتعديل)' : '' }}</label>
+            <input
+              id="prodSku"
+              type="text"
+              class="form-input font-mono"
+              placeholder="EXR-SRM-008"
+              dir="ltr"
+              [disabled]="isEdit()"
+              [ngModel]="sku()"
+              (ngModelChange)="sku.set($event)"
+            />
+          </div>
+
+          <div class="form-group flex-1">
+            <label for="prodCategory" class="form-label">التصنيف *</label>
+            <select
+              id="prodCategory"
+              class="form-select"
+              [ngModel]="categoryId()"
+              (ngModelChange)="categoryId.set($event)"
+            >
+              @if (categoriesError()) {
+                <!-- The list did not load, so the form must not claim the catalog has no sections. -->
+                <option value="" disabled>تعذّر تحميل التصنيفات من الخادم</option>
+              } @else if (categories().length === 0) {
+                <option value="">لا توجد تصنيفات مسجلة</option>
+              }
+              @for (cat of categories(); track cat.id) {
+                <option [value]="cat.id">{{ cat.name || cat.nameAr || cat.nameEn || cat.slug }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <!-- Pricing Row -->
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label for="prodPrice" class="form-label">سعر البيع (ج.م) *</label>
+            <input
+              id="prodPrice"
+              type="number"
+              class="form-input"
+              min="1"
+              step="0.01"
+              [ngModel]="priceEgp()"
+              (ngModelChange)="priceEgp.set($event)"
+              [disabled]="!auth.canChangePrices()"
+            />
+          </div>
+
+          <div class="form-group flex-1">
+            <label for="prodComparePrice" class="form-label">السعر قبل الخصم (ج.م - اختياري)</label>
+            <input
+              id="prodComparePrice"
+              type="number"
+              class="form-input"
+              min="0"
+              step="0.01"
+              placeholder="اختياري"
+              [ngModel]="compareAtPriceEgp()"
+              (ngModelChange)="compareAtPriceEgp.set($event)"
+              [disabled]="!auth.canChangePrices()"
+            />
+          </div>
+
+          <div class="form-group flex-1">
+            <label for="prodBrand" class="form-label">العلامة التجارية</label>
+            <input
+              id="prodBrand"
+              type="text"
+              class="form-input"
+              placeholder="اختياري"
+              [ngModel]="brand()"
+              (ngModelChange)="brand.set($event)"
+            />
+          </div>
+        </div>
+
+        <!-- Stock and Status -->
+        <div class="form-row">
+          <div class="form-group flex-1">
+            <label for="prodStock" class="form-label">الكمية المتوفرة (الرصيد المتاح)</label>
+            <input
+              id="prodStock"
+              type="number"
+              class="form-input"
+              min="0"
+              placeholder="0"
+              [ngModel]="availableStock()"
+              (ngModelChange)="availableStock.set($event)"
+            />
+          </div>
+
+          <div class="form-group flex-1">
+            <label for="prodLowStock" class="form-label">حد تنبيه انخفاض المخزون</label>
+            <input
+              id="prodLowStock"
+              type="number"
+              class="form-input"
+              min="1"
+              placeholder="افتراضي الخادم"
+              [ngModel]="lowStockThreshold()"
+              (ngModelChange)="lowStockThreshold.set($event)"
+            />
+          </div>
+
+          <div class="form-group flex-1">
+            <label for="prodStatus" class="form-label">حالة النشر</label>
+            <select
+              id="prodStatus"
+              class="form-select"
+              [ngModel]="status()"
+              (ngModelChange)="status.set($event)"
+            >
+              @for (opt of statusOptions; track opt) {
+                <option [value]="opt">{{ STATUS_LABEL[opt] }}</option>
+              }
+            </select>
+          </div>
+
+          @if (status() === 'SCHEDULED') {
+            <div class="form-group flex-1">
+              <label for="prodScheduledAt" class="form-label">وقت النشر المجدول *</label>
+              <input
+                id="prodScheduledAt"
+                type="datetime-local"
+                class="form-input"
+                [ngModel]="scheduledAt()"
+                (ngModelChange)="scheduledAt.set($event)"
+              />
+            </div>
+          }
+        </div>
+
+        <!-- Checkboxes -->
+        <div class="form-row checkboxes-row">
+          <label class="custom-checkbox-label">
+            <input type="checkbox" [ngModel]="isFeatured()" (ngModelChange)="isFeatured.set($event)" />
+            <span>عرض ضمن الأصناف المميزة (Featured)</span>
+          </label>
+          <label class="custom-checkbox-label">
+            <input type="checkbox" [ngModel]="isPromo()" (ngModelChange)="isPromo.set($event)" />
+            <span>تفعيل شارة العروض (Promo)</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="dialog-footer">
+        @if (isEdit() && auth.canDeleteProducts()) {
+          <button
+            type="button"
+            class="btn-delete-detail"
+            (click)="requestDelete()"
+            [disabled]="isSubmitting() || isLoadingDetail()"
+          >
+            حذف الصنف
+          </button>
+        }
+        <div class="footer-actions-end">
+          <button type="button" class="btn-cancel" (click)="close.emit()" [disabled]="isSubmitting()">إلغاء</button>
+          <button type="button" class="btn-save" (click)="onSave()" [disabled]="isSubmitting() || isUploadingImage() || isLoadingDetail()">
+            @if (isSubmitting()) {
+              <span class="spinner-small"></span>
+              <span>جارٍ الحفظ في قاعدة البيانات…</span>
+            } @else {
+              <span>{{ isEdit() ? 'حفظ التعديلات' : 'إضافة الصنف للكتالوج' }}</span>
+            }
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

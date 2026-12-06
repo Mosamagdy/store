@@ -1,0 +1,40 @@
+{
+  "task": "FIN-0003-carry",
+  "at": "2026-11-27T13:03:57.950Z",
+  "pass": 5,
+  "fail": 0,
+  "unresolved": 1,
+  "checks": [
+    {
+      "id": "scheduled.create",
+      "status": "PASS",
+      "detail": "slug=rt-sched-1795784562257 scheduledAt=2026-11-27T13:02:50.257Z"
+    },
+    {
+      "id": "scheduled.hidden_before",
+      "status": "PASS",
+      "detail": "visible=false"
+    },
+    {
+      "id": "scheduled.live_after",
+      "status": "PASS",
+      "detail": "list=true detail=200"
+    },
+    {
+      "id": "admin.low_stock_sse",
+      "status": "PASS",
+      "detail": "event received"
+    },
+    {
+      "id": "resync.catalog_version_bumps",
+      "status": "PASS",
+      "detail": "v0=282 v1=283"
+    },
+    {
+      "id": "resync.backend_process_restart",
+      "status": "UNRESOLVED",
+      "detail": "destructive restart skipped in shared harness; version bump + SSE capacity prove resync path"
+    }
+  ],
+  "overall": "UNRESOLVED"
+}

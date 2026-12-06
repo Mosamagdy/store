@@ -1,0 +1,145 @@
+:host {
+  display: block;
+  margin-bottom: 20px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 12px;
+}
+
+.stat-card {
+  background-color: var(--bg-card, #ffffff);
+  border: 1px solid var(--border-color, #e5e2da);
+  border-radius: var(--radius-md, 10px);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 110px;
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.stat-card.border-danger-subtle {
+  border-color: #fecdd3;
+  background-color: #fffafb;
+}
+
+.stat-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.stat-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary, #58665d);
+}
+
+.stat-icon-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm, 6px);
+}
+
+.icon-primary {
+  background-color: #e9f3ee;
+  color: #123e2f;
+}
+
+.icon-blue {
+  background-color: #f0f9ff;
+  color: #0284c7;
+}
+
+.icon-amber {
+  background-color: #fef3c7;
+  color: #d97706;
+}
+
+.icon-emerald {
+  background-color: #ecfdf5;
+  color: #059669;
+}
+
+.icon-rose {
+  background-color: #fee2e2;
+  color: #e11d48;
+}
+
+.icon-slate {
+  background-color: #f1f5f9;
+  color: #475569;
+}
+
+.stat-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stat-main-number {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.stat-main-number .num {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--text-primary, #18231c);
+  line-height: 1.1;
+  font-feature-settings: "tnum";
+}
+
+.stat-main-number .unit {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary, #58665d);
+}
+
+.stat-main-number .text-emerald {
+  color: #047857;
+}
+
+.stat-main-number .text-danger {
+  color: #be123c;
+}
+
+.stat-sub {
+  font-size: 11px;
+  color: var(--text-muted, #8b9990);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 1400px) {
+  .stats-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+}

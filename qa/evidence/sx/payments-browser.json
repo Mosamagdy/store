@@ -1,0 +1,96 @@
+{
+  "script": "sx-payments-browser",
+  "at": "2026-11-27T12:54:20.900Z",
+  "durationMs": 78347,
+  "api": "http://127.0.0.1:3000/api/v1",
+  "summary": {
+    "pass": 16,
+    "fail": 0,
+    "unresolved": 0,
+    "total": 16
+  },
+  "checks": [
+    {
+      "id": "infra.paymob_stub",
+      "status": "PASS",
+      "detail": "health ok"
+    },
+    {
+      "id": "infra.admin_login",
+      "status": "PASS",
+      "detail": "token ok"
+    },
+    {
+      "id": "infra.customer_login",
+      "status": "PASS",
+      "detail": "token ok"
+    },
+    {
+      "id": "pay.guest_mock_checkout_url",
+      "status": "PASS",
+      "detail": "provider=mock url=yes"
+    },
+    {
+      "id": "pay.guest_card_paid",
+      "status": "PASS",
+      "detail": "uiPaid=true orderStatus=PREPARING payment=undefined"
+    },
+    {
+      "id": "pay.admin_live_visibility",
+      "status": "PASS",
+      "detail": "admin status=PREPARING paymentStatus=undefined"
+    },
+    {
+      "id": "pay.logged_in_browser_card",
+      "status": "PASS",
+      "detail": "uiPaid=false status=PREPARING"
+    },
+    {
+      "id": "pay.failed_webhook",
+      "status": "PASS",
+      "detail": "failedUi=true latestPay=FAILED"
+    },
+    {
+      "id": "pay.abandoned_cancel_expired",
+      "status": "PASS",
+      "detail": "cancel=200 expiredUi=true"
+    },
+    {
+      "id": "pay.late_success_after_expiry",
+      "status": "PASS",
+      "detail": "cancel=200 webhook=200 order=CANCELLED paidCaptured=true"
+    },
+    {
+      "id": "pay.webhook_bad_hmac",
+      "status": "PASS",
+      "detail": "status=401"
+    },
+    {
+      "id": "pay.webhook_unsigned",
+      "status": "PASS",
+      "detail": "status=401"
+    },
+    {
+      "id": "pay.webhook_wrong_amount",
+      "status": "PASS",
+      "detail": "webhook=200 status=AWAITING_PAYMENT"
+    },
+    {
+      "id": "pay.webhook_duplicate_idempotent",
+      "status": "PASS",
+      "detail": "order=PREPARING pay=PAID"
+    },
+    {
+      "id": "pay.webhook_out_of_order",
+      "status": "PASS",
+      "detail": "status=PREPARING webhook=200"
+    },
+    {
+      "id": "pay.stock_dispatch_once",
+      "status": "PASS",
+      "detail": "before={\"availableStock\":3,\"reservedStock\":0,\"totalStock\":3} after={\"availableStock\":2,\"reservedStock\":0,\"totalStock\":2} order=PREPARING wh=200"
+    }
+  ],
+  "storefront": "http://127.0.0.1:3011",
+  "stub": "http://127.0.0.1:3999"
+}

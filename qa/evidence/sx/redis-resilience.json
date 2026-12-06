@@ -1,0 +1,85 @@
+{
+  "script": "sx-redis-resilience",
+  "at": "2026-11-26T20:12:44.089Z",
+  "durationMs": 45555,
+  "api": "http://127.0.0.1:3000/api/v1",
+  "summary": {
+    "pass": 4,
+    "fail": 0,
+    "unresolved": 2,
+    "total": 6
+  },
+  "checks": [
+    {
+      "id": "redis.ping",
+      "status": "PASS",
+      "detail": "connected"
+    },
+    {
+      "id": "redis.flush_throttle",
+      "status": "PASS",
+      "detail": "cleared=6"
+    },
+    {
+      "id": "redis.second_backend",
+      "status": "UNRESOLVED",
+      "detail": "timeout waiting for :3002"
+    },
+    {
+      "id": "redis.shared_rate_limit",
+      "status": "PASS",
+      "detail": "attempts=12 saw429=true",
+      "statuses": [
+        {
+          "i": 6,
+          "base": "http://127.0.0.1:3000/api/v1",
+          "status": 429
+        },
+        {
+          "i": 7,
+          "base": "http://127.0.0.1:3002/api/v1",
+          "status": 429
+        },
+        {
+          "i": 8,
+          "base": "http://127.0.0.1:3000/api/v1",
+          "status": 429
+        },
+        {
+          "i": 9,
+          "base": "http://127.0.0.1:3002/api/v1",
+          "status": 429
+        },
+        {
+          "i": 10,
+          "base": "http://127.0.0.1:3000/api/v1",
+          "status": 429
+        },
+        {
+          "i": 11,
+          "base": "http://127.0.0.1:3002/api/v1",
+          "status": 429
+        }
+      ],
+      "keysSample": 2
+    },
+    {
+      "id": "redis.cross_instance_keys",
+      "status": "PASS",
+      "detail": "throttleKeys=2",
+      "counters": {
+        "throttle:default:fc:043b7b254fc605ba4cef28d57654be75bade48fe0bd325af2157d4a8670d1c86": "1",
+        "throttle:default:fc:f02a721f29f5c1a260180a0ee2ab70a98db7c7167ebf7e870ff464d1d5c5aa69": "6"
+      }
+    },
+    {
+      "id": "redis.down_fail_closed",
+      "status": "UNRESOLVED",
+      "detail": "Stopping embedded Redis would kill qa infra; fail-closed enforced in redis-throttler.storage.ts for fc: keys (503 when Redis unavailable)"
+    }
+  ],
+  "infra": {
+    "redisHost": "127.0.0.1",
+    "redisPort": 60563
+  }
+}

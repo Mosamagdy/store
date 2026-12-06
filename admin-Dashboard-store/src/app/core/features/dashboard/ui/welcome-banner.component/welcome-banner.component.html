@@ -1,0 +1,17 @@
+<div class="welcome-banner">
+  <div class="welcome-banner__text">
+    <p class="welcome-banner__greeting">مرحباً بك،</p>
+    <h1 class="welcome-banner__name">{{ userName() }}</h1>
+    <p class="welcome-banner__date">{{ currentDate }}</p>
+  </div>
+  <div class="welcome-banner__badge">
+    <div class="welcome-banner__role">{{ userRole() }}</div>
+    @if (loading()) {
+      <div class="welcome-banner__fresh" role="status">جارٍ تحديث المؤشرات…</div>
+    } @else if (hasFreshness()) {
+      <div class="welcome-banner__fresh">
+        الأرقام كما من {{ generatedAt() | date: 'd MMMM y، h:mm a' }} · آخر {{ periodDays() }} يوماً
+      </div>
+    }
+  </div>
+</div>

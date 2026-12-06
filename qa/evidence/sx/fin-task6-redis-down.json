@@ -1,0 +1,91 @@
+{
+  "task": "FIN-0006",
+  "section": "redis_down",
+  "at": "2026-11-27T12:50:41.584Z",
+  "checks": [
+    {
+      "id": "redis.disposable_start",
+      "status": "PASS",
+      "detail": "port=60519"
+    },
+    {
+      "id": "redis.backend_3003",
+      "status": "PASS",
+      "detail": "health ok"
+    },
+    {
+      "id": "redis.kill",
+      "status": "PASS",
+      "detail": "disposable redis stopped"
+    },
+    {
+      "id": "redis.public_browse_degrades",
+      "status": "PASS",
+      "detail": "200s=8 no5xx=true",
+      "browse": [
+        {
+          "kind": "browse",
+          "status": 200
+        },
+        {
+          "kind": "browse",
+          "status": 200
+        },
+        {
+          "kind": "browse",
+          "status": 200
+        },
+        {
+          "kind": "browse",
+          "status": 200
+        },
+        {
+          "kind": "browse",
+          "status": 200
+        },
+        {
+          "kind": "browse",
+          "status": 200
+        },
+        {
+          "kind": "browse",
+          "status": 200
+        },
+        {
+          "kind": "browse",
+          "status": 200
+        }
+      ]
+    },
+    {
+      "id": "redis.auth_fail_closed",
+      "status": "PASS",
+      "detail": "login=503 register=503 refresh=503"
+    },
+    {
+      "id": "redis.claim_fail_closed",
+      "status": "PASS",
+      "detail": "status=503 code=INTERNAL"
+    },
+    {
+      "id": "redis.payment_create_fail_closed",
+      "status": "PASS",
+      "detail": "status=503 code=INTERNAL"
+    },
+    {
+      "id": "redis.backend_no_crash",
+      "status": "PASS",
+      "detail": "still up"
+    },
+    {
+      "id": "redis.restart",
+      "status": "PASS",
+      "detail": "port=60519"
+    },
+    {
+      "id": "redis.recovery_without_backend_restart",
+      "status": "PASS",
+      "detail": "login=200 browse=200 backendRestarted=false"
+    }
+  ]
+}

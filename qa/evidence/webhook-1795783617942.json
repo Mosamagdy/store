@@ -1,0 +1,42 @@
+{
+  "input": {
+    "paymentId": "f8da5f15-2e97-43a5-a208-47639a4081ed",
+    "amountCents": 15000,
+    "success": true,
+    "txnId": 2834768832
+  },
+  "obj": {
+    "id": 2834768832,
+    "pending": false,
+    "amount_cents": 15000,
+    "success": true,
+    "is_auth": false,
+    "is_capture": false,
+    "is_standalone_payment": true,
+    "is_voided": false,
+    "is_refunded": false,
+    "is_3d_secure": true,
+    "integration_id": 999999,
+    "profile_id": 1,
+    "has_parent_transaction": false,
+    "order": {
+      "id": 244966956,
+      "merchant_order_id": "f8da5f15-2e97-43a5-a208-47639a4081ed"
+    },
+    "created_at": "2026-11-27T12:46:57.906Z",
+    "currency": "EGP",
+    "error_occured": false,
+    "owner": 1,
+    "source_data": {
+      "pan": "2346",
+      "sub_type": "Visa",
+      "type": "card"
+    },
+    "data": {}
+  },
+  "result": {
+    "status": 409,
+    "body": "{\"error\":{\"code\":\"CONFLICT\",\"message\":\"Order status changed concurrently; please retry\",\"requestId\":\"385ecfe4-326d-42a5-9f5a-6eed3141d1e3\",\"statusCode\":409}}",
+    "hmac": "4d5e6134c1a9e83a61dcbc6c5e6fb9f345f044a714e03483f080deb19064a9fc6698dd194f877c4bda77b095272cf42efc561157b40483df80f21d8e3374f346"
+  }
+}

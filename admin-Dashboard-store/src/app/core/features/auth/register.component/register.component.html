@@ -1,0 +1,256 @@
+<div class="auth-page-container">
+  <div class="auth-card-wrapper">
+    <!-- Brand Banner -->
+    <div class="auth-header">
+      <div class="brand-badge">
+        <svg class="brand-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+          <circle cx="12" cy="12" r="5"/>
+        </svg>
+      </div>
+      <h1 class="brand-title">معامل ومستودع إكسير</h1>
+      <p class="brand-subtitle">نظام إدارة العمليات والصيدلة المعملية المتقدمة</p>
+      <div class="security-chip">
+        <span class="secure-dot"></span>
+        <span>تسجيل حساب معتمد متوافق مع معايير الأمان</span>
+      </div>
+    </div>
+
+    <!-- Register Form Card -->
+    <div class="auth-card">
+      <div class="card-title-group">
+        <h2 class="card-title">إنشاء حساب جديد</h2>
+        <p class="card-desc">سجّل بياناتك لتفعيل حساب عميل أو ممارس صيدلي معتمد في المنصة</p>
+      </div>
+
+      <!-- Success Alert -->
+      @if (successMessage()) {
+        <div class="alert-box alert-success" role="alert">
+          <svg class="alert-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+            <polyline points="22 4 12 14.01 9 11.01"/>
+          </svg>
+          <div class="alert-text">{{ successMessage() }}</div>
+        </div>
+      }
+
+      <!-- Error Alert -->
+      @if (errorMessage()) {
+        <div class="alert-box alert-error" role="alert">
+          <svg class="alert-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          <div class="alert-text">{{ errorMessage() }}</div>
+        </div>
+      }
+
+      <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="auth-form" novalidate>
+        <!-- Full Name Field -->
+        <div class="form-group">
+          <label for="reg-name" class="form-label">
+            الاسم الكامل (اختياري)
+          </label>
+          <div class="input-wrapper" [class.has-error]="registerForm.get('name')?.invalid && registerForm.get('name')?.touched">
+            <svg class="input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+            <input
+              id="reg-name"
+              type="text"
+              formControlName="name"
+              placeholder="مثال: د. مصطفى أحمد"
+              class="form-input"
+              autocomplete="name"
+            />
+          </div>
+          @if (registerForm.get('name')?.touched && registerForm.get('name')?.errors) {
+            <div class="field-error">
+              @if (registerForm.get('name')?.hasError('maxlength')) {
+                <span>يجب ألا يتجاوز الاسم 120 حرفاً</span>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Email Field -->
+        <div class="form-group">
+          <label for="reg-email" class="form-label">
+            البريد الإلكتروني
+            <span class="required-star">*</span>
+          </label>
+          <div class="input-wrapper" [class.has-error]="registerForm.get('email')?.invalid && registerForm.get('email')?.touched">
+            <svg class="input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="4" width="20" height="16" rx="2"/>
+              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+            </svg>
+            <input
+              id="reg-email"
+              type="email"
+              formControlName="email"
+              placeholder="pharmacist@example.com"
+              class="form-input"
+              dir="ltr"
+              autocomplete="email"
+            />
+          </div>
+          @if (registerForm.get('email')?.touched && registerForm.get('email')?.errors) {
+            <div class="field-error">
+              @if (registerForm.get('email')?.hasError('required')) {
+                <span>يرجى إدخال البريد الإلكتروني</span>
+              } @else if (registerForm.get('email')?.hasError('email')) {
+                <span>صيغة البريد الإلكتروني غير صالحة</span>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Password Field -->
+        <div class="form-group">
+          <label for="reg-password" class="form-label">
+            كلمة المرور
+            <span class="required-star">*</span>
+          </label>
+          <div class="input-wrapper" [class.has-error]="registerForm.get('password')?.invalid && registerForm.get('password')?.touched">
+            <svg class="input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <input
+              id="reg-password"
+              [type]="showPassword() ? 'text' : 'password'"
+              formControlName="password"
+              placeholder="••••••••"
+              class="form-input"
+              dir="ltr"
+              autocomplete="new-password"
+            />
+            <button
+              type="button"
+              class="toggle-password-btn"
+              (click)="togglePasswordVisibility()"
+              [attr.aria-label]="showPassword() ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'"
+            >
+              @if (showPassword()) {
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+                  <line x1="1" y1="1" x2="23" y2="23"/>
+                </svg>
+              } @else {
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              }
+            </button>
+          </div>
+          @if (registerForm.get('password')?.touched && registerForm.get('password')?.errors) {
+            <div class="field-error">
+              @if (registerForm.get('password')?.hasError('required')) {
+                <span>يرجى إدخال كلمة المرور</span>
+              } @else if (registerForm.get('password')?.hasError('minlength')) {
+                <span>يجب ألا تقل كلمة المرور عن 8 أحرف</span>
+              } @else if (registerForm.get('password')?.hasError('maxlength')) {
+                <span>يجب ألا تتجاوز كلمة المرور 72 حرفاً</span>
+              }
+            </div>
+          }
+        </div>
+
+        <!-- Confirm Password Field -->
+        <div class="form-group">
+          <label for="reg-confirm-password" class="form-label">
+            تأكيد كلمة المرور
+            <span class="required-star">*</span>
+          </label>
+          <div class="input-wrapper" [class.has-error]="(registerForm.get('confirmPassword')?.touched && registerForm.get('confirmPassword')?.invalid) || (registerForm.hasError('passwordMismatch') && registerForm.get('confirmPassword')?.touched)">
+            <svg class="input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+            <input
+              id="reg-confirm-password"
+              [type]="showConfirmPassword() ? 'text' : 'password'"
+              formControlName="confirmPassword"
+              placeholder="••••••••"
+              class="form-input"
+              dir="ltr"
+              autocomplete="new-password"
+            />
+            <button
+              type="button"
+              class="toggle-password-btn"
+              (click)="toggleConfirmPasswordVisibility()"
+              [attr.aria-label]="showConfirmPassword() ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'"
+            >
+              @if (showConfirmPassword()) {
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+                  <line x1="1" y1="1" x2="23" y2="23"/>
+                </svg>
+              } @else {
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              }
+            </button>
+          </div>
+          @if (registerForm.get('confirmPassword')?.touched) {
+            @if (registerForm.get('confirmPassword')?.hasError('required')) {
+              <div class="field-error">يرجى تأكيد كلمة المرور</div>
+            } @else if (registerForm.hasError('passwordMismatch')) {
+              <div class="field-error">كلمتا المرور غير متطابقتين</div>
+            }
+          }
+        </div>
+
+        <!-- Terms Agreement Checkbox -->
+        <div class="checkbox-row">
+          <label class="custom-checkbox-label">
+            <input type="checkbox" formControlName="agreeTerms" class="custom-checkbox" />
+            <span class="checkbox-mark"></span>
+            <span class="checkbox-text">
+              أوافق على
+              <a href="javascript:void(0)" class="terms-link">شروط الاستخدام والامتثال الصيدلي</a>
+              وسياسة الخصوصية
+            </span>
+          </label>
+        </div>
+        @if (registerForm.get('agreeTerms')?.touched && registerForm.get('agreeTerms')?.hasError('required')) {
+          <div class="field-error">يجب الموافقة على الشروط للمتابعة</div>
+        }
+
+        <!-- Submit Button -->
+        <button
+          type="submit"
+          class="submit-btn"
+          [disabled]="isLoading() || registerForm.invalid"
+        >
+          @if (isLoading()) {
+            <span class="spinner"></span>
+            <span>جاري إنشاء الحساب وإصدار الصلاحيات...</span>
+          } @else {
+            <span>تأكيد وإنشاء الحساب</span>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M5 12h14"/>
+              <path d="m12 5 7 7-7 7"/>
+            </svg>
+          }
+        </button>
+      </form>
+
+      <!-- Switch to Login Link -->
+      <div class="auth-card-footer">
+        <span class="footer-prompt">لديك حساب معملي بالفعل؟</span>
+        <a routerLink="/login" class="login-cta-link">تسجيل الدخول</a>
+      </div>
+    </div>
+
+    <!-- System Footer -->
+    <footer class="auth-system-footer">
+      <p>© 2026 معامل إكسير للصناعات الدوائية والمستودعات الطبية. جميع الحقوق محفوظة.</p>
+    </footer>
+  </div>
+</div>

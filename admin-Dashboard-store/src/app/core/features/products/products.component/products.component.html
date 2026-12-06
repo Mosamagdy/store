@@ -1,0 +1,152 @@
+<section class="products-page">
+
+  <!-- Page Header -->
+  <header class="page-header">
+    <div class="page-header__info">
+      <h1 class="page-header__title">إدارة الأصناف والكتالوج</h1>
+      <p class="page-header__sub">
+        التسعير، المخزون، حالات النشر والتغييرات المسجلة — كلها تُقرأ من قاعدة البيانات صفحة صفحة.
+      </p>
+    </div>
+    <div class="page-header__actions">
+      <button class="btn btn--primary" (click)="openForm()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        إضافة صنف جديد
+      </button>
+      <button class="btn btn--secondary" (click)="exportCsv()" title="يُصدَّر ما على الشاشة فقط لأن الخادم هو من يقسّم الكتالوج">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        تصدير الصفحة الحالية (CSV)
+      </button>
+      <button class="btn btn--ghost" (click)="printCatalog()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>
+        </svg>
+        طباعة
+      </button>
+      <button
+        class="btn btn--ghost btn--danger"
+        (click)="bulkArchive()"
+        [disabled]="svc.selectedIds().size === 0"
+        [title]="svc.selectedIds().size === 0 ? 'حدّد أصنافًا من الجدول أولًا' : 'أرشفة المحدد'"
+      >
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/>
+        </svg>
+        أرشفة المحدد ({{ svc.selectedIds().size }})
+      </button>
+    </div>
+  </header>
+
+  <!-- Server failure: stated as a failure, never papered over -->
+  @if (svc.error()) {
+    <div class="error-banner" role="alert">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+      </svg>
+      {{ svc.error() }}
+    </div>
+  }
+
+  @if (actionNotice()) {
+    <div class="notice-banner" role="status">{{ actionNotice() }}</div>
+  }
+
+  <!-- The section facet comes from `GET /categories`; empty can mean "none" or "no answer" -->
+  @if (categoriesError()) {
+    <div class="error-banner" role="alert">
+      <span>مرشّح الأقسام فارغ لأن الخادم لم يُجب، لا لأن المتجر بلا أقسام.</span>
+      <button type="button" class="link-btn" (click)="retryCategories()">إعادة تحميل الأقسام</button>
+    </div>
+  }
+
+  @if (svc.loading()) {
+    <div class="loading-bar" role="status" aria-label="جارٍ التحميل">
+      <div class="loading-bar__fill"></div>
+    </div>
+  }
+
+  <!-- KPI Stats: aggregated in SQL over the whole catalogue -->
+  <app-product-stats [stats]="svc.stats()" [loading]="svc.statsLoading()" />
+
+  <!-- Filters Bar -->
+  <app-product-filters
+    [query]="svc.query()"
+    [categories]="categories()"
+    [sortOptions]="sortOptions"
+    [sortKey]="svc.sortKey()"
+    (searchChanged)="onSearch($event)"
+    (categoryChanged)="onCategory($event)"
+    (statusChanged)="onStatus($event)"
+    (stockStateChanged)="onStockState($event)"
+    (sortChanged)="onSort($event)"
+    (reset)="onReset()"
+  />
+
+  <!-- Main Content: 2-column layout -->
+  <div class="products-layout">
+
+    <!-- Left: Table -->
+    <div class="products-layout__main">
+      <app-product-list
+        [products]="svc.products()"
+        [totalItems]="svc.totalItems()"
+        [currentPage]="svc.page()"
+        [totalPages]="svc.totalPages()"
+        [pageSize]="svc.pageSize()"
+        [selectedIds]="svc.selectedIds()"
+        [isAllSelected]="svc.isAllSelected()"
+        [error]="svc.error()"
+        [loading]="svc.loading()"
+        [canDeleteProducts]="auth.canDeleteProducts()"
+        (toggleSelectAll)="onToggleSelectAll()"
+        (toggleSelectItem)="onToggleSelectItem($event)"
+        (pageChanged)="onPageChanged($event)"
+        (pageSizeChanged)="onPageSizeChanged($event)"
+        (editProduct)="onEditProduct($event)"
+        (deleteProduct)="onDeleteProduct($event)"
+        (archiveProduct)="onArchiveProduct($event)"
+        (restoreProduct)="onRestoreProduct($event)"
+        (updateProductImage)="onUpdateProductImage($event)"
+      />
+    </div>
+
+    <!-- Right: Sidebar -->
+    <aside class="products-layout__aside">
+      <app-product-audit-trail [entries]="svc.auditTrail()" [loading]="svc.auditLoading()" />
+    </aside>
+
+  </div>
+
+  <!-- Add / Edit Product Dialog -->
+  <app-confirm-dialog
+    [open]="deleteDialogOpen()"
+    [title]="deleteDialogTitle()"
+    [message]="deleteDialogMessage()"
+    [detail]="deleteDialogDetail()"
+    [secondaryLabel]="deleteDialogSecondary()"
+    [confirmLabel]="'حذف'"
+    [showConfirm]="!deleteDialogSecondary()"
+    [cancelLabel]="'إلغاء'"
+    [danger]="true"
+    [busy]="deleteBusy()"
+    (confirmed)="confirmDeleteProduct()"
+    (secondary)="archiveInsteadOfDelete()"
+    (cancelled)="closeDeleteDialog()"
+  />
+
+  @if (isFormOpen()) {
+    <app-product-form
+      [isOpen]="isFormOpen()"
+      [editingProduct]="selectedProductToEdit()"
+      (close)="closeForm()"
+      (productCreated)="onProductSaved()"
+      (productUpdated)="onProductSaved()"
+      (deleteRequested)="onDeleteFromDetails($event)"
+    />
+  }
+
+</section>

@@ -1,0 +1,93 @@
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(18, 30, 25, 0.5);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 120;
+}
+
+.dialog-card {
+  background-color: var(--bg-card, #fff);
+  border-radius: var(--radius-lg, 14px);
+  width: min(440px, 92vw);
+  box-shadow: var(--shadow-lg, 0 16px 48px rgba(0, 0, 0, 0.12));
+  border: 1px solid var(--border-color, #e5e7eb);
+  overflow: hidden;
+}
+
+.dialog-header {
+  padding: 16px 20px 0;
+}
+
+.dialog-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary, #1a1a1a);
+}
+
+.dialog-body {
+  padding: 12px 20px 8px;
+}
+
+.dialog-message {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-secondary, #4b5563);
+}
+
+.dialog-detail {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--bg-muted, #f9fafb);
+  font-size: 13px;
+  color: var(--text-primary, #374151);
+}
+
+.dialog-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--border-subtle, #f3f4f6);
+}
+
+.btn {
+  border: none;
+  border-radius: 8px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn--primary {
+  background: var(--brand-primary, #0d6b4e);
+  color: #fff;
+}
+
+.btn--danger {
+  background: #b91c1c;
+  color: #fff;
+}
+
+.btn--secondary {
+  background: #eef2ff;
+  color: #3730a3;
+}
+
+.btn--ghost {
+  background: transparent;
+  color: var(--text-secondary, #6b7280);
+}

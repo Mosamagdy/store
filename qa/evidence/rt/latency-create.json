@@ -1,0 +1,89 @@
+{
+  "at": "2026-11-26T19:30:59.622Z",
+  "samples": [
+    {
+      "i": 0,
+      "ok": false,
+      "domMs": null,
+      "apiMs": 19,
+      "createStatus": 201
+    },
+    {
+      "i": 1,
+      "ok": true,
+      "domMs": 375,
+      "apiMs": 20,
+      "createStatus": 201
+    },
+    {
+      "i": 2,
+      "ok": true,
+      "domMs": 388,
+      "apiMs": 22,
+      "createStatus": 201
+    },
+    {
+      "i": 3,
+      "ok": true,
+      "domMs": 381,
+      "apiMs": 24,
+      "createStatus": 201
+    },
+    {
+      "i": 4,
+      "ok": true,
+      "domMs": 378,
+      "apiMs": 19,
+      "createStatus": 201
+    },
+    {
+      "i": 5,
+      "ok": true,
+      "domMs": 377,
+      "apiMs": 17,
+      "createStatus": 201
+    },
+    {
+      "i": 6,
+      "ok": true,
+      "domMs": 377,
+      "apiMs": 18,
+      "createStatus": 201
+    },
+    {
+      "i": 7,
+      "ok": true,
+      "domMs": 375,
+      "apiMs": 20,
+      "createStatus": 201
+    },
+    {
+      "i": 8,
+      "ok": true,
+      "domMs": 378,
+      "apiMs": 22,
+      "createStatus": 201
+    },
+    {
+      "i": 9,
+      "ok": true,
+      "domMs": 377,
+      "apiMs": 20,
+      "createStatus": 201
+    }
+  ],
+  "dom": {
+    "n": 9,
+    "p50": 377,
+    "p95": 388,
+    "max": 388
+  },
+  "api": {
+    "n": 10,
+    "p50": 20,
+    "p95": 24,
+    "max": 24
+  },
+  "targetMs": 2000,
+  "pass": true
+}

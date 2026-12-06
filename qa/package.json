@@ -1,0 +1,21 @@
+{
+  "name": "qa",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "embedded-postgres": "^19.0.0-beta.20",
+    "ioredis": "^6.1.0",
+    "pg": "^8.23.1",
+    "redis-memory-server": "^0.17.2"
+  },
+  "devDependencies": {
+    "autocannon": "^9.0.0"
+  }
+}

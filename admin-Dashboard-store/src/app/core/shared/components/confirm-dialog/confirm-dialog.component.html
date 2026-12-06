@@ -1,0 +1,44 @@
+@if (open()) {
+  <div class="dialog-backdrop" role="presentation" (click)="cancelled.emit()">
+  <div
+    class="dialog-card"
+    role="alertdialog"
+    aria-modal="true"
+    [attr.aria-labelledby]="'confirmTitle'"
+    [attr.aria-describedby]="'confirmMessage'"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="dialog-header">
+      <h2 id="confirmTitle" class="dialog-title">{{ title() }}</h2>
+    </div>
+    <div class="dialog-body">
+      <p id="confirmMessage" class="dialog-message">{{ message() }}</p>
+      @if (detail()) {
+        <p class="dialog-detail">{{ detail() }}</p>
+      }
+    </div>
+    <div class="dialog-footer">
+      <button type="button" class="btn btn--ghost" [disabled]="busy()" (click)="cancelled.emit()">
+        {{ cancelLabel() }}
+      </button>
+      @if (secondaryLabel()) {
+        <button type="button" class="btn btn--secondary" [disabled]="busy()" (click)="secondary.emit()">
+          {{ secondaryLabel() }}
+        </button>
+      }
+      @if (showConfirm()) {
+        <button
+          type="button"
+          class="btn"
+          [class.btn--danger]="danger()"
+          [class.btn--primary]="!danger()"
+          [disabled]="busy()"
+          (click)="confirmed.emit()"
+        >
+          {{ confirmLabel() }}
+        </button>
+      }
+    </div>
+  </div>
+  </div>
+}

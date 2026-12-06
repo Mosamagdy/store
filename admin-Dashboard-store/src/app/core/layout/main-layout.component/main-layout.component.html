@@ -1,0 +1,15 @@
+<div class="layout-shell">
+  <!-- Sticky Sidebar Right (in RTL) -->
+  <app-sidebar class="layout-sidebar"></app-sidebar>
+
+  <!-- Main View Area -->
+  <div class="layout-main">
+    <app-header></app-header>
+    <main class="layout-content">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>
+
+<!-- Global toast + progress overlay -->
+<app-toasts></app-toasts>

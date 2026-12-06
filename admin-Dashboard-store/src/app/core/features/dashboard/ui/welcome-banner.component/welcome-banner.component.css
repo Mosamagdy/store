@@ -1,0 +1,26 @@
+.welcome-banner {
+  background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-hover) 100%);
+  color: var(--text-inverse);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.welcome-banner__greeting { font-size: 0.9rem; opacity: 0.8; margin: 0; }
+.welcome-banner__name { font-size: 1.75rem; font-weight: 800; margin: 0.25rem 0; }
+.welcome-banner__date { font-size: 0.82rem; opacity: 0.7; margin: 0; }
+.welcome-banner__badge {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-md);
+  padding: 0.6rem 1rem;
+  font-size: 0.8rem;
+}
+.welcome-banner__role { font-weight: 700; }
+.welcome-banner__fresh { opacity: 0.8; font-size: 0.75rem; }

@@ -1,0 +1,85 @@
+{
+  "script": "sx-coupon-shipping-ui",
+  "at": "2026-11-26T18:11:58.254Z",
+  "durationMs": 71828,
+  "api": "http://127.0.0.1:3000/api/v1",
+  "summary": {
+    "pass": 13,
+    "fail": 0,
+    "unresolved": 1,
+    "total": 14
+  },
+  "checks": [
+    {
+      "id": "infra.admin",
+      "status": "PASS",
+      "detail": "ok"
+    },
+    {
+      "id": "coupon.percent_r3percent10",
+      "status": "PASS",
+      "detail": "status=200 discount=1080 total=19720"
+    },
+    {
+      "id": "coupon.fixed_r3fixed50",
+      "status": "PASS",
+      "detail": "status=200 discount=5000"
+    },
+    {
+      "id": "coupon.free_shipping_r3freeship",
+      "status": "PASS",
+      "detail": "status=200 shipping=0"
+    },
+    {
+      "id": "coupon.expired",
+      "status": "PASS",
+      "detail": "status=400 code=COUPON_EXPIRED create=201"
+    },
+    {
+      "id": "coupon.used_up",
+      "status": "PASS",
+      "detail": "first=201 second=400 code=COUPON_LIMIT_REACHED"
+    },
+    {
+      "id": "coupon.first_order_only",
+      "status": "PASS",
+      "detail": "status=400 code=COUPON_NOT_APPLICABLE"
+    },
+    {
+      "id": "coupon.per_user_limit",
+      "status": "PASS",
+      "detail": "first=201 second=400 err=COUPON_LIMIT_REACHED"
+    },
+    {
+      "id": "shipping.zones_cairo",
+      "status": "PASS",
+      "detail": "count=27 cairoShip=10000"
+    },
+    {
+      "id": "shipping.free_threshold",
+      "status": "PASS",
+      "detail": "subtotal=75600 threshold=50000 shipping=0 qty=7"
+    },
+    {
+      "id": "totals.preview_equals_charged",
+      "status": "PASS",
+      "detail": "preview=19720 charged=19720 place=201"
+    },
+    {
+      "id": "sellout.cart_message",
+      "status": "PASS",
+      "detail": "uiSellout=false zeroFlag=true"
+    },
+    {
+      "id": "sellout.checkout_blocked",
+      "status": "PASS",
+      "detail": "status=409 code=INSUFFICIENT_STOCK"
+    },
+    {
+      "id": "checkout.service_busy_retry",
+      "status": "UNRESOLVED",
+      "detail": "No safe deadlock injector in SX harness; storefront retry path covered by unit test checkout-busy-retry.test.mjs"
+    }
+  ],
+  "product": "r3-product-08"
+}

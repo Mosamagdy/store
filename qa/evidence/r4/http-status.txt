@@ -1,0 +1,4 @@
+existing=200
+missing=404 noindex
+soft-deleted=410 noindex
+measuredAt=2026-11-26T14:48:32.9721112+02:00

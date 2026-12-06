@@ -1,0 +1,362 @@
+<section class="orders-page" dir="rtl">
+  <!-- Page Header -->
+  <header class="page-header">
+    <div class="page-header__info">
+      <h1 class="page-header__title">إدارة الطلبات والشحن المعملي</h1>
+      <p class="page-header__sub">متابعة طلبات المتجر، حالات السداد، التجهيز المعملي وشركات التوصيل</p>
+    </div>
+    <div class="page-header__actions">
+      <button class="btn btn--secondary" type="button" (click)="exportOrdersCsv()">تصدير CSV</button>
+      <button class="btn btn--secondary" type="button" (click)="toggleExpiringSoon()" [class.btn--active]="expiringSoonOnly()">
+        مدفوعات تنتهي قريباً
+      </button>
+      <button class="btn btn--secondary" (click)="loadOrders()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/>
+          <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+        </svg>
+        تحديث القائمة
+      </button>
+    </div>
+  </header>
+
+  <!-- Notification Banner -->
+  @if (actionMessage()) {
+    <div class="alert alert--success">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+      </svg>
+      {{ actionMessage() }}
+    </div>
+  }
+
+  <!-- Filters & Search Toolbar -->
+  <div class="filters-bar">
+    <div class="search-box">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+      </svg>
+      <input
+        type="text"
+        placeholder="بحث برقم الطلب، هاتف أو بريد العميل..."
+        [value]="searchTerm()"
+        (input)="searchTerm.set($any($event.target).value)"
+        (keyup.enter)="onSearch()"
+        aria-label="بحث في الطلبات"
+      />
+      @if (searchTerm()) {
+        <!-- The term may have come from the URL, so clearing is a real action. -->
+        <button class="search-clear" type="button" (click)="clearSearch()" aria-label="مسح البحث">✕</button>
+      }
+      <button class="search-btn" (click)="onSearch()">بحث</button>
+    </div>
+
+    <div class="status-tabs">
+      <button
+        class="tab-btn"
+        [class.tab-btn--active]="activeStatus() === 'all'"
+        (click)="onFilterStatus('all')"
+      >
+        الكل
+      </button>
+      <button
+        class="tab-btn"
+        [class.tab-btn--active]="activeStatus() === 'AWAITING_PAYMENT'"
+        (click)="onFilterStatus('AWAITING_PAYMENT')"
+      >
+        بانتظار الدفع
+      </button>
+      <button
+        class="tab-btn"
+        [class.tab-btn--active]="activeStatus() === 'PREPARING'"
+        (click)="onFilterStatus('PREPARING')"
+      >
+        قيد التجهيز
+      </button>
+      <button
+        class="tab-btn"
+        [class.tab-btn--active]="activeStatus() === 'SHIPPING'"
+        (click)="onFilterStatus('SHIPPING')"
+      >
+        بالشحن
+      </button>
+      <button
+        class="tab-btn"
+        [class.tab-btn--active]="activeStatus() === 'DELIVERED'"
+        (click)="onFilterStatus('DELIVERED')"
+      >
+        تم التوصيل
+      </button>
+      <button
+        class="tab-btn"
+        [class.tab-btn--active]="activeStatus() === 'CANCELLED'"
+        (click)="onFilterStatus('CANCELLED')"
+      >
+        ملغاة
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  @if (loading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>جارٍ تحميل الطلبات من الخادم...</p>
+    </div>
+  }
+
+  <!-- A failed read says so: the table below is never yesterday's rows. -->
+  @if (!loading() && error()) {
+    <div class="error-banner" role="alert">
+      <span>{{ error() }}</span>
+      <button type="button" class="link-btn" (click)="retry()">إعادة المحاولة</button>
+    </div>
+  }
+
+  <!-- Orders Table -->
+  @if (!loading() && !error()) {
+    @if (selectedOrderIds().size > 0) {
+      <div class="filters-bar" style="margin-bottom: 0.75rem; gap: 0.75rem; align-items: center;">
+        <span class="text-sm">محدّد: {{ selectedOrderIds().size }}</span>
+        <select
+          class="status-select"
+          [value]="bulkTargetStatus()"
+          (change)="bulkTargetStatus.set($any($event.target).value)"
+          aria-label="الحالة الجماعية"
+        >
+          <option value="">— اختر الحالة —</option>
+          <option value="PREPARING">قيد التجهيز</option>
+          <option value="SHIPPING">تم الشحن</option>
+          <option value="DELIVERED">تم التوصيل</option>
+          <option value="CANCELLED">إلغاء</option>
+          <option value="REFUNDED">مسترجع</option>
+        </select>
+        <button class="btn btn--secondary" type="button" (click)="applyBulkStatus()">تطبيق على المحدّد</button>
+      </div>
+    }
+    <div class="table-container">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th aria-label="تحديد"></th>
+            <th>رقم الطلب</th>
+            <th>العميل</th>
+            <th>العنوان</th>
+            <th>المستحضرات</th>
+            <th>الإجمالي</th>
+            <th>الدفع</th>
+            <th>حالة الطلب</th>
+            <th>الشحن / التتبع</th>
+            <th>التاريخ</th>
+            <th>إجراءات</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (order of orders(); track order.id) {
+            <tr>
+              <td>
+                <input
+                  type="checkbox"
+                  [checked]="selectedOrderIds().has(order.id)"
+                  (change)="toggleOrderSelect(order.id)"
+                  [attr.aria-label]="'تحديد الطلب ' + order.orderNumber"
+                />
+              </td>
+              <td class="order-num font-mono">#{{ order.orderNumber }}</td>
+              <td>
+                <div class="customer-info">
+                  <span class="customer-name">{{ order.customerName || (order.isGuest ? 'زائر' : 'عميل مسجل') }}</span>
+                  <span class="customer-sub">{{ order.customerContact || '—' }}</span>
+                </div>
+              </td>
+              <td>
+                <span class="text-sm">
+                  {{ order.shippingAddress?.city || '—' }}، {{ order.shippingAddress?.governorate || '' }}
+                </span>
+              </td>
+              <td>
+                <span class="badge badge--neutral">{{ order.items?.length || 0 }} عناصر</span>
+              </td>
+              <td class="font-bold price-cell">
+                {{ (order.totalCents / 100) | number:'1.2-2' }} ج.م
+              </td>
+              <td>
+                <span class="status-badge status-badge--{{ order.paymentStatus.toLowerCase() }}">
+                  {{ paymentStatusArabic(order.paymentStatus) }}
+                </span>
+              </td>
+              <td>
+                <select
+                  class="status-select status-select--{{ order.status.toLowerCase() }}"
+                  [value]="order.status"
+                  (change)="onChangeStatus(order, $any($event.target).value)"
+                >
+                  <option value="AWAITING_PAYMENT">بانتظار الدفع</option>
+                  <option value="PREPARING">قيد التجهيز</option>
+                  <option value="SHIPPING">تم الشحن</option>
+                  <option value="DELIVERED">تم التوصيل</option>
+                  <option value="CANCELLED">إلغاء الطلب</option>
+                  <option value="REFUNDED">مسترجع</option>
+                </select>
+              </td>
+              <td>
+                @if (order.carrier || order.trackingNumber) {
+                  <button class="tracking-pill" (click)="openShippingModal(order)">
+                    <span class="carrier-tag">{{ order.carrier }}</span>
+                    <span class="font-mono text-xs">{{ order.trackingNumber }}</span>
+                  </button>
+                } @else {
+                  <button class="btn btn--xs btn--outline" (click)="openShippingModal(order)">
+                    + إضافة بوليصة
+                  </button>
+                }
+              </td>
+              <td class="text-xs text-muted">
+                {{ order.createdAt | date:'yyyy/MM/dd HH:mm' }}
+              </td>
+              <td>
+                <button class="btn btn--sm btn--ghost" (click)="viewDetails(order)" title="عرض التفاصيل">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                  </svg>
+                  التفاصيل
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="11" class="empty-state">
+                @if (searchTerm()) {
+                  <p>لا طلبات تطابق «{{ searchTerm() }}» في قاعدة البيانات.</p>
+                } @else {
+                  <p>لا توجد طلبات تطابق معايير البحث الحالية.</p>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <p class="table-footnote">
+        {{ orders().length }} من {{ total() }} طلبًا — تعرض الصفحة أحدث 50 طلبًا فقط من
+        {{ total() }} تطابق المرشّحات، والبحث بالأعلى يسأل قاعدة البيانات مباشرة.
+      </p>
+    </div>
+  }
+
+  <!-- Order Details Modal -->
+  @if (selectedOrder()) {
+    <div class="modal-backdrop" (click)="closeDetails()">
+      <div class="modal-dialog" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <h3>تفاصيل الطلب #{{ selectedOrder()!.orderNumber }}</h3>
+          <button class="modal-close" (click)="closeDetails()">&times;</button>
+        </header>
+
+        <div class="modal-body">
+          <div class="order-summary-grid">
+            <div class="summary-card">
+              <span class="label">تاريخ الطلب:</span>
+              <span class="val">{{ selectedOrder()!.createdAt | date:'medium' }}</span>
+            </div>
+            <div class="summary-card">
+              <span class="label">حالة الدفع:</span>
+              <span class="val">{{ paymentStatusArabic(selectedOrder()!.paymentStatus) }}</span>
+            </div>
+            <div class="summary-card">
+              <span class="label">حالة الطلب:</span>
+              <span class="val">{{ statusArabic(selectedOrder()!.status) }}</span>
+            </div>
+            <div class="summary-card">
+              <span class="label">الإجمالي النهائي:</span>
+              <span class="val font-bold text-primary">{{ (selectedOrder()!.totalCents / 100) }} ج.م</span>
+            </div>
+          </div>
+
+          <h4 class="section-title">عنوان الشحن والتوصيل</h4>
+          <div class="address-box">
+            <p><strong>المحافظة:</strong> {{ selectedOrder()!.shippingAddress?.governorate || '—' }} | <strong>المدينة:</strong> {{ selectedOrder()!.shippingAddress?.city || '—' }}</p>
+            <p><strong>الشارع:</strong> {{ selectedOrder()!.shippingAddress?.street || '—' }}</p>
+            @if (selectedOrder()!.shippingAddress?.building) {
+              <p><strong>المبنى / الطابق:</strong> {{ selectedOrder()!.shippingAddress?.building }} / {{ selectedOrder()!.shippingAddress?.floor }}</p>
+            }
+            @if (selectedOrder()!.shippingAddress?.notes) {
+              <p class="notes"><strong>ملاحظات العميل:</strong> {{ selectedOrder()!.shippingAddress?.notes }}</p>
+            }
+          </div>
+
+          <h4 class="section-title">مستحضرات الطلب ({{ selectedOrder()!.items.length }})</h4>
+          <div class="items-list">
+            @for (item of selectedOrder()!.items; track item.id) {
+              <div class="item-row">
+                <div class="item-info">
+                  <strong>{{ item.productName }}</strong>
+                  <span class="sku-tag font-mono">{{ item.sku }}</span>
+                </div>
+                <div class="item-calc">
+                  <span>{{ item.quantity }} × {{ (item.unitPriceCents / 100) }} ج.م</span>
+                  <strong class="font-bold">= {{ (item.totalCents / 100) }} ج.م</strong>
+                </div>
+              </div>
+            }
+          </div>
+
+          <div class="order-totals">
+            <div class="row"><span>المجموع الفرعي:</span> <span>{{ (selectedOrder()!.subtotalCents / 100) }} ج.م</span></div>
+            @if (selectedOrder()!.discountCents > 0) {
+              <div class="row discount"><span>الخصم:</span> <span>-{{ (selectedOrder()!.discountCents / 100) }} ج.م</span></div>
+            }
+            <div class="row"><span>تكلفة الشحن:</span> <span>{{ (selectedOrder()!.shippingCostCents / 100) }} ج.م</span></div>
+            <div class="row total-row"><span>الإجمالي:</span> <span>{{ (selectedOrder()!.totalCents / 100) }} ج.م</span></div>
+          </div>
+        </div>
+
+        <footer class="modal-footer">
+          <button class="btn btn--secondary" (click)="closeDetails()">إغلاق</button>
+        </footer>
+      </div>
+    </div>
+  }
+
+  <app-confirm-dialog
+    [open]="statusConfirmOpen()"
+    [title]="statusConfirmTitle()"
+    [message]="statusConfirmMessage()"
+    [confirmLabel]="'تأكيد'"
+    [cancelLabel]="'إلغاء'"
+    [danger]="true"
+    [busy]="statusConfirmBusy()"
+    (confirmed)="confirmStatusChange()"
+    (cancelled)="closeStatusConfirm()"
+  />
+
+  <!-- Shipping Update Modal -->
+  @if (shippingModalOrder()) {
+    <div class="modal-backdrop" (click)="closeShippingModal()">
+      <div class="modal-dialog modal-dialog--sm" (click)="$event.stopPropagation()">
+        <header class="modal-header">
+          <h3>تحديث بوليصة الشحن للطلب #{{ shippingModalOrder()!.orderNumber }}</h3>
+          <button class="modal-close" (click)="closeShippingModal()">&times;</button>
+        </header>
+
+        <div class="modal-body">
+          <div class="form-group">
+            <label>شركة الشحن</label>
+            <input type="text" [(ngModel)]="carrier" placeholder="مثال: أرامكس، بوسطة، مندوب معمل إكسير" />
+          </div>
+
+          <div class="form-group">
+            <label>رقم التتبع / البوليصة (Tracking Number)</label>
+            <input type="text" [(ngModel)]="trackingNumber" placeholder="مثال: ARX-998231245" />
+          </div>
+        </div>
+
+        <footer class="modal-footer">
+          <button class="btn btn--secondary" (click)="closeShippingModal()">إلغاء</button>
+          <button class="btn btn--primary" [disabled]="isSavingShipping()" (click)="saveShipping()">
+            {{ isSavingShipping() ? 'جارٍ الحفظ...' : 'حفظ البوليصة وإخطار العميل' }}
+          </button>
+        </footer>
+      </div>
+    </div>
+  }
+</section>

@@ -1,0 +1,50 @@
+<div class="alerts-card">
+  <div class="alerts-header">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+      <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+    </svg>
+    <span>تنبيهات المخزون</span>
+    @if (hasData()) {
+      <div class="alerts-counts">
+        <span class="alerts-count alerts-count--out">{{ outCount() }} نفد</span>
+        <span class="alerts-count alerts-count--low">{{ shortCount() }} منخفض</span>
+      </div>
+    }
+  </div>
+
+  @if (loading()) {
+    <p class="alerts-state" role="status">جارٍ حساب الحدود من قاعدة البيانات…</p>
+  } @else if (error()) {
+    <p class="alerts-state alerts-state--error" role="alert">{{ error() }}</p>
+  } @else if (hasData()) {
+    <ul class="alerts-list">
+      @for (row of rows(); track row.id) {
+        <li class="alerts-item" [attr.data-severity]="severity(row)">
+          <div class="alerts-item__info">
+            <a class="alerts-item__name" [routerLink]="['/products']" [queryParams]="{ q: row.sku }">
+              {{ row.nameEn }}
+            </a>
+            <div class="alerts-item__code">{{ row.sku }}</div>
+          </div>
+          <div class="alerts-item__meta">
+            <span class="alerts-units">{{ row.availableStock }} / {{ row.lowStockThreshold }}</span>
+            <span class="alerts-severity">{{ severityLabel[severity(row)] }}</span>
+          </div>
+        </li>
+      } @empty {
+        <li class="alerts-state alerts-state--ok">
+          لا يوجد أي مستحضر عند حدّه الأدنى أو تحته.
+        </li>
+      }
+    </ul>
+    @if (hiddenCount() > 0) {
+      <p class="alerts-more">
+        تُعرض أعلى {{ rows().length }} حالات — تبقى {{ hiddenCount() }} ضمن
+        <a [routerLink]="['/inventory']">سجل المخزون</a>.
+      </p>
+    }
+  } @else {
+    <p class="alerts-state">لم تُحمّل بيانات المخزون.</p>
+  }
+</div>

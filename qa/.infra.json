@@ -1,0 +1,10 @@
+{
+  "startedAt": "2026-11-27T18:59:19.655Z",
+  "choice": "embedded-postgres + redis-memory-server (Memurai on Windows)",
+  "databaseUrl": "postgresql://postgres:exir_test_password@127.0.0.1:55432/exir_test",
+  "directUrl": "postgresql://postgres:exir_test_password@127.0.0.1:55432/exir_test",
+  "redisUrl": "redis://127.0.0.1:62352",
+  "pgPort": 55432,
+  "redisHost": "127.0.0.1",
+  "redisPort": 62352
+}
