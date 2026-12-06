@@ -1,0 +1,81 @@
+# Dependencies
+**/node_modules/
+.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# Builds / caches
+**/dist/
+**/dist-seed/
+**/build/
+**/out/
+**/.next/
+**/.angular/
+**/.turbo/
+**/coverage/
+**/.nyc_output/
+**/*.tsbuildinfo
+**/bazel-out/
+**/out-tsc/
+**/tmp/
+**/libpeerconnection.log
+**/testem.log
+**/typings/
+**/__screenshots__/
+**/test-results/
+**/playwright-report/
+
+# Env / secrets — keep templates only
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Local uploads and runtime data
+**/uploads/
+pids/
+*.pid
+*.seed
+*.pid.lock
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/mcp.json
+.history/*
+.sass-cache/
+/connect.lock
+
+# Generated / local-only
+admin-Dashboard-store/src/environments/environment.production.generated.ts
+storefront/next-env.d.ts
+.vercel/
+*.pem
+.temp/
+.tmp/
+.tmp-*
