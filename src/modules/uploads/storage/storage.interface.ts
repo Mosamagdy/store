@@ -1,8 +1,8 @@
 /** Where an uploaded object is filed under inside the storage bucket/dir. */
-export type UploadKind = 'images' | 'files';
+export type UploadKind = 'products' | 'images' | 'files';
 
 export interface StoredUpload {
-  /** Public, app-relative URL (e.g. `/uploads/images/2026-04-ab12.jpeg`). */
+  /** Public, app-relative URL (e.g. `/uploads/products/2026-04-ab12.webp`). */
   url: string;
   /** Driver-internal key, needed to delete the object later. */
   key: string;

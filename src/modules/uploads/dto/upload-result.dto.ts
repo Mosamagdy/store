@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 
 export class UploadResultDto {
-  @ApiProperty({ example: '/uploads/images/2026-04-9f2b...c3.jpeg' })
+  @ApiProperty({ example: '/uploads/products/2026-04-9f2b...c3.webp' })
   url!: string;
 
   @ApiProperty({ description: 'Storage key (needed to delete the object)' })

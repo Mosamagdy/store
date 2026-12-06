@@ -2,13 +2,44 @@ import type { SeedClient } from './seed-utils.js';
 import { createIfMissing, seedLog } from './seed-utils.js';
 
 /**
- * Elixir Labs category tree.
+ * Elixir Labs category tree — cosmetics, skincare, personal care, pharmaceutical.
  */
-const CATEGORIES: Array<{ slug: string; nameAr: string; nameEn: string; sortOrder: number; image?: string; isActive: boolean }> = [
-  { slug: 'skincare', nameAr: 'العناية بالبشرة والنضارة', nameEn: 'Skincare & Glow', sortOrder: 1, image: '/luxury_beauty_and_wellness_botanic.webp', isActive: true },
-  { slug: 'slimming', nameAr: 'منتجات التخسيس ونحت القوام', nameEn: 'Slimming & Body Shaping', sortOrder: 2, image: '/luxury_minimalist_amber_and_frosted_glass_pump_bottle_cosmetic_skincare_facial.webp', isActive: true },
-  { slug: 'haircare', nameAr: 'العناية بالشعر والكثافة', nameEn: 'Haircare & Density', sortOrder: 3, image: '/png.webp', isActive: true },
-  { slug: 'bundles', nameAr: 'الباقات والعروض التوفيرية', nameEn: 'Bundles & Special Offers', sortOrder: 4, image: '/premium_sleek_matte_minimalist_jar_of_nutritional_wellness_dietary_carbohydrate.webp', isActive: true },
+const CATEGORIES: Array<{
+  slug: string;
+  nameAr: string;
+  nameEn: string;
+  sortOrder: number;
+  image?: string;
+  isActive: boolean;
+}> = [
+  {
+    slug: 'personal-care',
+    nameAr: 'منتجات العناية الشخصية',
+    nameEn: 'Personal Care Products',
+    sortOrder: 1,
+    isActive: true,
+  },
+  {
+    slug: 'skin-care',
+    nameAr: 'العناية بالبشرة',
+    nameEn: 'Skin Care',
+    sortOrder: 2,
+    isActive: true,
+  },
+  {
+    slug: 'hair-care',
+    nameAr: 'العناية بالشعر',
+    nameEn: 'Hair Care',
+    sortOrder: 3,
+    isActive: true,
+  },
+  {
+    slug: 'baby-care',
+    nameAr: 'العناية بالطفل',
+    nameEn: 'Baby Care',
+    sortOrder: 4,
+    isActive: true,
+  },
 ];
 
 export async function seedCategories(client: SeedClient): Promise<void> {

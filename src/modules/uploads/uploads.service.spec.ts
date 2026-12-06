@@ -27,7 +27,7 @@ class RecordingDriver implements StorageDriver {
 
   async save(payload: UploadPayload): Promise<StoredUpload> {
     this.saved.push(payload);
-    return { url: `/uploads/${payload.kind}-generated.${payload.extension}`, key: 'k', bytes: 1 };
+    return { url: `/uploads/${payload.kind}/generated.${payload.extension}`, key: 'k', bytes: 1 };
   }
 
   async remove(): Promise<void> {

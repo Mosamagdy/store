@@ -57,7 +57,8 @@ export class UploadsService {
   }
 
   async uploadImage(file?: unknown): Promise<StoredUpload> {
-    return this.store(file as ExpressFile | undefined, 'images');
+    // Product images are stored under uploads/products/ (physically on disk).
+    return this.store(file as ExpressFile | undefined, 'products');
   }
 
   async uploadFile(file?: unknown): Promise<StoredUpload> {
@@ -78,7 +79,7 @@ export class UploadsService {
       );
     }
 
-    if (kind === 'images') {
+    if (kind === 'products' || kind === 'images') {
       const match = IMAGE_SIGNATURES.find((sig) => sig.test(buffer));
       if (!match) throw new UnprocessableEntityException('File content is not a supported image');
       // SX-0006: polyglot / truncated magic can pass the sniff then throw inside sharp → must be 422, never 500.

@@ -900,8 +900,12 @@ export class AdminProductsService {
       try {
         if (!url.includes('/uploads/')) continue;
         const key = url.replace(/^.*\/uploads\//, '').split('?')[0] ?? '';
-        if (!/^[\w.-]+$/.test(key)) continue;
-        await unlink(join(process.cwd(), 'uploads', key)).catch(() => undefined);
+        // Flat legacy keys or products|images|files/<file> — reject traversal.
+        if (!key || key.includes('..') || key.startsWith('/')) continue;
+        if (!/^[\w.-]+$/.test(key) && !/^(products|images|files)\/[\w.-]+$/.test(key)) {
+          continue;
+        }
+        await unlink(join(process.cwd(), 'uploads', ...key.split('/'))).catch(() => undefined);
       } catch (err) {
         this.logger.warn(`Image cleanup failed for ${url}: ${String(err)}`);
       }
